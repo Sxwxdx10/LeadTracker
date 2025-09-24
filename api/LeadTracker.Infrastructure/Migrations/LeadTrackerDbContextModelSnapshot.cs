@@ -168,6 +168,9 @@ namespace LeadTracker.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("JobTitle")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -224,15 +227,36 @@ namespace LeadTracker.Infrastructure.Migrations
 
                     b.HasIndex("AssignedUserId");
 
+                    b.HasIndex("Company")
+                        .HasDatabaseName("IX_Leads_Company_Search");
+
                     b.HasIndex("CreatedAt");
 
-                    b.HasIndex("Email");
+                    b.HasIndex("Email")
+                        .HasDatabaseName("IX_Leads_Email_Search");
+
+                    b.HasIndex("FirstName")
+                        .HasDatabaseName("IX_Leads_FirstName_Search");
 
                     b.HasIndex("LastContactedAt");
+
+                    b.HasIndex("LastName")
+                        .HasDatabaseName("IX_Leads_LastName_Search");
 
                     b.HasIndex("OrganizationId");
 
                     b.HasIndex("StageId");
+
+                    b.HasIndex("Title")
+                        .HasDatabaseName("IX_Leads_Title_Search");
+
+                    b.HasIndex("OrganizationId", "IsActive");
+
+                    b.HasIndex("OrganizationId", "Source");
+
+                    b.HasIndex("OrganizationId", "Status");
+
+                    b.HasIndex("OrganizationId", "CreatedAt", "IsActive");
 
                     b.ToTable("Leads", (string)null);
                 });
@@ -298,6 +322,71 @@ namespace LeadTracker.Infrastructure.Migrations
                     b.HasIndex("Domain");
 
                     b.ToTable("Organizations", (string)null);
+                });
+
+            modelBuilder.Entity("LeadTracker.Core.Entities.SavedSearchFilter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsShared")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("LastUsedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SearchCriteriaJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<int>("UsageCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("LastUsedAt");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("OrganizationId", "CreatedByUserId");
+
+                    b.ToTable("SavedSearchFilters", (string)null);
                 });
 
             modelBuilder.Entity("LeadTracker.Core.Entities.Stage", b =>
@@ -775,6 +864,25 @@ namespace LeadTracker.Infrastructure.Migrations
                     b.Navigation("Organization");
 
                     b.Navigation("Stage");
+                });
+
+            modelBuilder.Entity("LeadTracker.Core.Entities.SavedSearchFilter", b =>
+                {
+                    b.HasOne("LeadTracker.Core.Entities.ApplicationUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LeadTracker.Core.Entities.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Organization");
                 });
 
             modelBuilder.Entity("LeadTracker.Core.Entities.Stage", b =>
