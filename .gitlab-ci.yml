@@ -1,5 +1,5 @@
-# GitLab CI/CD Pipeline pour LeadTracker
-# Équivalent de la configuration GitHub Actions existante
+# GitLab CI/CD Pipeline pour LeadTracker - Version Docker Hub
+# Configuration simplifiée pour projet pédagogique
 
 stages:
   - test
@@ -11,9 +11,10 @@ stages:
 variables:
   DOTNET_VERSION: "8.0.x"
   NODE_VERSION: "18.x"
-  REGISTRY: "leadtracker.azurecr.io"
-  API_IMAGE_NAME: "leadtracker-api"
-  WEB_IMAGE_NAME: "leadtracker-web"
+  # Docker Hub au lieu d'Azure Container Registry
+  REGISTRY: "docker.io"
+  API_IMAGE_NAME: "franckmbd/leadtracker-api"
+  WEB_IMAGE_NAME: "franckmbd/leadtracker-web"
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: "/certs"
 
@@ -141,7 +142,7 @@ security-scan:
       - security-scan-results.xml
     expire_in: 1 week
 
-# Build des images Docker
+# Build des images Docker (Docker Hub)
 build-images:
   stage: build
   image: docker:24.0.5
@@ -150,35 +151,35 @@ build-images:
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   before_script:
-    - docker login -u $ACR_USERNAME -p $ACR_PASSWORD $REGISTRY
+    - docker login -u $DOCKERHUB_USERNAME -p $DOCKERHUB_PASSWORD
   script:
     # Build API image
     - |
       docker build \
         --build-arg BUILDPLATFORM=linux/amd64 \
         --build-arg TARGETPLATFORM=linux/amd64 \
-        -t $REGISTRY/$API_IMAGE_NAME:$CI_COMMIT_REF_SLUG \
-        -t $REGISTRY/$API_IMAGE_NAME:$CI_COMMIT_SHA \
-        -t $REGISTRY/$API_IMAGE_NAME:latest \
+        -t $API_IMAGE_NAME:$CI_COMMIT_REF_SLUG \
+        -t $API_IMAGE_NAME:$CI_COMMIT_SHA \
+        -t $API_IMAGE_NAME:latest \
         -f api/Dockerfile \
         api/
-    - docker push $REGISTRY/$API_IMAGE_NAME:$CI_COMMIT_REF_SLUG
-    - docker push $REGISTRY/$API_IMAGE_NAME:$CI_COMMIT_SHA
-    - docker push $REGISTRY/$API_IMAGE_NAME:latest
+    - docker push $API_IMAGE_NAME:$CI_COMMIT_REF_SLUG
+    - docker push $API_IMAGE_NAME:$CI_COMMIT_SHA
+    - docker push $API_IMAGE_NAME:latest
     
     # Build Web image
     - |
       docker build \
         --build-arg BUILDPLATFORM=linux/amd64 \
         --build-arg TARGETPLATFORM=linux/amd64 \
-        -t $REGISTRY/$WEB_IMAGE_NAME:$CI_COMMIT_REF_SLUG \
-        -t $REGISTRY/$WEB_IMAGE_NAME:$CI_COMMIT_SHA \
-        -t $REGISTRY/$WEB_IMAGE_NAME:latest \
+        -t $WEB_IMAGE_NAME:$CI_COMMIT_REF_SLUG \
+        -t $WEB_IMAGE_NAME:$CI_COMMIT_SHA \
+        -t $WEB_IMAGE_NAME:latest \
         -f web/Dockerfile \
         web/
-    - docker push $REGISTRY/$WEB_IMAGE_NAME:$CI_COMMIT_REF_SLUG
-    - docker push $REGISTRY/$WEB_IMAGE_NAME:$CI_COMMIT_SHA
-    - docker push $REGISTRY/$WEB_IMAGE_NAME:latest
+    - docker push $WEB_IMAGE_NAME:$CI_COMMIT_REF_SLUG
+    - docker push $WEB_IMAGE_NAME:$CI_COMMIT_SHA
+    - docker push $WEB_IMAGE_NAME:latest
   only:
     - main
     - develop
@@ -187,144 +188,92 @@ build-images:
     - test-web
     - security-scan
 
-# Déploiement Staging
-deploy-staging:
+# Déploiement local avec Docker Compose (pour test)
+deploy-local:
   stage: deploy
-  image: mcr.microsoft.com/azure-cli:latest
-  environment:
-    name: staging
-    url: https://leadtracker-staging.azurewebsites.net
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
   variables:
-    AZURE_RESOURCE_GROUP: "leadtracker-staging-rg"
+    DOCKER_TLS_CERTDIR: "/certs"
   before_script:
-    - az login --service-principal -u $AZURE_CLIENT_ID -p $AZURE_CLIENT_SECRET --tenant $AZURE_TENANT_ID
+    - docker login -u $DOCKERHUB_USERNAME -p $DOCKERHUB_PASSWORD
   script:
-    # Deploy API
-    - |
-      az container create \
-        --resource-group $AZURE_RESOURCE_GROUP \
-        --name leadtracker-api-staging \
-        --image $REGISTRY/$API_IMAGE_NAME:$CI_COMMIT_SHA \
-        --registry-login-server $REGISTRY \
-        --registry-username $ACR_USERNAME \
-        --registry-password $ACR_PASSWORD \
-        --dns-name-label leadtracker-api-staging \
-        --ports 8080 \
-        --environment-variables \
-          ASPNETCORE_ENVIRONMENT=Staging \
-          ConnectionStrings__DefaultConnection="$STAGING_CONNECTION_STRING" \
-          Redis__ConnectionString="$STAGING_REDIS_CONNECTION_STRING" \
-          JWT__SecretKey="$STAGING_JWT_SECRET" \
-          ApplicationInsights__InstrumentationKey="$STAGING_APPINSIGHTS_KEY" \
-        --restart-policy Always \
-        --location westeurope
+    # Pull des images
+    - docker pull $API_IMAGE_NAME:latest
+    - docker pull $WEB_IMAGE_NAME:latest
     
-    # Deploy Web
+    # Créer un docker-compose pour test
     - |
-      az container create \
-        --resource-group $AZURE_RESOURCE_GROUP \
-        --name leadtracker-web-staging \
-        --image $REGISTRY/$WEB_IMAGE_NAME:$CI_COMMIT_SHA \
-        --registry-login-server $REGISTRY \
-        --registry-username $ACR_USERNAME \
-        --registry-password $ACR_PASSWORD \
-        --dns-name-label leadtracker-web-staging \
-        --ports 3000 \
-        --environment-variables \
-          NODE_ENV=staging \
-          NEXT_PUBLIC_API_URL=https://leadtracker-api-staging.westeurope.azurecontainer.io:8080 \
-          NEXTAUTH_URL=https://leadtracker-web-staging.westeurope.azurecontainer.io \
-          NEXTAUTH_SECRET="$STAGING_NEXTAUTH_SECRET" \
-        --restart-policy Always \
-        --location westeurope
+      cat > docker-compose.test.yml << EOF
+      version: '3.8'
+      services:
+        api:
+          image: $API_IMAGE_NAME:latest
+          ports:
+            - "8080:8080"
+          environment:
+            - ASPNETCORE_ENVIRONMENT=Testing
+            - ConnectionStrings__DefaultConnection=Host=postgres;Database=leadtracker_test;Username=postgres;Password=postgres
+            - Redis__ConnectionString=redis:6379
+          depends_on:
+            - postgres
+            - redis
+        
+        web:
+          image: $WEB_IMAGE_NAME:latest
+          ports:
+            - "3000:3000"
+          environment:
+            - NODE_ENV=production
+            - NEXT_PUBLIC_API_URL=http://api:8080
+          depends_on:
+            - api
+        
+        postgres:
+          image: postgres:15
+          environment:
+            - POSTGRES_PASSWORD=postgres
+            - POSTGRES_DB=leadtracker_test
+          ports:
+            - "5432:5432"
+        
+        redis:
+          image: redis:7-alpine
+          ports:
+            - "6379:6379"
+      EOF
     
-    # Wait for services
+    # Test du déploiement
+    - docker-compose -f docker-compose.test.yml up -d
+    - sleep 30
+    
+    # Health check
     - |
-      echo "Waiting for API to be ready..."
-      for i in {1..30}; do
-        if curl -f https://leadtracker-api-staging.westeurope.azurecontainer.io:8080/health; then
-          echo "API is ready"
+      for i in {1..10}; do
+        if curl -f http://localhost:8080/health; then
+          echo "✅ API is healthy"
           break
         fi
-        echo "API not ready, waiting 10 seconds..."
-        sleep 10
-      done
-      
-      echo "Waiting for Web to be ready..."
-      for i in {1..30}; do
-        if curl -f https://leadtracker-web-staging.westeurope.azurecontainer.io; then
-          echo "Web is ready"
-          break
-        fi
-        echo "Web not ready, waiting 10 seconds..."
-        sleep 10
-      done
-    
-    # Run database migrations
-    - |
-      az container exec \
-        --resource-group $AZURE_RESOURCE_GROUP \
-        --name leadtracker-api-staging \
-        --exec-command "dotnet ef database update"
-  only:
-    - develop
-  needs:
-    - build-images
-
-# Déploiement Production
-deploy-production:
-  stage: deploy
-  image: mcr.microsoft.com/azure-cli:latest
-  environment:
-    name: production
-    url: https://leadtracker.azurewebsites.net
-  variables:
-    AZURE_RESOURCE_GROUP: "leadtracker-production-rg"
-  before_script:
-    - az login --service-principal -u $AZURE_CLIENT_ID -p $AZURE_CLIENT_SECRET --tenant $AZURE_TENANT_ID
-  script:
-    # Blue-Green deployment
-    - |
-      # Deploy to staging slot first
-      az webapp config container set \
-        --name leadtracker-production \
-        --resource-group $AZURE_RESOURCE_GROUP \
-        --slot staging \
-        --docker-custom-image-name $REGISTRY/$API_IMAGE_NAME:latest \
-        --docker-registry-server-url https://$REGISTRY \
-        --docker-registry-server-user $ACR_USERNAME \
-        --docker-registry-server-password $ACR_PASSWORD
-      
-      # Wait for staging slot to be ready
-      echo "Waiting for staging slot to be ready..."
-      for i in {1..60}; do
-        if curl -f https://leadtracker-production-staging.azurewebsites.net/health; then
-          echo "Staging slot is healthy"
-          break
-        fi
+        echo "⏳ Waiting for API... ($i/10)"
         sleep 10
       done
     
-    # Run production database migrations
     - |
-      az webapp config appsettings set \
-        --name leadtracker-production \
-        --resource-group $AZURE_RESOURCE_GROUP \
-        --slot staging \
-        --settings MIGRATE_ON_STARTUP=true
-      
-      sleep 30
+      for i in {1..10}; do
+        if curl -f http://localhost:3000; then
+          echo "✅ Web is healthy"
+          break
+        fi
+        echo "⏳ Waiting for Web... ($i/10)"
+        sleep 10
+      done
     
-    # Perform blue-green swap
-    - |
-      az webapp deployment slot swap \
-        --name leadtracker-production \
-        --resource-group $AZURE_RESOURCE_GROUP \
-        --slot staging \
-        --target-slot production
+    # Cleanup
+    - docker-compose -f docker-compose.test.yml down
   only:
     - main
-  when: manual
+    - develop
   needs:
     - build-images
 
@@ -336,6 +285,9 @@ notify-success:
     - |
       if [ "$CI_PIPELINE_SOURCE" = "push" ]; then
         echo "✅ CI Pipeline completed successfully for $CI_COMMIT_REF_NAME"
+        echo "🐳 Images pushed to Docker Hub:"
+        echo "   - $API_IMAGE_NAME:latest"
+        echo "   - $WEB_IMAGE_NAME:latest"
         # Add Slack/Teams notification here if needed
       fi
   only:
