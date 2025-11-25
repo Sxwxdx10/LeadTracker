@@ -562,6 +562,10 @@ namespace LeadTracker.Infrastructure.Migrations
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("text");
 
+                    b.Property<string>("Website")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AssignedUserId");
@@ -1128,7 +1132,9 @@ namespace LeadTracker.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
@@ -1175,11 +1181,15 @@ namespace LeadTracker.Infrastructure.Migrations
 
                     b.Property<string>("Role")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("User");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("text");
@@ -1188,11 +1198,20 @@ namespace LeadTracker.Infrastructure.Migrations
 
                     b.HasIndex("AcceptedUserId");
 
+                    b.HasIndex("Email");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("InvitationToken")
+                        .IsUnique();
+
                     b.HasIndex("InvitedByUserId");
 
                     b.HasIndex("OrganizationId");
 
-                    b.ToTable("UserInvitations");
+                    b.HasIndex("OrganizationId", "Email", "IsAccepted");
+
+                    b.ToTable("UserInvitations", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
@@ -1619,18 +1638,19 @@ namespace LeadTracker.Infrastructure.Migrations
                 {
                     b.HasOne("LeadTracker.Core.Entities.ApplicationUser", "AcceptedUser")
                         .WithMany()
-                        .HasForeignKey("AcceptedUserId");
+                        .HasForeignKey("AcceptedUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("LeadTracker.Core.Entities.ApplicationUser", "InvitedByUser")
                         .WithMany()
                         .HasForeignKey("InvitedByUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("LeadTracker.Core.Entities.Organization", "Organization")
                         .WithMany()
                         .HasForeignKey("OrganizationId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("AcceptedUser");
