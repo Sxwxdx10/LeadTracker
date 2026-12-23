@@ -331,11 +331,11 @@ describe('TaskCreationForm', () => {
     }
 
     await user.click(durationSelect)
-    await user.click(await screen.findByRole('option', { name: '1 heure', exact: true }))
+    await user.click(await screen.findByRole('option', { name: /^1 heure$/ }))
     expect(durationSelect).toHaveTextContent('1 heure')
 
     await user.click(reminderSelect)
-    await user.click(await screen.findByRole('option', { name: '15 minutes avant', exact: true }))
+    await user.click(await screen.findByRole('option', { name: /^15 minutes avant$/ }))
     expect(reminderSelect).toHaveTextContent('15 minutes avant')
   }, 20000)
 
