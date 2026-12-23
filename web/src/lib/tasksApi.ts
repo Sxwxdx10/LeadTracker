@@ -37,6 +37,22 @@ apiClient.interceptors.request.use(
   }
 );
 
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    if (typeof window !== 'undefined' && error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+      originalRequest._retry = true;
+      const { authApi, tokenUtils: authTokens } = await import('./auth');
+      const response = await authApi.refreshToken();
+      authTokens.saveRefreshedTokens(response);
+      originalRequest.headers.Authorization = `Bearer ${response.accessToken}`;
+      return apiClient(originalRequest);
+    }
+    return Promise.reject(error);
+  }
+);
+
 // Services API pour les tâches
 export const tasksApi = {
   // Récupérer la liste paginée des tâches

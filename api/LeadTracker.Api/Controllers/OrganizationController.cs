@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Services;
 using LeadTracker.Api.Attributes;
+using Microsoft.EntityFrameworkCore;
 
 namespace LeadTracker.Api.Controllers;
 
@@ -17,13 +18,19 @@ public class OrganizationController : ControllerBase
 {
     private readonly IOrganizationService _organizationService;
     private readonly ILogger<OrganizationController> _logger;
+    private readonly LeadTracker.Infrastructure.LeadTrackerDbContext _context;
+    private readonly ITenantContext _tenantContext;
 
     public OrganizationController(
         IOrganizationService organizationService,
-        ILogger<OrganizationController> logger)
+        ILogger<OrganizationController> logger,
+        LeadTracker.Infrastructure.LeadTrackerDbContext context,
+        ITenantContext tenantContext)
     {
         _organizationService = organizationService;
         _logger = logger;
+        _context = context;
+        _tenantContext = tenantContext;
     }
 
     /// <summary>
@@ -126,6 +133,72 @@ public class OrganizationController : ControllerBase
             _logger.LogError(ex, "Error uploading logo");
             return StatusCode(500, new { message = "An error occurred while uploading logo" });
         }
+    }
+
+    [HttpGet("logo")]
+    public async Task<IActionResult> DownloadLogo()
+    {
+        var organization = await _organizationService.GetCurrentOrganizationAsync();
+        if (string.IsNullOrWhiteSpace(organization?.LogoUrl))
+        {
+            return NotFound();
+        }
+
+        var relative = organization.LogoUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+        var fullPath = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), relative));
+        var uploadsRoot = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "uploads"));
+        if (!fullPath.StartsWith(uploadsRoot, StringComparison.Ordinal) || !System.IO.File.Exists(fullPath))
+        {
+            return NotFound();
+        }
+
+        return PhysicalFile(fullPath, "application/octet-stream", Path.GetFileName(fullPath));
+    }
+
+    [HttpGet("export")]
+    [RequireAdmin]
+    public async Task<IActionResult> ExportOrganization()
+    {
+        var organizationId = _tenantContext.OrganizationId;
+        if (organizationId == null) return BadRequest(new { message = "Organization not found" });
+
+        var leads = await _context.Leads
+            .Where(l => l.OrganizationId == organizationId)
+            .Select(l => new { l.Id, l.Title, l.Email, l.PhoneNumber, l.Company, l.Status, l.StageId })
+            .ToListAsync();
+        var users = await _context.BusinessUsers
+            .Where(u => u.OrganizationId == organizationId)
+            .Select(u => new { u.Id, u.Email, u.FirstName, u.LastName, u.IsActive })
+            .ToListAsync();
+        return Ok(new { organizationId, leads, users });
+    }
+
+    [HttpDelete]
+    [RequireAdmin]
+    public async Task<IActionResult> DeleteOrganization()
+    {
+        var organizationId = _tenantContext.OrganizationId;
+        if (organizationId == null) return BadRequest(new { message = "Organization not found" });
+
+        var organization = await _context.Organizations.FirstOrDefaultAsync(o => o.Id == organizationId);
+        if (organization == null) return NotFound();
+
+        organization.IsActive = false;
+        organization.UpdatedAt = DateTime.UtcNow;
+        var users = await _context.BusinessUsers.Where(u => u.OrganizationId == organizationId).ToListAsync();
+        foreach (var user in users)
+        {
+            user.IsActive = false;
+            if (user.IdentityUserId.HasValue)
+            {
+                var tokens = await _context.RefreshTokens
+                    .Where(t => t.UserId == user.IdentityUserId.Value && t.RevokedAt == null)
+                    .ToListAsync();
+                foreach (var token in tokens) token.RevokedAt = DateTime.UtcNow;
+            }
+        }
+        await _context.SaveChangesAsync();
+        return Ok(new { message = "Organization deactivated and sessions revoked" });
     }
 }
 

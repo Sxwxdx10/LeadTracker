@@ -21,8 +21,8 @@ export const metadata: Metadata = {
   creator: 'Lead Tracker Team',
   publisher: 'Lead Tracker',
   robots: {
-    index: false, // Don't index in development
-    follow: false,
+    index: process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true',
+    follow: process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true',
   },
   openGraph: {
     type: 'website',
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     description: 'Powerful multi-tenant lead management system with Kanban boards, task management, and analytics.',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.svg',
         width: 1200,
         height: 630,
         alt: 'Lead Tracker',
@@ -44,17 +44,12 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Lead Tracker - Multi-tenant Lead Management System',
     description: 'Powerful multi-tenant lead management system with Kanban boards, task management, and analytics.',
-    images: ['/og-image.png'],
+    images: ['/og-image.svg'],
   },
   manifest: '/manifest.json',
   icons: {
-    icon: [
-      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
-      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
-    ],
-    apple: [
-      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
-    ],
+    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
+    apple: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
   },
 };
 

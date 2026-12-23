@@ -573,6 +573,17 @@ public class UsersController : ControllerBase
             user.IsActive = request.IsActive;
             applicationUser.IsActive = request.IsActive;
 
+            if (!request.IsActive && user.IdentityUserId.HasValue)
+            {
+                var tokens = await _context.RefreshTokens
+                    .Where(t => t.UserId == user.IdentityUserId.Value && t.RevokedAt == null)
+                    .ToListAsync();
+                foreach (var token in tokens)
+                {
+                    token.RevokedAt = DateTime.UtcNow;
+                }
+            }
+
             _context.BusinessUsers.Update(user);
             await _userManager.UpdateAsync(applicationUser);
             await _context.SaveChangesAsync();
