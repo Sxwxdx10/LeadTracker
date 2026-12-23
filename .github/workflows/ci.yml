@@ -157,6 +157,8 @@ jobs:
 
   e2e-tests:
     runs-on: ubuntu-24.04
+    # Pull requests run Chromium only. Main runs the full browser matrix.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 45 }}
     needs: [test-api, test-web]
 
     services:
@@ -204,14 +206,34 @@ jobs:
       working-directory: web
       
     - name: Install Playwright browsers
-      run: npx playwright install --with-deps
+      run: |
+        if [ "${{ github.event_name }}" = "pull_request" ]; then
+          npx playwright install --with-deps chromium
+        else
+          npx playwright install --with-deps
+        fi
       working-directory: web
       
     - name: Build and start API
       run: |
         dotnet build api/LeadTracker.sln --configuration Release
-        dotnet run --project api/LeadTracker.Api --configuration Release --no-build &
-        sleep 30
+        dotnet run --project api/LeadTracker.Api --configuration Release --no-build > /tmp/leadtracker-api.log 2>&1 &
+        echo $! > /tmp/leadtracker-api.pid
+        for i in $(seq 1 60); do
+          if curl -fsS http://localhost:5000/health/ready >/dev/null; then
+            echo "API ready after ${i} checks"
+            exit 0
+          fi
+          if ! kill -0 "$(cat /tmp/leadtracker-api.pid)" 2>/dev/null; then
+            echo "API process exited before becoming ready"
+            cat /tmp/leadtracker-api.log
+            exit 1
+          fi
+          sleep 2
+        done
+        echo "API did not become ready at http://localhost:5000/health/ready"
+        cat /tmp/leadtracker-api.log
+        exit 1
       env:
         ASPNETCORE_ENVIRONMENT: Development
         ASPNETCORE_URLS: http://localhost:5000
@@ -219,13 +241,31 @@ jobs:
         ConnectionStrings__DefaultConnection: "Host=localhost;Database=leadtracker_test;Username=postgres;Password=postgres"
         ConnectionStrings__Redis: "localhost:6379"
         JWT__SecretKey: "test-secret-key-for-e2e-tests-minimum-32-chars"
-        RateLimit__AuthRequestsPerMinute: 200
+        JWT__Issuer: "http://localhost:8080"
+        JWT__Audience: "http://localhost:3000"
+        RateLimit__AuthRequestsPerMinute: 5000
+        RateLimit__RequestsPerMinute: 5000
         
     - name: Build and start Web
       run: |
         npm run build
-        npm start &
-        sleep 15
+        npm start > /tmp/leadtracker-web.log 2>&1 &
+        echo $! > /tmp/leadtracker-web.pid
+        for i in $(seq 1 40); do
+          if curl -fsS http://localhost:3000/login >/dev/null; then
+            echo "Web ready after ${i} checks"
+            exit 0
+          fi
+          if ! kill -0 "$(cat /tmp/leadtracker-web.pid)" 2>/dev/null; then
+            echo "Web process exited before becoming ready"
+            cat /tmp/leadtracker-web.log
+            exit 1
+          fi
+          sleep 2
+        done
+        echo "Web did not become ready at http://localhost:3000/login"
+        cat /tmp/leadtracker-web.log
+        exit 1
       working-directory: web
       env:
         NEXT_PUBLIC_API_URL: http://localhost:5000
@@ -233,12 +273,19 @@ jobs:
         NEXTAUTH_URL: http://localhost:3000
         
     - name: Run E2E tests
-      run: npm run test:e2e
+      timeout-minutes: ${{ github.event_name == 'pull_request' && 18 || 35 }}
+      run: |
+        if [ "${{ github.event_name }}" = "pull_request" ]; then
+          npx playwright test --project=chromium
+        else
+          npx playwright test
+        fi
       working-directory: web
       env:
         CI: true
         NEXT_PUBLIC_API_URL: http://localhost:5000
         PLAYWRIGHT_BASE_URL: http://localhost:3000
+        PLAYWRIGHT_GLOBAL_TIMEOUT_MS: ${{ github.event_name == 'pull_request' && 1080000 || 2100000 }}
       
     - name: Upload E2E test results
       uses: actions/upload-artifact@v4

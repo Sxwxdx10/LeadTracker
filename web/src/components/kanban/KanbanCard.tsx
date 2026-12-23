@@ -99,6 +99,7 @@ export function KanbanCard({
     <motion.div
       ref={setNodeRef}
       style={style}
+      data-testid="kanban-card"
       {...attributes}
       {...listeners}
       onMouseEnter={() => setIsHovered(true)}
