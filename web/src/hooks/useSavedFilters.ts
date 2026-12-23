@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import apiClient from '@/lib/api';
 import { FilterState } from './useFilterPanel';
 
 export interface SavedFilter {
@@ -11,131 +12,75 @@ export interface SavedFilter {
   updatedAt: string;
 }
 
-// Mock API calls - replace with actual API integration
-const mockApi = {
-  getSavedFilters: async (): Promise<SavedFilter[]> => {
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    return [
-      {
-        id: '1',
-        name: 'Leads qualifiés',
-        isFavorite: true,
-        usageCount: 15,
-        filters: {
-          searchTerm: '',
-          stageIds: ['stage-qualified'],
-          ownerIds: [],
-          statuses: ['Qualified'],
-          companies: [],
-          dateRange: {},
-          valueRange: { min: 10000 },
-          probabilityRange: { min: 50 },
-        },
-        createdAt: '2024-01-15T10:00:00Z',
-        updatedAt: '2024-01-20T14:30:00Z',
-      },
-      {
-        id: '2',
-        name: 'Mes leads actifs',
-        isFavorite: false,
-        usageCount: 8,
-        filters: {
-          searchTerm: '',
-          stageIds: [],
-          ownerIds: ['user-current'],
-          statuses: ['Open', 'InProgress'],
-          companies: [],
-          dateRange: {},
-          valueRange: {},
-          probabilityRange: {},
-        },
-        createdAt: '2024-01-10T09:00:00Z',
-        updatedAt: '2024-01-18T16:45:00Z',
-      },
-      {
-        id: '3',
-        name: 'Deals à fort potentiel',
-        isFavorite: true,
-        usageCount: 12,
-        filters: {
-          searchTerm: '',
-          stageIds: [],
-          ownerIds: [],
-          statuses: [],
-          companies: [],
-          dateRange: {},
-          valueRange: { min: 50000 },
-          probabilityRange: { min: 75 },
-        },
-        createdAt: '2024-01-05T11:30:00Z',
-        updatedAt: '2024-01-22T13:20:00Z',
-      },
-    ];
-  },
+interface SavedFilterResponse {
+  id: string;
+  name: string;
+  description?: string | null;
+  usageCount: number;
+  createdAt: string;
+  updatedAt: string;
+  searchCriteria?: { searchQuery?: string | null };
+}
 
-  saveFilter: async (name: string, filters: FilterState, isFavorite: boolean = false): Promise<SavedFilter> => {
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
-    const newFilter: SavedFilter = {
-      id: Date.now().toString(),
-      name,
-      isFavorite,
-      usageCount: 0,
-      filters,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    
-    return newFilter;
-  },
+const emptyFilters = (): FilterState => ({
+  searchTerm: '',
+  stageIds: [],
+  ownerIds: [],
+  statuses: [],
+  companies: [],
+  dateRange: {},
+  valueRange: {},
+  probabilityRange: {},
+});
 
-  deleteFilter: async (_id: string): Promise<void> => {
-    await new Promise(resolve => setTimeout(resolve, 200));
-  },
+function toSavedFilter(payload: SavedFilterResponse): SavedFilter {
+  let filters = emptyFilters();
+  let isFavorite = false;
+  if (payload.description) {
+    try {
+      const parsed = JSON.parse(payload.description) as { isFavorite?: boolean; filters?: FilterState };
+      if (parsed.filters) filters = { ...emptyFilters(), ...parsed.filters };
+      isFavorite = Boolean(parsed.isFavorite);
+    } catch {
+      filters = { ...emptyFilters(), searchTerm: payload.searchCriteria?.searchQuery || '' };
+    }
+  }
+  return {
+    id: payload.id,
+    name: payload.name,
+    isFavorite,
+    usageCount: payload.usageCount,
+    filters,
+    createdAt: payload.createdAt,
+    updatedAt: payload.updatedAt,
+  };
+}
 
-  updateFilterUsage: async (_id: string): Promise<void> => {
-    await new Promise(resolve => setTimeout(resolve, 100));
-  },
-
-  updateFilter: async (id: string, updates: Partial<SavedFilter>): Promise<SavedFilter> => {
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
-    // Mock updated filter
-    return {
-      id,
-      name: updates.name || 'Updated Filter',
-      isFavorite: updates.isFavorite || false,
-      usageCount: 0,
-      filters: updates.filters || {
-        searchTerm: '',
-        stageIds: [],
-        ownerIds: [],
-        statuses: [],
-        companies: [],
-        dateRange: {},
-        valueRange: {},
-        probabilityRange: {},
-      },
-      createdAt: '2024-01-01T00:00:00Z',
-      updatedAt: new Date().toISOString(),
-    };
-  },
-};
+function toRequest(name: string, filters: FilterState, isFavorite: boolean) {
+  return {
+    name,
+    description: JSON.stringify({ isFavorite, filters }),
+    searchCriteria: {
+      searchQuery: filters.searchTerm || null,
+      stageIds: filters.stageIds,
+      ownerIds: filters.ownerIds,
+      statuses: filters.statuses,
+    },
+    isShared: false,
+  };
+}
 
 export function useSavedFilters() {
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Load saved filters
   const loadSavedFilters = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
-      const filters = await mockApi.getSavedFilters();
-      setSavedFilters(filters);
+      const response = await apiClient.get<SavedFilterResponse[]>('/api/leads/filters');
+      setSavedFilters((response.data || []).map(toSavedFilter));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors du chargement des filtres');
     } finally {
@@ -143,116 +88,60 @@ export function useSavedFilters() {
     }
   }, []);
 
-  // Save a new filter
-  const saveFilter = useCallback(async (
-    name: string, 
-    filters: FilterState, 
-    isFavorite: boolean = false
-  ): Promise<SavedFilter> => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const newFilter = await mockApi.saveFilter(name, filters, isFavorite);
-      setSavedFilters(prev => [newFilter, ...prev]);
-      return newFilter;
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Erreur lors de la sauvegarde';
-      setError(errorMessage);
-      throw new Error(errorMessage);
-    } finally {
-      setIsLoading(false);
-    }
+  const saveFilter = useCallback(async (name: string, filters: FilterState, isFavorite: boolean = false): Promise<SavedFilter> => {
+    const response = await apiClient.post<SavedFilterResponse>('/api/leads/filters', toRequest(name, filters, isFavorite));
+    const created = toSavedFilter(response.data);
+    setSavedFilters(prev => [created, ...prev]);
+    return created;
   }, []);
 
-  // Delete a filter
-  const deleteFilter = useCallback(async (id: string) => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      await mockApi.deleteFilter(id);
-      setSavedFilters(prev => prev.filter(f => f.id !== id));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de la suppression');
-    } finally {
-      setIsLoading(false);
-    }
+  const deleteFilter = useCallback(async (id: string): Promise<void> => {
+    await apiClient.delete(`/api/leads/filters/${id}`);
+    setSavedFilters(prev => prev.filter(filter => filter.id !== id));
   }, []);
 
-  // Update filter usage count
-  const updateFilterUsage = useCallback(async (id: string) => {
-    try {
-      await mockApi.updateFilterUsage(id);
-      setSavedFilters(prev => 
-        prev.map(f => 
-          f.id === id 
-            ? { ...f, usageCount: f.usageCount + 1, updatedAt: new Date().toISOString() }
-            : f
-        )
-      );
-    } catch (err) {
-      console.error('Error updating filter usage:', err);
-    }
+  const updateFilterUsage = useCallback(async (id: string): Promise<void> => {
+    await apiClient.post(`/api/leads/filters/${id}/use`);
+    setSavedFilters(prev => prev.map(filter => filter.id === id ? { ...filter, usageCount: filter.usageCount + 1 } : filter));
   }, []);
 
-  // Update filter (rename, toggle favorite, etc.)
-  const updateFilter = useCallback(async (
-    id: string, 
-    updates: Partial<SavedFilter>
-  ): Promise<SavedFilter> => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const updatedFilter = await mockApi.updateFilter(id, updates);
-      setSavedFilters(prev => 
-        prev.map(f => f.id === id ? updatedFilter : f)
-      );
-      return updatedFilter;
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Erreur lors de la mise à jour';
-      setError(errorMessage);
-      throw new Error(errorMessage);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const updateFilter = useCallback(async (id: string, updates: Partial<SavedFilter>): Promise<SavedFilter> => {
+    const current = savedFilters.find(filter => filter.id === id);
+    const next: SavedFilter = {
+      id,
+      name: updates.name || current?.name || 'Filtre',
+      isFavorite: updates.isFavorite ?? current?.isFavorite ?? false,
+      usageCount: current?.usageCount || 0,
+      filters: updates.filters || current?.filters || emptyFilters(),
+      createdAt: current?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    const response = await apiClient.put<SavedFilterResponse>(`/api/leads/filters/${id}`, toRequest(next.name, next.filters, next.isFavorite));
+    const saved = toSavedFilter(response.data);
+    setSavedFilters(prev => prev.map(filter => filter.id === id ? saved : filter));
+    return saved;
+  }, [savedFilters]);
 
-  // Toggle favorite status
-  const toggleFavorite = useCallback(async (id: string) => {
-    const filter = savedFilters.find(f => f.id === id);
-    if (!filter) return;
-
-    try {
-      await updateFilter(id, { isFavorite: !filter.isFavorite });
-    } catch (err) {
-      console.error('Error toggling favorite:', err);
-    }
+  const toggleFavorite = useCallback(async (id: string): Promise<void> => {
+    const current = savedFilters.find(filter => filter.id === id);
+    if (!current) return;
+    await updateFilter(id, { isFavorite: !current.isFavorite });
   }, [savedFilters, updateFilter]);
 
-  // Get favorite filters
-  const favoriteFilters = savedFilters.filter(f => f.isFavorite);
-
-  // Get most used filters
-  const mostUsedFilters = [...savedFilters]
-    .sort((a, b) => b.usageCount - a.usageCount)
-    .slice(0, 5);
+  const clearError = useCallback(() => setError(null), []);
 
   return {
-    // State
     savedFilters,
-    favoriteFilters,
-    mostUsedFilters,
+    favoriteFilters: savedFilters.filter(filter => filter.isFavorite),
+    mostUsedFilters: [...savedFilters].sort((a, b) => b.usageCount - a.usageCount),
     isLoading,
     error,
-    
-    // Actions
     loadSavedFilters,
     saveFilter,
     deleteFilter,
-    updateFilter,
     updateFilterUsage,
+    updateFilter,
     toggleFavorite,
-    
-    // Utilities
-    clearError: () => setError(null),
+    clearError,
   };
 }

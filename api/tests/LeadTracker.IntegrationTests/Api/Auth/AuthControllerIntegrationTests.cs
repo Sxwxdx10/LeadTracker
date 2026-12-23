@@ -166,7 +166,9 @@ public class AuthControllerIntegrationTests : IClassFixture<TestWebApplicationFa
 
         authResponse.Should().NotBeNull();
         authResponse!.AccessToken.Should().NotBeNullOrEmpty();
-        authResponse.RefreshToken.Should().NotBeNullOrEmpty();
+        authResponse.RefreshToken.Should().BeNullOrEmpty();
+        response.Headers.TryGetValues("Set-Cookie", out var registerCookies).Should().BeTrue();
+        registerCookies.Should().Contain(cookie => cookie.StartsWith("refreshToken="));
         authResponse.User.Should().NotBeNull();
         authResponse.User!.Email.Should().Be(request.Email);
         authResponse.User.FirstName.Should().Be(request.FirstName);
@@ -305,7 +307,9 @@ public class AuthControllerIntegrationTests : IClassFixture<TestWebApplicationFa
 
         authResponse.Should().NotBeNull();
         authResponse!.AccessToken.Should().NotBeNullOrEmpty();
-        authResponse.RefreshToken.Should().NotBeNullOrEmpty();
+        authResponse.RefreshToken.Should().BeNullOrEmpty();
+        response.Headers.TryGetValues("Set-Cookie", out var registerCookies).Should().BeTrue();
+        registerCookies.Should().Contain(cookie => cookie.StartsWith("refreshToken="));
         authResponse.User.Should().NotBeNull();
         authResponse.User!.Email.Should().Be(loginRequest.Email);
     }
@@ -379,13 +383,10 @@ public class AuthControllerIntegrationTests : IClassFixture<TestWebApplicationFa
             PropertyNameCaseInsensitive = true
         });
 
-        var refreshRequest = new RefreshTokenRequest
-        {
-            RefreshToken = authResponse!.RefreshToken
-        };
+        authResponse.Should().NotBeNull();
 
-        // Act
-        var response = await client.PostAsJsonAsync("/api/auth/refresh", refreshRequest);
+        // Act - the refresh token stays in the HttpOnly cookie set at registration
+        var response = await client.PostAsJsonAsync("/api/auth/refresh", new { });
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);

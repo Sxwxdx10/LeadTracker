@@ -329,6 +329,7 @@ export default function OrganizationSettingsPage() {
               </p>
             </div>
             <div className="flex items-center space-x-3">
+              <a href="/settings/stages" className="text-sm font-medium text-brand-700 underline">Étapes du pipeline</a>
               <Settings className="h-8 w-8 text-gray-400" />
             </div>
           </div>
