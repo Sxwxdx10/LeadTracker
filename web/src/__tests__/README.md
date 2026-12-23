@@ -30,22 +30,22 @@ src/__tests__/
 
 ### Exécuter tous les tests
 ```bash
-npm test
+pnpm test
 ```
 
 ### Exécuter les tests avec couverture
 ```bash
-npm test -- --coverage
+pnpm test -- --coverage
 ```
 
 ### Exécuter les tests en mode watch
 ```bash
-npm test:watch
+pnpm run test:watch
 ```
 
 ### Exécuter les tests en mode CI
 ```bash
-npm test:ci
+pnpm run test:ci
 ```
 
 ## 📊 Résultats actuels

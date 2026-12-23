@@ -296,10 +296,10 @@ const isAccessible = meetsContrastRequirements('#1f2937', '#ffffff');
 
 ```bash
 # Installer les dépendances de test
-npm install --save-dev @axe-core/react jest-axe
+pnpm add -D @axe-core/react jest-axe
 
 # Lancer les tests d'accessibilité
-npm run test:a11y
+pnpm run test:a11y
 ```
 
 ## 📚 Ressources

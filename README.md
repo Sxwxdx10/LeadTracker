@@ -178,8 +178,9 @@ Installez les outils suivants sur votre machine :
 1. **[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)**
    - Vérifiez l'installation : `dotnet --version` (doit afficher 8.x.x)
 
-2. **[Node.js 18+](https://nodejs.org/)** et **npm 8+**
-   - Vérifiez l'installation : `node --version` et `npm --version`
+2. **[Node.js 20.19+](https://nodejs.org/)** et **pnpm 12+**
+   - Vérifiez l'installation : `node --version` et `pnpm --version`
+   - Activez pnpm via Corepack : `corepack enable`
 
 3. **[PostgreSQL 15+](https://www.postgresql.org/download/)**
    - Vérifiez l'installation : `psql --version`
@@ -332,7 +333,8 @@ NODE_ENV=development
 2. **Installer les dépendances** :
 
 ```bash
-npm install
+corepack enable
+pnpm install
 ```
 
 #### Étape 9 : Démarrer le Frontend
@@ -341,7 +343,7 @@ Dans un **nouveau terminal** :
 
 ```bash
 cd web
-npm run dev
+pnpm run dev
 ```
 
 L'application devrait démarrer sur **http://localhost:3000**
@@ -362,7 +364,7 @@ dotnet run
 
 # Démarrer le frontend (dans un autre terminal)
 cd web
-npm run dev
+pnpm run dev
 
 # Appliquer de nouvelles migrations
 cd api
@@ -452,8 +454,8 @@ dotnet build
 ```bash
 # Supprimer node_modules et réinstaller
 cd web
-rm -rf node_modules package-lock.json
-npm install
+rm -rf node_modules
+pnpm install
 ```
 
 ## Architecture

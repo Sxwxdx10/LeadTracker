@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.gitignore
+coverage
+test-results
+playwright-report
+playwright/.cache
+npm-debug.log*
+pnpm-debug.log*
+*.tsbuildinfo
