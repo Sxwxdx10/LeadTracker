@@ -120,8 +120,8 @@ export function SwimLane({
                                   lead={lead}
                                   cardSize={cardSize}
                                   cardLayout={cardLayout}
-                                  onDoubleClick={onLeadClick}
-                                  onSelect={onLeadSelect}
+                                  {...(onLeadClick ? { onDoubleClick: onLeadClick } : {})}
+                                  {...(onLeadSelect ? { onSelect: onLeadSelect } : {})}
                                   showSelectCheckbox={showSelectCheckboxes}
                                 />
                               ))

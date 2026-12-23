@@ -66,17 +66,21 @@ export function CacheProvider({ children }: CacheProviderProps) {
     };
   }, []);
 
-  // Synchronisation automatique quand on revient en ligne
+  // Synchronisation automatique quand on revient en ligne.
+  // Depend only on connectivity so completing a sync (idle) does not start another one.
   useEffect(() => {
-    if (isOnline && syncStatus === 'idle') {
-      setSyncStatus('syncing');
-      
-      // Simuler une synchronisation
-      setTimeout(() => {
-        setSyncStatus('idle');
-      }, 2000);
+    if (!isOnline) {
+      return;
     }
-  }, [isOnline, syncStatus]);
+
+    setSyncStatus('syncing');
+
+    const timeoutId = setTimeout(() => {
+      setSyncStatus('idle');
+    }, 2000);
+
+    return () => clearTimeout(timeoutId);
+  }, [isOnline]);
 
   const clearCache = () => {
     cacheUtils.clear();

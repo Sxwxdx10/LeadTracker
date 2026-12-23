@@ -1,15 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { 
-  PaperClipIcon,
-  DocumentIcon,
-  TrashIcon,
-  ArrowDownTrayIcon,
-  CloudArrowUpIcon,
-  UserIcon,
-  ClockIcon
-} from '@heroicons/react/24/outline';
+import { PaperClipIcon, DocumentIcon, TrashIcon, ArrowDownTrayIcon, CloudArrowUpIcon, UserIcon, ClockIcon } from '@heroicons/react/24/outline';
 import { Attachment } from '@/types/task';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/utils';
@@ -71,7 +63,7 @@ const getFileTypeColor = (mimeType: string) => {
 
 export function AttachmentSection({ 
   attachments, 
-  leadId, 
+  leadId: _leadId, 
   isLoading, 
   onUploadAttachment, 
   onDeleteAttachment 

@@ -4,17 +4,11 @@ import React, { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDropzone } from 'react-dropzone';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/useToast';
 import { leadImportApi } from '@/lib/leadImportApi';
 import type { ImportPreview, CsvMapping } from '@/lib/leadImportApi';
 import { parseCsvFile, autoDetectColumnMapping } from '@/lib/googleSheetsService';
-import { 
-  DocumentArrowUpIcon, 
-  CheckCircleIcon, 
-  ExclamationTriangleIcon,
-  ArrowPathIcon,
-} from '@heroicons/react/24/outline';
+import { DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 
 interface CsvImportFormProps {
   onSuccess: () => void;
@@ -88,25 +82,19 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
     setLoading(true);
     setStep('importing');
 
-    try {
-      // Normalize field names to match backend expectations (lowercase)
-      const normalizedMapping: Record<string, string> = {};
+    try { // Normalize field names to match backend expectations (lowercase)
+      const normalizedMapping: Record<string, string> = { };
       for (const [csvColumn, leadField] of Object.entries(mapping)) {
         normalizedMapping[csvColumn] = leadField.toLowerCase();
       }
       
-      const csvMapping: CsvMapping = {
-        columnMapping: normalizedMapping,
-        skipFirstRow: true,
-        delimiter: ',',
-        skipDuplicates: true,
-      };
+      const csvMapping: CsvMapping = { columnMapping: normalizedMapping, skipFirstRow: true, delimiter: ', ', skipDuplicates: true };
 
       const result = await leadImportApi.importCsv(file, csvMapping);
 
       toast.success(
         'Import réussi',
-        `${result.successCount} leads créés avec succès${
+        `${ result.successCount } leads créés avec succès${
           result.duplicateCount > 0 ? ` (${result.duplicateCount} doublons ignorés)` : ''
         }`
       );
@@ -134,14 +122,6 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
     setPreview(null);
     setMapping({});
     setStep('upload');
-  };
-
-  // Update column mapping
-  const handleMappingChange = (csvColumn: string, leadField: string) => {
-    setMapping((prev) => ({
-      ...prev,
-      [csvColumn]: leadField,
-    }));
   };
 
   if (step === 'upload') {

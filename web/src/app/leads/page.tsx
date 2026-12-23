@@ -2,14 +2,9 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  PlusIcon, 
-  ArrowDownTrayIcon,
-  FunnelIcon
-} from '@heroicons/react/24/outline';
+import { PlusIcon, ArrowDownTrayIcon, FunnelIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { KanbanBoard } from '@/components/kanban/KanbanBoard';
-import LeadsTable from '@/components/leads/LeadsTable';
 import { MondayTableView } from '@/components/views/MondayTableView';
 import { TimelineView } from '@/components/views/TimelineView';
 import { CalendarView } from '@/components/views/CalendarView';
@@ -138,15 +133,6 @@ function LeadsPageContent() {
       console.error('Erreur lors de l\'export CSV:', error);
       toast.error(error.response?.data?.message || 'Erreur lors de l\'export CSV');
     }
-  };
-
-  const handleParamsChange = (newParams: any) => {
-    setQueryParams(prev => ({
-      ...prev,
-      ...newParams,
-      // Reset to page 1 when filters or sorting change
-      page: 1,
-    }));
   };
 
   const handleSaveFilter = async (name: string, isFavorite: boolean) => {

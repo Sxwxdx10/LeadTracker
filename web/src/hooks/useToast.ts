@@ -177,7 +177,6 @@ export function useToastState() {
     } = {}
   ) => {
     const {
-      loadingMessage = 'Traitement en cours...',
       successMessage = 'Opération réussie !',
       errorMessage = 'Une erreur est survenue'
     } = options;

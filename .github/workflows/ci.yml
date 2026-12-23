@@ -72,6 +72,8 @@ jobs:
           --logger trx \
           --collect:"XPlat Code Coverage" \
           --results-directory ./test-results
+      env:
+        ConnectionStrings__DefaultConnection: "Host=localhost;Database=leadtracker_test;Username=postgres;Password=postgres"
       
     - name: Run integration tests
       run: |
@@ -83,6 +85,7 @@ jobs:
       env:
         ConnectionStrings__DefaultConnection: "Host=localhost;Database=leadtracker_test;Username=postgres;Password=postgres"
         Redis__ConnectionString: "localhost:6379"
+        ASPNETCORE_ENVIRONMENT: Testing
         
     - name: Upload test results
       uses: actions/upload-artifact@v4
@@ -153,12 +156,41 @@ jobs:
         name: Web Coverage
 
   e2e-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [test-api, test-web]
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_USER: postgres
+          POSTGRES_DB: leadtracker_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
     
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
       
     - name: Setup Node.js
       uses: actions/setup-node@v4
@@ -175,20 +207,19 @@ jobs:
       run: npx playwright install --with-deps
       working-directory: web
       
-    - name: Start services with Docker Compose
-      run: |
-        docker-compose up -d postgres redis
-        sleep 10
-        
     - name: Build and start API
       run: |
         dotnet build api/LeadTracker.sln --configuration Release
-        dotnet run --project api/LeadTracker.Api --configuration Release &
+        dotnet run --project api/LeadTracker.Api --configuration Release --no-build &
         sleep 30
       env:
+        ASPNETCORE_ENVIRONMENT: Development
+        ASPNETCORE_URLS: http://localhost:5000
+        DISABLE_HANGFIRE: "true"
         ConnectionStrings__DefaultConnection: "Host=localhost;Database=leadtracker_test;Username=postgres;Password=postgres"
-        Redis__ConnectionString: "localhost:6379"
+        ConnectionStrings__Redis: "localhost:6379"
         JWT__SecretKey: "test-secret-key-for-e2e-tests-minimum-32-chars"
+        RateLimit__AuthRequestsPerMinute: 200
         
     - name: Build and start Web
       run: |
@@ -204,6 +235,10 @@ jobs:
     - name: Run E2E tests
       run: npm run test:e2e
       working-directory: web
+      env:
+        CI: true
+        NEXT_PUBLIC_API_URL: http://localhost:5000
+        PLAYWRIGHT_BASE_URL: http://localhost:3000
       
     - name: Upload E2E test results
       uses: actions/upload-artifact@v4
@@ -216,10 +251,30 @@ jobs:
 
   security-scan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
     
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: web/package-lock.json
+
+    - name: Install web dependencies
+      run: npm ci --prefer-offline
+      working-directory: web
     
     - name: Run Trivy vulnerability scanner
       uses: aquasecurity/trivy-action@master
@@ -230,13 +285,14 @@ jobs:
         output: 'trivy-results.sarif'
         
     - name: Upload Trivy scan results to GitHub Security tab
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@v4
       if: always()
       with:
         sarif_file: 'trivy-results.sarif'
         
     - name: Run .NET security scan
       run: |
+        dotnet restore api/LeadTracker.sln
         dotnet list api/LeadTracker.sln package --vulnerable --include-transitive
         
     - name: Run npm audit

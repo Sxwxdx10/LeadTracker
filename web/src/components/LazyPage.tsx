@@ -23,7 +23,7 @@ class ErrorBoundary extends React.Component<
     this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error: Error) {
+  static getDerivedStateFromError(_error: Error) {
     return { hasError: true };
   }
 
@@ -41,7 +41,7 @@ class ErrorBoundary extends React.Component<
               Erreur de chargement
             </h2>
             <p className="text-gray-600 mb-4">
-              Une erreur s'est produite lors du chargement de la page.
+              Une erreur s&apos;est produite lors du chargement de la page.
             </p>
             <button
               onClick={() => window.location.reload()}
@@ -71,7 +71,7 @@ export const withLazyLoading = <P extends object>(
     ssr: false, // Désactiver le SSR pour les composants lourds
   });
 
-  return (props: P) => {
+  const LazyPageComponent = (props: P) => {
     const FallbackComponent = fallback || LoadingSpinner;
     return (
       <ErrorBoundary>
@@ -81,6 +81,8 @@ export const withLazyLoading = <P extends object>(
       </ErrorBoundary>
     );
   };
+  LazyPageComponent.displayName = `withLazyLoading(${Component.displayName || Component.name || 'Component'})`;
+  return LazyPageComponent;
 };
 
 // Composant de chargement personnalisé pour les pages

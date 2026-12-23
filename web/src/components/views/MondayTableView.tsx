@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { motion } from 'framer-motion';
@@ -11,12 +11,7 @@ import { TableColumnHeader } from './table/TableColumnHeader';
 import { TableRowGroup } from './table/TableRowGroup';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
-import { 
-  PlusIcon,
-  FunnelIcon,
-  ViewColumnsIcon,
-  ArrowPathIcon
-} from '@heroicons/react/24/outline';
+import { FunnelIcon, ViewColumnsIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import Pagination from '@/components/ui/pagination';
 
@@ -176,10 +171,10 @@ export function MondayTableView({
   totalCount,
   currentPage = 1,
   totalPages = 1,
-  hasNextPage = false,
-  hasPreviousPage = false,
+  hasNextPage: _hasNextPage = false,
+  hasPreviousPage: _hasPreviousPage = false,
   onPageChange,
-  onPageSizeChange,
+  onPageSizeChange: _onPageSizeChange,
   pageSize = 25,
   sortBy: serverSortBy,
   sortDirection: serverSortDirection,

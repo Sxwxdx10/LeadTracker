@@ -104,10 +104,7 @@ export const leadImportApi = {
     }
 
     const response = await api.post<ImportPreview>('/api/lead-import/csv/preview', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+      headers: { 'Content-Type': 'multipart/form-data' } });
     return response.data;
   },
 
@@ -123,21 +120,15 @@ export const leadImportApi = {
     }
 
     const response = await api.post<ImportResult>('/api/lead-import/csv', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+      headers: { 'Content-Type': 'multipart/form-data' } });
     return response.data;
   },
 
   /**
    * Preview Google Sheets import
    */
-  previewGoogleSheets: async (sheetUrl: string, mapping: SheetMapping): Promise<ImportPreview> => {
-    const response = await api.post<ImportPreview>('/api/lead-import/google-sheets/preview', {
-      sheetUrl,
-      mapping,
-    });
+  previewGoogleSheets: async (sheetUrl: string, mapping: SheetMapping): Promise<ImportPreview> => { const response = await api.post<ImportPreview>('/api/lead-import/google-sheets/preview', {
+      sheetUrl, mapping });
     return response.data;
   },
 
@@ -163,39 +154,30 @@ export const leadImportApi = {
     const response = await api.post<ExtractedLead>('/api/lead-import/screenshot/extract', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
-      },
-    });
+      } });
     return response.data;
   },
 
   /**
    * Batch create leads
    */
-  batchCreateLeads: async (leads: any[], skipDuplicates: boolean = true, defaultStageId?: string): Promise<ImportResult> => {
-    const response = await api.post<ImportResult>('/api/lead-import/batch', {
-      leads,
-      skipDuplicates,
-      defaultStageId,
-    });
+  batchCreateLeads: async (leads: any[], skipDuplicates: boolean = true, defaultStageId?: string): Promise<ImportResult> => { const response = await api.post<ImportResult>('/api/lead-import/batch', {
+      leads, skipDuplicates, defaultStageId });
     return response.data;
   },
 
   /**
    * Get import history
    */
-  getImportHistory: async (page: number = 1, pageSize: number = 20): Promise<ImportHistory[]> => {
-    const response = await api.get<ImportHistory[]>('/api/lead-import/history', {
-      params: { page, pageSize },
-    });
+  getImportHistory: async (page: number = 1, pageSize: number = 20): Promise<ImportHistory[]> => { const response = await api.get<ImportHistory[]>('/api/lead-import/history', {
+      params: { page, pageSize } });
     return response.data;
   },
 
   /**
    * Get import history by ID
    */
-  getImportHistoryById: async (id: string): Promise<ImportHistory> => {
-    const response = await api.get<ImportHistory>(`/api/lead-import/history/${id}`);
+  getImportHistoryById: async (id: string): Promise<ImportHistory> => { const response = await api.get<ImportHistory>(`/api/lead-import/history/${id }`);
     return response.data;
-  },
-};
+  } };
 

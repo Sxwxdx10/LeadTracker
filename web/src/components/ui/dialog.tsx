@@ -1,9 +1,8 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { XMarkIcon } from '@heroicons/react/24/outline';
 
 interface DialogContextValue {
   isOpen: boolean;
@@ -79,7 +78,7 @@ interface DialogContentProps {
 }
 
 export function DialogContent({ children, className }: DialogContentProps) {
-  const { onOpenChange } = useDialogContext();
+  useDialogContext();
 
   return (
     <motion.div

@@ -38,11 +38,10 @@ public class DockerComposeTestFixture : IAsyncLifetime
         Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Testing");
         Environment.SetEnvironmentVariable("TESTING_MODE", "true");
         
-        // Start Docker Compose
-        await StartDockerComposeAsync();
+        var connectionString = TestPostgres.CreateDatabase("leadtracker_compose");
         
         // Wait for database to be ready
-        await WaitForDatabaseAsync();
+        await WaitForDatabaseAsync(connectionString);
         
         // Configure services
         var services = new ServiceCollection();
@@ -54,7 +53,7 @@ public class DockerComposeTestFixture : IAsyncLifetime
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:DefaultConnection"] = ConnectionString
+                ["ConnectionStrings:DefaultConnection"] = connectionString
             })
             .Build();
         services.AddSingleton<IConfiguration>(configuration);
@@ -62,7 +61,7 @@ public class DockerComposeTestFixture : IAsyncLifetime
         // Add DbContext with PostgreSQL (Docker Compose)
         services.AddDbContext<LeadTrackerDbContext>(options =>
         {
-            options.UseNpgsql(ConnectionString);
+            options.UseNpgsql(connectionString);
             options.EnableSensitiveDataLogging();
         });
 
@@ -168,17 +167,17 @@ public class DockerComposeTestFixture : IAsyncLifetime
         }
     }
 
-    private async Task WaitForDatabaseAsync()
+    private async Task WaitForDatabaseAsync(string connectionString)
     {
-        Console.WriteLine($"Waiting for database to be ready on {ConnectionString}...");
+        Console.WriteLine($"Waiting for database to be ready on {connectionString}...");
         
         for (int i = 0; i < MaxRetries; i++)
         {
             try
             {
                 using var testContext = new LeadTrackerDbContext(new DbContextOptionsBuilder<LeadTrackerDbContext>()
-                    .UseNpgsql(ConnectionString)
-                    .Options);
+                    .UseNpgsql(connectionString)
+                    .Options, disableTenantFiltering: true);
                 
                 await testContext.Database.CanConnectAsync();
                 Console.WriteLine($"Database is ready after {i + 1} attempts");

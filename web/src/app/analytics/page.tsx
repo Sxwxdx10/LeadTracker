@@ -1,40 +1,11 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { 
-  ChartBarIcon, 
-  ArrowTrendingUpIcon,
-  UserGroupIcon,
-  ClockIcon,
-  FunnelIcon,
-  EyeIcon,
-  CalendarIcon,
-  ArrowDownTrayIcon,
-  DocumentChartBarIcon,
-  ChartPieIcon
-} from '@heroicons/react/24/outline';
+import React, { useState } from 'react';
+import { ChartBarIcon, ArrowTrendingUpIcon, UserGroupIcon, CalendarIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Select } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { 
-  LineChart, 
-  Line, 
-  AreaChart, 
-  Area, 
-  BarChart, 
-  Bar, 
-  PieChart, 
-  Pie, 
-  Cell,
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  Legend, 
-  ResponsiveContainer
-} from 'recharts';
+import { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { AnalyticsQueryParams } from '@/types/analytics';
 
@@ -96,18 +67,6 @@ export default function AnalyticsPage() {
       label: user.userName
     }))
   ];
-
-  const handlePeriodChange = (value: string | string[]) => {
-    if (typeof value === 'string') {
-      setSelectedPeriod(value as '7d' | '30d' | '90d' | '1y' | 'custom');
-    }
-  };
-
-  const handleUserChange = (value: string | string[]) => {
-    if (typeof value === 'string') {
-      setSelectedUser(value);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-gray-50">

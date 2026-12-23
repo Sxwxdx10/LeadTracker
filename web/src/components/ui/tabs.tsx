@@ -46,7 +46,7 @@ const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
     defaultValue, 
     value, 
     onValueChange, 
-    onTabClose,
+    onTabClose: _onTabClose,
     children, 
     className,
     orientation = 'horizontal',

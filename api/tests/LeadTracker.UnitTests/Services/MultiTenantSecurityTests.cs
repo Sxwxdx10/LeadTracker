@@ -81,15 +81,18 @@ public class MultiTenantSecurityTests : TestBase
         await Context.Leads.AddRangeAsync(orgBLeads);
         await Context.SaveChangesAsync();
 
-        // Act - User from OrgA tries to access OrgB leads (simulating proper filtering)
-        var orgBLeadsFromOrgAContext = await Context.Leads
-            .Where(l => l.OrganizationId == orgB.Id) // This should be prevented by proper filtering
-            .ToListAsync();
+        using var orgAContext = CreateTenantContext(orgA.Id);
 
-        // Assert - Without proper QueryFilters, this would return OrgB leads (security issue)
-        // With proper QueryFilters, this should return empty or throw exception
-        orgBLeadsFromOrgAContext.Should().HaveCount(2); // This demonstrates the security gap
-        orgBLeadsFromOrgAContext.Should().OnlyContain(l => l.OrganizationId == orgB.Id);
+        // Act - User from OrgA tries to access OrgB leads
+        var orgBLeadsFromOrgAContext = await orgAContext.Leads
+            .Where(l => l.OrganizationId == orgB.Id)
+            .ToListAsync();
+        var visibleOrgALeads = await orgAContext.Leads.ToListAsync();
+
+        // Assert - Query filters hide other tenants even when the caller asks for OrgB
+        orgBLeadsFromOrgAContext.Should().BeEmpty();
+        visibleOrgALeads.Should().HaveCount(2);
+        visibleOrgALeads.Should().OnlyContain(l => l.OrganizationId == orgA.Id);
     }
 
     [Fact]
@@ -133,14 +136,18 @@ public class MultiTenantSecurityTests : TestBase
         await Context.BusinessUsers.AddRangeAsync(orgBUsers);
         await Context.SaveChangesAsync();
 
+        using var orgAContext = CreateTenantContext(orgA.Id);
+
         // Act - User from OrgA tries to access OrgB users
-        var orgBUsersFromOrgAContext = await Context.BusinessUsers
+        var orgBUsersFromOrgAContext = await orgAContext.BusinessUsers
             .Where(u => u.OrganizationId == orgB.Id)
             .ToListAsync();
+        var orgAUsersFromDb = await orgAContext.BusinessUsers.ToListAsync();
 
-        // Assert - This demonstrates the security gap
-        orgBUsersFromOrgAContext.Should().HaveCount(2);
-        orgBUsersFromOrgAContext.Should().OnlyContain(u => u.OrganizationId == orgB.Id);
+        // Assert
+        orgBUsersFromOrgAContext.Should().BeEmpty();
+        orgAUsersFromDb.Should().HaveCount(2);
+        orgAUsersFromDb.Should().OnlyContain(u => u.OrganizationId == orgA.Id);
     }
 
     [Fact]
@@ -184,14 +191,18 @@ public class MultiTenantSecurityTests : TestBase
         await Context.Tasks.AddRangeAsync(orgBTasks);
         await Context.SaveChangesAsync();
 
+        using var orgAContext = CreateTenantContext(orgA.Id);
+
         // Act - User from OrgA tries to access OrgB tasks
-        var orgBTasksFromOrgAContext = await Context.Tasks
+        var orgBTasksFromOrgAContext = await orgAContext.Tasks
             .Where(t => t.OrganizationId == orgB.Id)
             .ToListAsync();
+        var orgATasksFromDb = await orgAContext.Tasks.ToListAsync();
 
-        // Assert - This demonstrates the security gap
-        orgBTasksFromOrgAContext.Should().HaveCount(2);
-        orgBTasksFromOrgAContext.Should().OnlyContain(t => t.OrganizationId == orgB.Id);
+        // Assert
+        orgBTasksFromOrgAContext.Should().BeEmpty();
+        orgATasksFromDb.Should().HaveCount(2);
+        orgATasksFromDb.Should().OnlyContain(t => t.OrganizationId == orgA.Id);
     }
 
     [Fact]
@@ -235,14 +246,18 @@ public class MultiTenantSecurityTests : TestBase
         await Context.Stages.AddRangeAsync(orgBStages);
         await Context.SaveChangesAsync();
 
+        using var orgAContext = CreateTenantContext(orgA.Id);
+
         // Act - User from OrgA tries to access OrgB stages
-        var orgBStagesFromOrgAContext = await Context.Stages
+        var orgBStagesFromOrgAContext = await orgAContext.Stages
             .Where(s => s.OrganizationId == orgB.Id)
             .ToListAsync();
+        var orgAStagesFromDb = await orgAContext.Stages.ToListAsync();
 
-        // Assert - This demonstrates the security gap
-        orgBStagesFromOrgAContext.Should().HaveCount(2);
-        orgBStagesFromOrgAContext.Should().OnlyContain(s => s.OrganizationId == orgB.Id);
+        // Assert
+        orgBStagesFromOrgAContext.Should().BeEmpty();
+        orgAStagesFromDb.Should().HaveCount(2);
+        orgAStagesFromDb.Should().OnlyContain(s => s.OrganizationId == orgA.Id);
     }
 
     [Fact]
@@ -286,17 +301,17 @@ public class MultiTenantSecurityTests : TestBase
         await Context.Leads.AddAsync(orgBLead);
         await Context.SaveChangesAsync();
 
-        // Act - User from OrgA tries to modify OrgB lead (simulating security bypass)
-        var leadToModify = await Context.Leads
-            .FirstOrDefaultAsync(l => l.Id == orgBLead.Id && l.OrganizationId == orgB.Id);
-        
-        leadToModify!.Title = "Hacked by OrgA";
-        await Context.SaveChangesAsync();
+        using var orgAContext = CreateTenantContext(orgA.Id);
 
-        // Assert - This demonstrates the security gap
-        var modifiedLead = await Context.Leads.FindAsync(orgBLead.Id);
-        modifiedLead!.Title.Should().Be("Hacked by OrgA");
-        modifiedLead.OrganizationId.Should().Be(orgB.Id);
+        // Act - User from OrgA tries to modify OrgB lead
+        var leadToModify = await orgAContext.Leads
+            .FirstOrDefaultAsync(l => l.Id == orgBLead.Id && l.OrganizationId == orgB.Id);
+
+        // Assert - OrgB lead is not visible, so it cannot be modified from OrgA
+        leadToModify.Should().BeNull();
+        var unchangedLead = await Context.Leads.IgnoreQueryFilters().FirstAsync(l => l.Id == orgBLead.Id);
+        unchangedLead.Title.Should().Be("Original Title B");
+        unchangedLead.OrganizationId.Should().Be(orgB.Id);
     }
 
     [Fact]
@@ -340,16 +355,16 @@ public class MultiTenantSecurityTests : TestBase
         await Context.Leads.AddAsync(orgBLead);
         await Context.SaveChangesAsync();
 
-        // Act - User from OrgA tries to delete OrgB lead (simulating security bypass)
-        var leadToDelete = await Context.Leads
-            .FirstOrDefaultAsync(l => l.Id == orgBLead.Id && l.OrganizationId == orgB.Id);
-        
-        Context.Leads.Remove(leadToDelete!);
-        await Context.SaveChangesAsync();
+        using var orgAContext = CreateTenantContext(orgA.Id);
 
-        // Assert - This demonstrates the security gap
-        var remainingLeads = await Context.Leads.ToListAsync();
-        remainingLeads.Should().BeEmpty();
+        // Act - User from OrgA tries to delete OrgB lead
+        var leadToDelete = await orgAContext.Leads
+            .FirstOrDefaultAsync(l => l.Id == orgBLead.Id && l.OrganizationId == orgB.Id);
+
+        // Assert - OrgB lead is not visible, so it cannot be deleted from OrgA
+        leadToDelete.Should().BeNull();
+        var remainingLeads = await Context.Leads.IgnoreQueryFilters().ToListAsync();
+        remainingLeads.Should().ContainSingle(l => l.Id == orgBLead.Id);
     }
 
     [Fact]
@@ -482,16 +497,22 @@ public class MultiTenantSecurityTests : TestBase
         await Context.Leads.AddAsync(orgBLead);
         await Context.SaveChangesAsync();
 
+        using var orgAContext = CreateTenantContext(orgA.Id);
+
         // Act - Simulate cross-tenant access attempt
-        var crossTenantLeads = await Context.Leads
+        var crossTenantLeads = await orgAContext.Leads
             .Where(l => l.OrganizationId == orgB.Id)
             .ToListAsync();
 
-        // Assert - This demonstrates the security gap that needs to be addressed
-        crossTenantLeads.Should().HaveCount(1);
-        crossTenantLeads[0].OrganizationId.Should().Be(orgB.Id);
-        
-        // In a real implementation, this should be logged as a security event
-        // and prevented by QueryFilters
+        // Assert - Query filters prevent OrgA from reading OrgB leads
+        crossTenantLeads.Should().BeEmpty();
+    }
+
+    private LeadTrackerDbContext CreateTenantContext(Guid organizationId)
+    {
+        var tenantFilter = new Mock<ITenantFilterService>();
+        tenantFilter.Setup(x => x.GetCurrentOrganizationId()).Returns(organizationId);
+        tenantFilter.Setup(x => x.HasTenantContext()).Returns(true);
+        return new LeadTrackerDbContext(DbContextOptions, tenantFilter.Object);
     }
 }

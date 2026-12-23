@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CalendarIcon, ClockIcon, UserIcon, TagIcon } from '@heroicons/react/24/outline';
+import { CalendarIcon, ClockIcon, UserIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -72,7 +72,7 @@ export function TaskCreationForm({
   onSubmit,
   onCancel,
   isLoading = false,
-  assignedUsers: providedUsers = [],
+  assignedUsers: _providedUsers = [],
   defaultValues
 }: TaskCreationFormProps) {
   const { user } = useAuth();
@@ -356,7 +356,7 @@ export function TaskCreationForm({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <Label htmlFor="dueDate" className="form-label">
-              Date d'échéance *
+              Date d&apos;échéance *
             </Label>
             <div className="relative">
               <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -489,7 +489,7 @@ export function TaskCreationForm({
           <div className="flex items-center justify-between mb-4">
             <div>
               <Label className="form-label">🔔 Rappel</Label>
-              <p className="text-xs text-gray-500">Recevez un rappel avant l'échéance</p>
+              <p className="text-xs text-gray-500">Recevez un rappel avant l&apos;échéance</p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
@@ -508,7 +508,7 @@ export function TaskCreationForm({
           {hasReminder && (
             <div>
               <Label htmlFor="reminderMinutesBefore" className="form-label">
-                Rappeler avant l'échéance
+                Rappeler avant l&apos;échéance
               </Label>
               <Select 
                 onValueChange={(value) => setValue('reminderMinutesBefore', parseInt(value))}

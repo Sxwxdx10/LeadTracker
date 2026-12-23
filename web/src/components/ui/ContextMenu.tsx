@@ -17,7 +17,7 @@ interface ContextMenuProps {
   className?: string;
 }
 
-export function ContextMenu({ items, className }: ContextMenuProps) {
+export function ContextMenu({ items: _items, className: _className }: ContextMenuProps) {
   return null; // This is a controlled component, actual menu will be rendered by useContextMenu hook
 }
 
@@ -91,6 +91,8 @@ export function ContextMenuPortal({ isOpen, position, items, onClose }: ContextM
       document.addEventListener('click', handleClickOutside);
       return () => document.removeEventListener('click', handleClickOutside);
     }
+
+    return undefined;
   }, [isOpen, onClose]);
 
   return (

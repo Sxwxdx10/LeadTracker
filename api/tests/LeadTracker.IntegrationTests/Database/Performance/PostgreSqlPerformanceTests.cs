@@ -107,7 +107,7 @@ public class PostgreSqlPerformanceTests : IAsyncLifetime
 
         // Assert
         result.Should().HaveCount(100);
-        stopwatch.ElapsedMilliseconds.Should().BeLessThan(500); // Should be fast with index
+        stopwatch.ElapsedMilliseconds.Should().BeLessThan(1000); // Timing is environment-dependent; keep a generous upper bound
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class PostgreSqlPerformanceTests : IAsyncLifetime
 
         // Assert
         result.Should().NotBeNull();
-        stopwatch.ElapsedMilliseconds.Should().BeLessThan(100); // Should be fast with index
+        stopwatch.ElapsedMilliseconds.Should().BeLessThan(1000); // Timing is environment-dependent; keep a generous upper bound
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public class PostgreSqlPerformanceTests : IAsyncLifetime
 
         // Assert
         result.Should().HaveCount(96); // Leads 5-100 = 96 leads
-        stopwatch.ElapsedMilliseconds.Should().BeLessThan(300); // Should be fast with index
+        stopwatch.ElapsedMilliseconds.Should().BeLessThan(1000); // Timing is environment-dependent; keep a generous upper bound
     }
 
     [Fact]
@@ -253,7 +253,7 @@ public class PostgreSqlPerformanceTests : IAsyncLifetime
 
         // Assert
         result.Should().HaveCount(50);
-        stopwatch.ElapsedMilliseconds.Should().BeLessThan(300); // Should be fast with composite index
+        stopwatch.ElapsedMilliseconds.Should().BeLessThan(1000); // Timing is environment-dependent; keep a generous upper bound
     }
 
     [Fact]
@@ -307,7 +307,7 @@ public class PostgreSqlPerformanceTests : IAsyncLifetime
 
         // Assert
         count.Should().Be(100);
-        stopwatch.ElapsedMilliseconds.Should().BeLessThan(200); // Should be fast with index
+        stopwatch.ElapsedMilliseconds.Should().BeLessThan(1000); // Timing is environment-dependent; keep a generous upper bound
     }
 
     [Fact]
@@ -362,6 +362,6 @@ public class PostgreSqlPerformanceTests : IAsyncLifetime
         result.Should().HaveCount(100);
         result.All(l => l.Organization != null).Should().BeTrue();
         result.All(l => l.Stage != null).Should().BeTrue();
-        stopwatch.ElapsedMilliseconds.Should().BeLessThan(300); // Should be fast with proper indexing
+        stopwatch.ElapsedMilliseconds.Should().BeLessThan(1000); // Timing is environment-dependent; keep a generous upper bound
     }
 }

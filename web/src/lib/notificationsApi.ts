@@ -1,10 +1,5 @@
 import { apiRequest } from './apiClient';
-import type {
-  Notification,
-  NotificationQueryParams,
-  PaginatedNotificationsResponse,
-  UnreadCountResponse,
-} from '@/types/notification';
+import type { Notification, NotificationQueryParams, PaginatedNotificationsResponse, UnreadCountResponse } from '@/types/notification';
 
 const BASE_URL = '/api/notifications';
 

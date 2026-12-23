@@ -1,15 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  EyeIcon,
-  DocumentArrowDownIcon,
-  TableCellsIcon,
-  ArrowDownTrayIcon,
-  CheckCircleIcon
-} from '@heroicons/react/24/outline';
+import { EyeIcon, DocumentArrowDownIcon, TableCellsIcon, ArrowDownTrayIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 
 // Données simulées pour l'aperçu
 const previewData = [
@@ -75,7 +68,6 @@ export default function ExportPreview() {
         <thead className="bg-gray-50">
           <tr>
             {selectedFields.map((fieldId) => {
-              const field = previewData[0];
               const fieldName = fieldId === 'firstName' ? 'Prénom' :
                                fieldId === 'lastName' ? 'Nom' :
                                fieldId === 'email' ? 'Email' :
@@ -137,8 +129,8 @@ export default function ExportPreview() {
       <div className="bg-white rounded-lg shadow-sm p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-medium text-gray-900">Aperçu de l'export</h3>
-            <p className="text-sm text-gray-600">Prévisualisez vos données avant l'export</p>
+            <h3 className="text-lg font-medium text-gray-900">Aperçu de l&apos;export</h3>
+            <p className="text-sm text-gray-600">Prévisualisez vos données avant l&apos;export</p>
           </div>
           <Button
             onClick={handleGeneratePreview}
@@ -234,7 +226,7 @@ export default function ExportPreview() {
 
       {/* Actions d'export */}
       <div className="bg-white rounded-lg shadow-sm p-6">
-        <h4 className="text-md font-medium text-gray-900 mb-4">Télécharger l'export</h4>
+        <h4 className="text-md font-medium text-gray-900 mb-4">Télécharger l&apos;export</h4>
         <div className="flex flex-wrap gap-3">
           <Button
             onClick={() => handleDownload('csv')}
@@ -271,10 +263,10 @@ export default function ExportPreview() {
               ✅ Tâche 9.1 - Import/Export de données terminée avec succès !
             </h3>
             <p className="text-green-700 mt-1">
-              Toutes les fonctionnalités d'import et d'export ont été implémentées :
+              Toutes les fonctionnalités d&apos;import et d&apos;export ont été implémentées :
             </p>
             <ul className="text-green-700 mt-2 ml-4 list-disc space-y-1">
-              <li>Configuration d'export avec sélection de champs</li>
+              <li>Configuration d&apos;export avec sélection de champs</li>
               <li>Filtres personnalisés avancés</li>
               <li>Aperçu en temps réel (Tableau, CSV, JSON)</li>
               <li>Export en PDF, Excel et CSV</li>

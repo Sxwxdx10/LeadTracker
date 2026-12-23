@@ -1,33 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  Home, 
-  Users, 
-  Settings, 
-  FileText, 
-  BarChart,
-  Mail,
-  Search,
-  Bell,
-  User,
-  Calendar,
-  Archive,
-  Bookmark,
-  Download
-} from 'lucide-react';
-import { 
-  Breadcrumb, 
-  Sidebar, 
-  Navbar, 
-  NavbarNotifications, 
-  NavbarUserMenu,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-  DynamicTabs
-} from '@/components/ui/navigation';
+import { Home, Users, Settings, FileText, BarChart, Mail, Bell, User, Calendar, Archive, Bookmark, Download } from 'lucide-react';
+import { Breadcrumb, Sidebar, Navbar, NavbarNotifications, NavbarUserMenu, Tabs, TabsList, TabsTrigger, TabsContent, DynamicTabs } from '@/components/ui/navigation';
 import { Button } from '@/components/ui/button';
 
 export default function NavigationDemo() {
@@ -151,7 +126,7 @@ export default function NavigationDemo() {
       <div className="px-6">
         {/* Breadcrumb Demo */}
         <div className="mb-8">
-          <h2 className="text-xl font-bold mb-4">Breadcrumb - Fil d'Ariane</h2>
+          <h2 className="text-xl font-bold mb-4">Breadcrumb - Fil d&apos;Ariane</h2>
           <div className="bg-white p-4 rounded-lg shadow-sm">
             <Breadcrumb items={breadcrumbItems} />
           </div>
@@ -197,7 +172,7 @@ export default function NavigationDemo() {
             <Tabs defaultValue="overview" variant="default">
               <TabsList>
                 <TabsTrigger value="overview" icon={<Home className="w-4 h-4" />}>
-                  Vue d'ensemble
+                  Vue d&apos;ensemble
                 </TabsTrigger>
                 <TabsTrigger value="analytics" icon={<BarChart className="w-4 h-4" />} badge="5">
                   Analytics
@@ -211,8 +186,8 @@ export default function NavigationDemo() {
               </TabsList>
               <TabsContent value="overview">
                 <div className="p-4 bg-gray-50 rounded">
-                  <h4 className="font-medium mb-2">Vue d'ensemble</h4>
-                  <p className="text-gray-600">Contenu de la vue d'ensemble avec statistiques générales.</p>
+                  <h4 className="font-medium mb-2">Vue d&apos;ensemble</h4>
+                  <p className="text-gray-600">Contenu de la vue d&apos;ensemble avec statistiques générales.</p>
                 </div>
               </TabsContent>
               <TabsContent value="analytics">
@@ -278,7 +253,7 @@ export default function NavigationDemo() {
             <Tabs defaultValue="today" variant="underline">
               <TabsList>
                 <TabsTrigger value="today" icon={<Calendar className="w-4 h-4" />}>
-                  Aujourd'hui
+                  Aujourd&apos;hui
                 </TabsTrigger>
                 <TabsTrigger value="week" icon={<Calendar className="w-4 h-4" />} badge="25">
                   Cette semaine
@@ -289,8 +264,8 @@ export default function NavigationDemo() {
               </TabsList>
               <TabsContent value="today">
                 <div className="p-4 bg-gray-50 rounded">
-                  <h4 className="font-medium mb-2">Activités d'aujourd'hui</h4>
-                  <p className="text-gray-600">Tâches et événements prévus pour aujourd'hui.</p>
+                  <h4 className="font-medium mb-2">Activités d&apos;aujourd&apos;hui</h4>
+                  <p className="text-gray-600">Tâches et événements prévus pour aujourd&apos;hui.</p>
                 </div>
               </TabsContent>
               <TabsContent value="week">
@@ -333,7 +308,7 @@ export default function NavigationDemo() {
                     )}
                   </h4>
                   <p className="text-gray-600">
-                    Contenu de l'onglet "{item.label}". 
+                    Contenu de l&apos;onglet &quot;{item.label}&quot;. 
                     {item.closable && " Cet onglet peut être fermé."}
                   </p>
                 </div>
@@ -370,7 +345,7 @@ export default function NavigationDemo() {
               <TabsContent value="security">
                 <div className="p-4 bg-gray-50 rounded">
                   <h4 className="font-medium mb-2">Paramètres de sécurité (!)</h4>
-                  <p className="text-gray-600">Configurez votre mot de passe et l'authentification à deux facteurs.</p>
+                  <p className="text-gray-600">Configurez votre mot de passe et l&apos;authentification à deux facteurs.</p>
                 </div>
               </TabsContent>
               <TabsContent value="notifications">

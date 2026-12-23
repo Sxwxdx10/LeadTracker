@@ -17,31 +17,15 @@ namespace LeadTracker.IntegrationTests.Security;
 /// <summary>
 /// Advanced brute force security integration tests for AuthController endpoints
 /// </summary>
-public class AdvancedBruteForceSecurityTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncLifetime
+public class AdvancedBruteForceSecurityTests : IClassFixture<TestWebApplicationFactory>, IAsyncLifetime
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly TestWebApplicationFactory _factory;
     private readonly HttpClient _client;
     private readonly LeadTrackerDbContext _context;
 
-    public AdvancedBruteForceSecurityTests(WebApplicationFactory<Program> factory)
+    public AdvancedBruteForceSecurityTests(TestWebApplicationFactory factory)
     {
-        _factory = factory.WithWebHostBuilder(builder =>
-        {
-            builder.ConfigureServices(services =>
-            {
-                // Remove the existing DbContext registration
-                var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(DbContextOptions<LeadTrackerDbContext>));
-                if (descriptor != null)
-                    services.Remove(descriptor);
-
-                // Add in-memory database for testing
-                services.AddDbContext<LeadTrackerDbContext>(options =>
-                {
-                    options.UseInMemoryDatabase("AdvancedBruteForceTestDb_" + Guid.NewGuid().ToString());
-                });
-            });
-        });
-
+        _factory = factory;
         _client = _factory.CreateClient();
         _context = _factory.Services.GetRequiredService<LeadTrackerDbContext>();
     }
@@ -74,23 +58,22 @@ public class AdvancedBruteForceSecurityTests : IClassFixture<WebApplicationFacto
             IsActive = true
         };
 
-        var user = new ApplicationUser
+        var email = $"john.doe-{Guid.NewGuid():N}@progressive-lockout-test.com";
+        var registerResponse = await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequest
         {
-            Id = Guid.NewGuid(),
             FirstName = "John",
             LastName = "Doe",
-            Email = "john.doe@progressive-lockout-test.com",
-            OrganizationId = org.Id,
-            AccessFailedCount = 0
-        };
-
-        await _context.Organizations.AddAsync(org);
-        await _context.Users.AddAsync(user);
-        await _context.SaveChangesAsync();
+            Email = email,
+            Password = "TestPassword123!",
+            ConfirmPassword = "TestPassword123!",
+            OrganizationName = org.Name,
+            OrganizationDomain = org.Domain
+        });
+        registerResponse.EnsureSuccessStatusCode();
 
         var loginRequest = new LoginRequest
         {
-            Email = "john.doe@progressive-lockout-test.com",
+            Email = email,
             Password = "WrongPassword123!",
             OrganizationDomain = org.Domain
         };
@@ -109,10 +92,13 @@ public class AdvancedBruteForceSecurityTests : IClassFixture<WebApplicationFacto
         // Assert - All attempts should fail
         responses.Should().AllSatisfy(r => r.StatusCode.Should().Be(HttpStatusCode.Unauthorized));
         
-        // Verify that the user's access failed count was incremented
-        var updatedUser = await _context.Users.FindAsync(user.Id);
+        // Identity resets AccessFailedCount when the lockout threshold is reached.
+        // After more attempts than MaxFailedAccessAttempts, the account must be locked.
+        var updatedUser = await _context.Users.AsNoTracking().FirstAsync(u => u.Email == email);
         updatedUser.Should().NotBeNull();
-        updatedUser!.AccessFailedCount.Should().BeGreaterThan(0);
+        updatedUser.LockoutEnabled.Should().BeTrue();
+        updatedUser.LockoutEnd.Should().NotBeNull();
+        updatedUser.LockoutEnd.Should().BeAfter(DateTimeOffset.UtcNow);
     }
 
     [Fact]
@@ -130,24 +116,27 @@ public class AdvancedBruteForceSecurityTests : IClassFixture<WebApplicationFacto
             IsActive = true
         };
 
-        var user = new ApplicationUser
+        var email = $"john.doe-{Guid.NewGuid():N}@lockout-message-test.com";
+        var registerResponse = await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequest
         {
-            Id = Guid.NewGuid(),
             FirstName = "John",
             LastName = "Doe",
-            Email = "john.doe@lockout-message-test.com",
-            OrganizationId = org.Id,
-            LockoutEnd = DateTimeOffset.UtcNow.AddMinutes(15), // Account is locked
-            AccessFailedCount = 5
-        };
+            Email = email,
+            Password = "TestPassword123!",
+            ConfirmPassword = "TestPassword123!",
+            OrganizationName = org.Name,
+            OrganizationDomain = org.Domain
+        });
+        registerResponse.EnsureSuccessStatusCode();
 
-        await _context.Organizations.AddAsync(org);
-        await _context.Users.AddAsync(user);
+        var user = await _context.Users.FirstAsync(u => u.Email == email);
+        user.LockoutEnd = DateTimeOffset.UtcNow.AddMinutes(15);
+        user.AccessFailedCount = 5;
         await _context.SaveChangesAsync();
 
         var loginRequest = new LoginRequest
         {
-            Email = "john.doe@lockout-message-test.com",
+            Email = email,
             Password = "AnyPassword123!",
             OrganizationDomain = org.Domain
         };

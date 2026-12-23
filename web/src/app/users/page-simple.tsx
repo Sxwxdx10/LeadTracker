@@ -110,7 +110,7 @@ export default function UsersSimplePage() {
             
             <div className="mt-6">
               <Button onClick={() => alert('Test - Modal ouverte!')}>
-                Tester l'ouverture de modal
+                Tester l&apos;ouverture de modal
               </Button>
             </div>
           </div>

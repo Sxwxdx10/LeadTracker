@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { Badge } from './badge';
 import { Button } from './button';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';

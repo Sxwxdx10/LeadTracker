@@ -1,17 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  XMarkIcon, 
-  FunnelIcon,
-  CalendarIcon,
-  CurrencyDollarIcon,
-  ChartBarIcon,
-  UserIcon,
-  TagIcon,
-  StarIcon,
-  BookmarkIcon,
-  BuildingOfficeIcon
-} from '@heroicons/react/24/outline';
+import { XMarkIcon, FunnelIcon, CalendarIcon, CurrencyDollarIcon, ChartBarIcon, UserIcon, TagIcon, StarIcon, BookmarkIcon, BuildingOfficeIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SimpleSelect } from '@/components/ui/SimpleSelect';

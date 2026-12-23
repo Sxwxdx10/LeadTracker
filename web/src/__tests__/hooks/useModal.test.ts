@@ -1,10 +1,5 @@
 import { renderHook, act } from '@testing-library/react'
-import { 
-  useModal, 
-  useConfirmationModal, 
-  useFormModal, 
-  useAlertModal 
-} from '@/hooks/useModal'
+import { useModal, useConfirmationModal, useFormModal, useAlertModal } from '@/hooks/useModal'
 
 describe('useModal', () => {
   it('should initialize with default closed state', () => {
@@ -175,7 +170,7 @@ describe('useConfirmationModal', () => {
 
   it('should not close while loading', () => {
     const { result } = renderHook(() => useConfirmationModal())
-    const onConfirm = jest.fn(() => new Promise(resolve => setTimeout(resolve, 100)))
+    const onConfirm = jest.fn(() => new Promise<void>(resolve => setTimeout(resolve, 100)))
     
     act(() => {
       result.current.confirm({

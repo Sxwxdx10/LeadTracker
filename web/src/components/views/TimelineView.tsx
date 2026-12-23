@@ -4,12 +4,7 @@ import React, { useState } from 'react';
 import { Lead } from '@/types/lead';
 import { formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
-import { 
-  CalendarIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ArrowUpIcon
-} from '@heroicons/react/24/outline';
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 
 interface TimelineViewProps {
   leads: Lead[];
@@ -109,7 +104,7 @@ export function TimelineView({ leads, onLeadClick }: TimelineViewProps) {
             onClick={goToToday}
             className="px-3 py-1 rounded-md bg-brand-600 text-white text-sm hover:bg-brand-700 transition-colors"
           >
-            Aujourd'hui
+            Aujourd&apos;hui
           </button>
           
           <button
@@ -134,7 +129,7 @@ export function TimelineView({ leads, onLeadClick }: TimelineViewProps) {
           </div>
         ) : (
           <div className="space-y-2">
-            {bars.map(({ lead, days, startDate, endDate }) => {
+            {bars.map(({ lead, days, startDate: _startDate, endDate: _endDate }) => {
               const statusColors = {
                 Open: 'bg-blue-500',
                 InProgress: 'bg-yellow-500',

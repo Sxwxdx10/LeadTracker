@@ -167,7 +167,7 @@ export default function MyDayPage() {
         <div className="bg-white border border-gray-200 rounded-lg p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Aujourd'hui</p>
+              <p className="text-sm text-gray-600">Aujourd&apos;hui</p>
               <p className="text-3xl font-bold text-brand-600">{totalTodayCount}</p>
             </div>
             <Calendar className="w-12 h-12 text-brand-200" />
@@ -217,7 +217,7 @@ export default function MyDayPage() {
         <div className="mb-8">
           <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
             <Calendar className="w-6 h-6 text-brand-600" />
-            Aujourd'hui ({totalTodayCount})
+            Aujourd&apos;hui ({totalTodayCount})
           </h2>
           <div className="space-y-3">
             {todayTasks.map((task) => (

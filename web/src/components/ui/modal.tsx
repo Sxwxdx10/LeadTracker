@@ -17,7 +17,7 @@ export interface ModalProps {
 }
 
 const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
-  ({ isOpen, onClose, title, children, size = 'md', closable = true, className, ariaLabel, ariaDescribedBy }, ref) => {
+  ({ isOpen, onClose, title, children, size = 'md', closable = true, className, ariaLabel, ariaDescribedBy }, _ref) => {
     const dialogRef = useFocusTrap<HTMLDivElement>(isOpen);
     const titleId = React.useId();
     

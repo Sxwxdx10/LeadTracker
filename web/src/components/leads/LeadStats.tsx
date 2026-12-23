@@ -1,12 +1,7 @@
 'use client';
 
 import React from 'react';
-import {
-  UserGroupIcon,
-  CheckCircleIcon,
-  CurrencyDollarIcon,
-  ChartBarIcon
-} from '@heroicons/react/24/outline';
+import { UserGroupIcon, CheckCircleIcon, CurrencyDollarIcon, ChartBarIcon } from '@heroicons/react/24/outline';
 import { useLeadStats } from '@/hooks/useLeads';
 import { SkeletonCard } from '@/components/ui/skeleton';
 

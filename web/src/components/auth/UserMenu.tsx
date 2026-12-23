@@ -3,12 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
-import { 
-  UserCircleIcon, 
-  Cog6ToothIcon, 
-  ArrowRightOnRectangleIcon,
-  BuildingOfficeIcon 
-} from '@heroicons/react/24/outline';
+import { UserCircleIcon, Cog6ToothIcon, ArrowRightOnRectangleIcon, BuildingOfficeIcon } from '@heroicons/react/24/outline';
 
 export default function UserMenu() {
   const { user, organization, logout } = useAuth();
@@ -38,9 +33,10 @@ export default function UserMenu() {
   if (!user) return null;
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="relative" ref={menuRef} data-testid="user-menu">
       <button
         onClick={() => setIsOpen(!isOpen)}
+        aria-label="Menu utilisateur"
         className="flex items-center space-x-3 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
       >
         <div className="flex items-center space-x-2">
@@ -87,7 +83,7 @@ export default function UserMenu() {
               className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
             >
               <Cog6ToothIcon className="h-4 w-4 mr-3" />
-              Paramètres de l'organisation
+              Paramètres de l&apos;organisation
             </button>
             
             <div className="border-t border-gray-100 my-1"></div>

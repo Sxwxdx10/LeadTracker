@@ -1,20 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  PlusIcon, 
-  ChartBarIcon, 
-  ArrowDownTrayIcon,
-  TableCellsIcon,
-  Squares2X2Icon,
-  MagnifyingGlassIcon,
-  FunnelIcon,
-  CalendarIcon,
-  TagIcon
-} from '@heroicons/react/24/outline';
+import { PlusIcon, ChartBarIcon, ArrowDownTrayIcon, TableCellsIcon, Squares2X2Icon, MagnifyingGlassIcon, FunnelIcon, CalendarIcon, TagIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 
 export default function LeadsDemoPage() {
   const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table');

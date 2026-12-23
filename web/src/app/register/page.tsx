@@ -186,7 +186,7 @@ function RegisterForm() {
                   </div>
                   <div className="ml-3">
                     <p className="text-sm text-brand-700">
-                      <strong>Invitation reçue</strong> - Complétez votre inscription pour rejoindre l'organisation.
+                      <strong>Invitation reçue</strong> - Complétez votre inscription pour rejoindre l&apos;organisation.
                     </p>
                   </div>
                 </div>
@@ -298,11 +298,11 @@ function RegisterForm() {
                 {/* Informations de l'organisation */}
                 {!isInvitationMode && (
                   <div className="border-t border-gray-200 pt-4">
-                    <h3 className="text-sm font-medium text-gray-900 mb-4">Informations de l'organisation</h3>
+                    <h3 className="text-sm font-medium text-gray-900 mb-4">Informations de l&apos;organisation</h3>
                     
                     <div>
                       <label htmlFor="organizationName" className="block text-sm font-medium text-gray-700">
-                        Nom de l'organisation
+                        Nom de l&apos;organisation
                       </label>
                       <Input
                         id="organizationName"
@@ -318,7 +318,7 @@ function RegisterForm() {
                     
                     <div>
                       <label htmlFor="organizationDomain" className="block text-sm font-medium text-gray-700">
-                        Identifiant de l'organisation
+                        Identifiant de l&apos;organisation
                       </label>
                       <Input
                         id="organizationDomain"
@@ -330,13 +330,13 @@ function RegisterForm() {
                         placeholder="demo-corp"
                       />
                       <p className="mt-1 text-xs text-gray-500">
-                        Optionnel - L'identifiant de votre organisation (ex: demo-corp)
+                        Optionnel - L&apos;identifiant de votre organisation (ex: demo-corp)
                       </p>
                     </div>
                     
                     <div>
                       <label htmlFor="organizationDescription" className="block text-sm font-medium text-gray-700">
-                        Description de l'organisation
+                        Description de l&apos;organisation
                       </label>
                       <textarea
                         id="organizationDescription"
@@ -400,7 +400,7 @@ function RegisterForm() {
                 <p className="text-xs text-gray-500">
                   En créant un compte, vous acceptez nos{' '}
                   <Link href="/terms" className="text-brand-600 hover:text-brand-500">
-                    conditions d'utilisation
+                    conditions d&apos;utilisation
                   </Link>{' '}
                   et notre{' '}
                   <Link href="/privacy" className="text-brand-600 hover:text-brand-500">

@@ -1,31 +1,11 @@
 'use client';
 
 import React, { useState, useRef, useCallback } from 'react';
-import { 
-  CloudArrowUpIcon, 
-  DocumentArrowDownIcon,
-  TableCellsIcon,
-  EyeIcon,
-  CheckCircleIcon,
-  ExclamationTriangleIcon,
-  XCircleIcon,
-  ArrowPathIcon,
-  DocumentTextIcon,
-  ChartBarIcon
-} from '@heroicons/react/24/outline';
+import { CloudArrowUpIcon, TableCellsIcon, EyeIcon, CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon, ArrowPathIcon, DocumentTextIcon, ChartBarIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Select } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 // Types pour l'import
-interface CSVColumn {
-  name: string;
-  type: 'text' | 'email' | 'phone' | 'date' | 'number';
-  required: boolean;
-}
-
 interface LeadField {
   id: string;
   name: string;
@@ -52,7 +32,7 @@ interface ImportResult {
 }
 
 export default function ImportPage() {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [, setSelectedFile] = useState<File | null>(null);
   const [csvData, setCsvData] = useState<string[][]>([]);
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [mappings, setMappings] = useState<ImportMapping[]>([]);
@@ -152,7 +132,7 @@ export default function ImportPage() {
     const successRows = Math.floor(totalRows * 0.85); // 85% de succès simulé
     const errorRows = totalRows - successRows;
     
-    const errors = Array.from({ length: errorRows }, (_, i) => ({
+    const errors = Array.from({ length: errorRows }, (_, _i) => ({
       row: Math.floor(Math.random() * totalRows) + 1,
       column: csvHeaders[Math.floor(Math.random() * csvHeaders.length)],
       message: ['Email invalide', 'Champ requis manquant', 'Format de date incorrect'][Math.floor(Math.random() * 3)]
@@ -224,7 +204,7 @@ export default function ImportPage() {
               const StepIcon = step.icon;
               
               return (
-                <div key={step.key} className="flex items-center">
+                <div key={ step.key } className="flex items-center">
                   <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 ${
                     isActive 
                       ? 'border-brand-500 bg-brand-50 text-brand-600' 
@@ -250,7 +230,7 @@ export default function ImportPage() {
           </div>
         </div>
 
-        {/* Contenu principal */}
+        { /* Contenu principal */ }
         <div className="bg-white rounded-lg shadow-sm">
           {currentStep === 'upload' && (
             <div className="p-8">
@@ -309,7 +289,7 @@ export default function ImportPage() {
               </div>
 
               <div className="space-y-4">
-                {mappings.map((mapping, index) => (
+                {mappings.map((mapping, _index) => (
                   <div key={mapping.csvColumn} className="flex items-center space-x-4 p-4 border rounded-lg">
                     <div className="flex-1">
                       <label className="block text-sm font-medium text-gray-700">
@@ -372,7 +352,7 @@ export default function ImportPage() {
               <div className="mb-6">
                 <h3 className="text-lg font-medium text-gray-900 mb-2">Aperçu des données</h3>
                 <p className="text-sm text-gray-600">
-                  Vérifiez que vos données sont correctement mappées avant l'import
+                  Vérifiez que vos données sont correctement mappées avant l&apos;import
                 </p>
               </div>
 
@@ -393,7 +373,7 @@ export default function ImportPage() {
                         {mappings.filter(m => m.leadField).map((mapping, colIndex) => {
                           const csvColIndex = csvHeaders.indexOf(mapping.csvColumn);
                           return (
-                            <td key={colIndex} className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            <td key={ colIndex } className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                               {row[csvColIndex] || '-'}
                             </td>
                           );
@@ -404,9 +384,9 @@ export default function ImportPage() {
                 </table>
               </div>
 
-              {csvData.length > 10 && (
+              { csvData.length > 10 && (
                 <p className="mt-2 text-sm text-gray-500">
-                  Affichage des 10 premières lignes sur {csvData.length} total
+                  Affichage des 10 premières lignes sur {csvData.length } total
                 </p>
               )}
 
@@ -430,7 +410,7 @@ export default function ImportPage() {
                   ) : (
                     <>
                       <ArrowPathIcon className="h-4 w-4" />
-                      Lancer l'import
+                      Lancer l&apos;import
                     </>
                   )}
                 </Button>
@@ -538,7 +518,7 @@ export default function ImportPage() {
               </div>
             </div>
             <div className="ml-3">
-              <h3 className="text-lg font-medium text-green-800 mb-3">✅ Tâche 9.1 - Page d'import complétée !</h3>
+              <h3 className="text-lg font-medium text-green-800 mb-3">✅ Tâche 9.1 - Page d&apos;import complétée !</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <h4 className="font-medium text-green-800 mb-2">Fonctionnalités selon FRONTEND_TASKS.md :</h4>
@@ -546,7 +526,7 @@ export default function ImportPage() {
                     <li>• ✅ <strong>Upload de fichiers CSV</strong> : Interface de téléchargement avec validation</li>
                     <li>• ✅ <strong>Mapping des colonnes</strong> : Association CSV ↔ Champs de leads</li>
                     <li>• ✅ <strong>Aperçu des données</strong> : Visualisation avant import</li>
-                    <li>• ✅ <strong>Rapport d'import</strong> : Statistiques et détails des erreurs</li>
+                    <li>• ✅ <strong>Rapport d&apos;import</strong> : Statistiques et détails des erreurs</li>
                   </ul>
                 </div>
                 <div>
@@ -554,9 +534,9 @@ export default function ImportPage() {
                   <ul className="space-y-1 text-sm text-green-700">
                     <li>• Indicateur de progression en 5 étapes</li>
                     <li>• Validation des champs requis en temps réel</li>
-                    <li>• Simulation d'import avec statistiques réalistes</li>
+                    <li>• Simulation d&apos;import avec statistiques réalistes</li>
                     <li>• Interface responsive et intuitive</li>
-                    <li>• Gestion d'erreurs détaillée</li>
+                    <li>• Gestion d&apos;erreurs détaillée</li>
                   </ul>
                 </div>
               </div>

@@ -1,18 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { 
-  MagnifyingGlassIcon,
-  FunnelIcon,
-  CalendarDaysIcon,
-  ClockIcon,
-  CheckCircleIcon,
-  ExclamationTriangleIcon,
-  UserIcon,
-  PencilIcon,
-  TrashIcon,
-  BellAlertIcon
-} from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon, CalendarDaysIcon, ClockIcon, CheckCircleIcon, ExclamationTriangleIcon, UserIcon, PencilIcon, TrashIcon, BellAlertIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -232,7 +221,7 @@ export default function TasksList({ tasks, loading = false, onEdit, onDelete, on
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="today" className="flex items-center gap-2">
             <CalendarDaysIcon className="h-4 w-4" />
-            Aujourd'hui
+            Aujourd&apos;hui
           </TabsTrigger>
           <TabsTrigger value="overdue" className="flex items-center gap-2">
             <ExclamationTriangleIcon className="h-4 w-4" />

@@ -15,17 +15,13 @@ const ImportWizard = dynamic(
 
 const ImportReport = dynamic(
   () => import('./components/ImportReport'),
-  { 
-    loading: () => <div className="animate-pulse h-64 bg-gray-200 rounded-lg"></div>,
-    ssr: false 
-  }
+  { loading: () => <div className="animate-pulse h-64 bg-gray-200 rounded-lg"></div>, ssr: false }
 );
 
 // Composant principal lazy-loaded
-const LazyImportPage = () => {
-  return (
+const LazyImportPage = () => { return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
+      {/* Header */ }
       <div className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
@@ -51,7 +47,4 @@ const LazyImportPage = () => {
 };
 
 // Export avec lazy loading
-export default dynamic(() => Promise.resolve(LazyImportPage), {
-  loading: () => <PageLoading message="Chargement de l'import..." />,
-  ssr: false
-});
+export default dynamic(() => Promise.resolve(LazyImportPage), { loading: () => <PageLoading message="Chargement de l'import..." />, ssr: false });

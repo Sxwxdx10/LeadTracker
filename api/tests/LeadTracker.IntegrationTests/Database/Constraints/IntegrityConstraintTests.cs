@@ -202,18 +202,30 @@ public class IntegrityConstraintTests : IntegrityConstraintTestBase
             StageId = stage.Id
         };
 
+        var assignedUser = new User
+        {
+            Id = Guid.NewGuid(),
+            FirstName = "Assigned",
+            LastName = "User",
+            Email = $"assigned-{Guid.NewGuid():N}@example.com",
+            OrganizationId = orgId,
+            IsActive = true
+        };
+
         var task = new TaskEntity
         {
             Id = Guid.NewGuid(),
             Title = "Test Task",
             LeadId = lead.Id,
             OrganizationId = orgId,
+            AssignedUserId = assignedUser.Id,
             DueDate = DateTime.UtcNow.AddDays(1)
         };
 
         // Act
         await Context.Organizations.AddAsync(organization);
         await Context.Stages.AddAsync(stage);
+        await Context.BusinessUsers.AddAsync(assignedUser);
         await Context.Leads.AddAsync(lead);
         await Context.Tasks.AddAsync(task);
         await Context.SaveChangesAsync();

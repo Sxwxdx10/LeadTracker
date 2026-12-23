@@ -1,16 +1,6 @@
-import axios, { AxiosResponse } from 'axios';
+import { AxiosResponse } from 'axios';
 import apiClient from './api';
-import {
-  Organization,
-  UpdateOrganizationDto,
-  DomainSettings,
-  BillingSettings,
-  Integration,
-  AvailableIntegration,
-  Webhook,
-  CreateWebhookDto,
-  Invoice
-} from '@/types/organization';
+import { Organization, UpdateOrganizationDto, DomainSettings, BillingSettings, Integration, AvailableIntegration, Webhook, CreateWebhookDto, Invoice } from '@/types/organization';
 
 const mapOrganizationAddress = (org: Organization): Organization['address'] => {
   if (org.address) {

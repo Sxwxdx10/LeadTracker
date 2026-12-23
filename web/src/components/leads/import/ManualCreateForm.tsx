@@ -44,7 +44,7 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
         s.name.toLowerCase().includes('nouveau') ||
         s.name.toLowerCase().includes('new')
     );
-    return (preferred || stages[0]).id;
+    return (preferred || stages[0])?.id;
   }, [stages]);
   const [formData, setFormData] = useState<FormData>({
     title: '',

@@ -6,12 +6,7 @@ import { Button } from './button';
 import { Input } from './input';
 import { Label } from './label';
 import { Lead } from '@/types/lead';
-import { 
-  XMarkIcon,
-  CurrencyDollarIcon,
-  CalendarIcon,
-  ChartBarIcon
-} from '@heroicons/react/24/outline';
+import { XMarkIcon, CurrencyDollarIcon, CalendarIcon, ChartBarIcon } from '@heroicons/react/24/outline';
 
 interface QuickEditModalProps {
   isOpen: boolean;

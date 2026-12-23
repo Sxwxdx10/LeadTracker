@@ -22,7 +22,7 @@ public class DbContextTests : IDisposable
             .UseLoggerFactory(_loggerFactory)
             .Options;
 
-        _context = new LeadTrackerDbContext(options);
+        _context = new LeadTrackerDbContext(options, disableTenantFiltering: true);
         _context.Database.EnsureCreated();
     }
 

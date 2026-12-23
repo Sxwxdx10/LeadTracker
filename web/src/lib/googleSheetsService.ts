@@ -119,6 +119,9 @@ export function autoDetectColumnMapping(headers: string[]): Record<string, strin
   
   for (const header of headers) {
     for (const [field, patterns] of Object.entries(fieldPatterns)) {
+      if (mapping[header]) {
+        break;
+      }
       for (const pattern of patterns) {
         if (pattern.test(header)) {
           mapping[header] = field;

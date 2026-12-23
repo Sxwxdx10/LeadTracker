@@ -16,38 +16,49 @@ export async function goToLeadsPage(page: Page) {
 /**
  * Create a new lead
  */
-export async function createLead(page: Page, leadData = testLeads.valid) {
+export async function createLead(
+  page: Page,
+  leadData: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone?: string;
+    company?: string;
+    position?: string;
+    source?: string;
+  } = testLeads.valid
+) {
   await goToLeadsPage(page);
-  
-  // Click "New Lead" or "Create Lead" button
-  await page.click('button:has-text("New Lead"), button:has-text("Create"), button:has-text("Add Lead")');
-  
-  // Fill lead form
-  await page.fill('input[name="firstName"]', leadData.firstName);
-  await page.fill('input[name="lastName"]', leadData.lastName);
-  await page.fill('input[name="email"]', leadData.email);
-  
+
+  await page.click('button:has-text("Nouveau lead"), button:has-text("New Lead"), button:has-text("Create"), button:has-text("Add Lead")');
+
+  await page.fill('#firstName, input[name="firstName"]', leadData.firstName);
+  await page.fill('#lastName, input[name="lastName"]', leadData.lastName);
+  await page.fill('#email, input[name="email"]', leadData.email);
+
   if (leadData.phone) {
-    await page.fill('input[name="phone"]', leadData.phone);
+    await page.fill('#phoneNumber, input[name="phone"]', leadData.phone);
   }
-  
+
   if (leadData.company) {
-    await page.fill('input[name="company"]', leadData.company);
+    await page.fill('#company, input[name="company"]', leadData.company);
   }
-  
+
   if (leadData.position) {
-    await page.fill('input[name="position"]', leadData.position);
+    await page.fill('#jobTitle, input[name="position"]', leadData.position);
   }
-  
+
   if (leadData.source) {
-    await page.selectOption('select[name="source"]', leadData.source);
+    const sourceSelect = page.locator('select[name="source"]');
+    if (await sourceSelect.count()) {
+      await sourceSelect.selectOption(leadData.source);
+    } else {
+      await page.fill('#source', leadData.source);
+    }
   }
-  
-  // Submit form
-  await page.click('button[type="submit"]:has-text("Create"), button[type="submit"]:has-text("Save")');
-  
-  // Wait for success message or redirect
-  await page.waitForTimeout(1000);
+
+  await page.click('button[type="submit"]:has-text("Créer le lead"), button[type="submit"]:has-text("Create"), button[type="submit"]:has-text("Save")');
+  await expect(page.locator(`text="${leadData.firstName} ${leadData.lastName}"`).first()).toBeVisible({ timeout: 10000 });
 }
 
 /**
@@ -57,7 +68,7 @@ export async function searchLead(page: Page, searchTerm: string) {
   await goToLeadsPage(page);
   
   // Find and fill search input
-  const searchInput = page.locator('input[type="search"], input[placeholder*="Search"], input[name="search"]');
+  const searchInput = page.locator('input[type="search"], input[placeholder*="Search"], input[placeholder*="Rechercher"], input[name="search"]');
   await searchInput.fill(searchTerm);
   
   // Wait for results
@@ -84,7 +95,7 @@ export async function editLead(page: Page, leadName: string, updates: Partial<ty
   await openLeadDetails(page, leadName);
   
   // Click edit button
-  await page.click('button:has-text("Edit")');
+  await page.click('button:has-text("Modifier"), button:has-text("Edit")');
   
   // Update fields
   if (updates.firstName) {
@@ -100,11 +111,10 @@ export async function editLead(page: Page, leadName: string, updates: Partial<ty
     await page.fill('input[name="phone"]', updates.phone);
   }
   if (updates.company) {
-    await page.fill('input[name="company"]', updates.company);
+    await page.fill('#company, input[name="company"]', updates.company);
   }
-  
-  // Save changes
-  await page.click('button[type="submit"]:has-text("Save"), button[type="submit"]:has-text("Update")');
+
+  await page.click('button[type="submit"]:has-text("Sauvegarder les modifications"), button[type="submit"]:has-text("Save"), button[type="submit"]:has-text("Update")');
   
   // Wait for success
   await page.waitForTimeout(1000);
@@ -117,10 +127,8 @@ export async function deleteLead(page: Page, leadName: string) {
   await openLeadDetails(page, leadName);
   
   // Click delete button
-  await page.click('button:has-text("Delete")');
-  
-  // Confirm deletion in modal
-  await page.click('button:has-text("Confirm"), button:has-text("Delete"):visible');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.click('button:has-text("Supprimer"), button:has-text("Delete")');
   
   // Wait for redirect to leads list
   await page.waitForURL('/leads');

@@ -1,16 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { organizationApi } from '@/lib/organization-api';
-import {
-  Organization,
-  UpdateOrganizationDto,
-  DomainSettings,
-  BillingSettings,
-  Integration,
-  AvailableIntegration,
-  Webhook,
-  CreateWebhookDto,
-  Invoice
-} from '@/types/organization';
+import { Organization, UpdateOrganizationDto, DomainSettings, BillingSettings, Integration, AvailableIntegration, Webhook, CreateWebhookDto, Invoice } from '@/types/organization';
 
 export interface UseOrganizationResult {
   // État de l'organisation

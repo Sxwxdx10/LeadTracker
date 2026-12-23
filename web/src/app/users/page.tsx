@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Plus, Users, UserCheck, UserX, Clock } from 'lucide-react';
+import { Users, UserCheck, UserX, Clock } from 'lucide-react';
 
 export default function UsersPage() {
   const stats = {
@@ -97,7 +97,7 @@ export default function UsersPage() {
 
           <div className="space-y-4">
             <p className="text-sm text-gray-600">
-              <strong>Prochaines étapes :</strong> Connecter l'API backend pour la gestion complète des utilisateurs.
+              <strong>Prochaines étapes :</strong> Connecter l&apos;API backend pour la gestion complète des utilisateurs.
             </p>
             
             <button className="bg-brand-600 text-white px-4 py-2 rounded-md hover:bg-brand-700 transition-colors">

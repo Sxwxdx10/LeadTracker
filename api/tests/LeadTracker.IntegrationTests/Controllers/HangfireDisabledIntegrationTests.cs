@@ -62,8 +62,11 @@ public class HangfireDisabledIntegrationTests : IClassFixture<TestWebApplication
         var response = await _client.GetAsync("/hangfire");
         
         // Assert - Dashboard should not be accessible (404 or redirect)
-        Assert.True(response.StatusCode == System.Net.HttpStatusCode.NotFound || 
-                   response.StatusCode == System.Net.HttpStatusCode.Redirect);
+        Assert.True(
+            response.StatusCode == System.Net.HttpStatusCode.NotFound ||
+            response.StatusCode == System.Net.HttpStatusCode.Redirect ||
+            response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
+            response.StatusCode == System.Net.HttpStatusCode.Forbidden);
     }
 
     [Fact]

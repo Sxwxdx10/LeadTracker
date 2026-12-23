@@ -1,22 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { ArrowLeftIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCreateLead, useStages } from '@/hooks/useLeads';
-import { CreateLeadDto, LeadStatus } from '@/types/lead';
+import { CreateLeadDto } from '@/types/lead';
 
 interface CreateLeadFormData extends CreateLeadDto {}
-
-const LEAD_STATUSES: { value: LeadStatus; label: string }[] = [
-  { value: 'Open', label: 'Ouvert' },
-  { value: 'InProgress', label: 'En cours' },
-  { value: 'Qualified', label: 'Qualifié' },
-  { value: 'Unqualified', label: 'Non qualifié' },
-];
 
 export default function NewLeadPage() {
   const router = useRouter();
@@ -39,10 +32,10 @@ export default function NewLeadPage() {
       // Convertir les chaînes vides en undefined
       const cleanData: CreateLeadDto = {
         title: data.title,
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email,
         stageId: data.stageId,
+        ...(data.firstName?.trim() && { firstName: data.firstName.trim() }),
+        ...(data.lastName?.trim() && { lastName: data.lastName.trim() }),
+        ...(data.email?.trim() && { email: data.email.trim() }),
         ...(data.phoneNumber?.trim() && { phoneNumber: data.phoneNumber.trim() }),
         ...(data.company?.trim() && { company: data.company.trim() }),
         ...(data.jobTitle?.trim() && { jobTitle: data.jobTitle.trim() }),

@@ -151,6 +151,7 @@ public class AuthMultiTenantTests : TestBase
             LastName = "Doe",
             Email = "john.doe@company1.com",
             OrganizationId = org1.Id,
+            DomainUserId = Guid.NewGuid(),
         };
 
         var request = new LoginRequest
@@ -199,6 +200,7 @@ public class AuthMultiTenantTests : TestBase
             LastName = "Doe",
             Email = "john.doe@company1.com",
             OrganizationId = org.Id,
+            DomainUserId = Guid.NewGuid(),
         };
 
         // Add user to database
@@ -274,6 +276,7 @@ public class AuthMultiTenantTests : TestBase
             LastName = "Doe",
             Email = "john.doe@example.com",
             OrganizationId = org1.Id,
+            DomainUserId = Guid.NewGuid(),
         };
 
         await Context.Users.AddAsync(user1);
@@ -358,6 +361,7 @@ public class AuthMultiTenantTests : TestBase
             LastName = "Doe",
             Email = "john.doe@inactive-company.com",
             OrganizationId = org.Id,
+            DomainUserId = Guid.NewGuid(),
         };
 
         var request = new LoginRequest

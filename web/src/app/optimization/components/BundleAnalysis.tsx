@@ -44,13 +44,7 @@ const optimizationSteps = [
     bundleSize: '1.2 MB',
     status: 'completed'
   },
-  {
-    step: 5,
-    name: 'Tree shaking',
-    description: 'Élimination du code mort',
-    bundleSize: '1.1 MB',
-    status: 'in-progress'
-  }
+  { step: 5, name: 'Tree shaking', description: 'Élimination du code mort', bundleSize: '1.1 MB', status: 'in-progress' }
 ];
 
 const moduleAnalysis = [
@@ -76,7 +70,7 @@ export default function BundleAnalysis() {
               variant={selectedView === 'overview' ? 'default' : 'outline'}
               onClick={() => setSelectedView('overview')}
             >
-              Vue d'ensemble
+              Vue d&apos;ensemble
             </Button>
             <Button
               size="sm"
@@ -188,7 +182,7 @@ export default function BundleAnalysis() {
 
         {selectedView === 'optimization' && (
           <div className="space-y-4">
-            <h4 className="text-md font-medium text-gray-900">Étapes d'Optimisation</h4>
+            <h4 className="text-md font-medium text-gray-900">Étapes d&apos;Optimisation</h4>
             <div className="space-y-4">
               {optimizationSteps.map((step, index) => (
                 <div key={index} className="flex items-start">
@@ -217,12 +211,12 @@ export default function BundleAnalysis() {
 
       {/* Commandes d'analyse */}
       <div className="bg-white rounded-lg shadow-sm p-6">
-        <h3 className="text-lg font-medium text-gray-900 mb-4">Commandes d'Analyse</h3>
+        <h3 className="text-lg font-medium text-gray-900 mb-4">Commandes d&apos;Analyse</h3>
         <div className="space-y-3">
           <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
             <div>
               <code className="text-sm font-mono text-gray-900">npm run analyze:report</code>
-              <p className="text-xs text-gray-600 mt-1">Génère un rapport d'analyse des bundles</p>
+              <p className="text-xs text-gray-600 mt-1">Génère un rapport d&apos;analyse des bundles</p>
             </div>
             <Button size="sm" variant="outline">
               Exécuter
@@ -232,7 +226,7 @@ export default function BundleAnalysis() {
           <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
             <div>
               <code className="text-sm font-mono text-gray-900">npm run analyze</code>
-              <p className="text-xs text-gray-600 mt-1">Ouvre l'analyseur visuel des bundles</p>
+              <p className="text-xs text-gray-600 mt-1">Ouvre l&apos;analyseur visuel des bundles</p>
             </div>
             <Button size="sm" variant="outline">
               Exécuter
@@ -242,7 +236,7 @@ export default function BundleAnalysis() {
           <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
             <div>
               <code className="text-sm font-mono text-gray-900">npm run analyze:full</code>
-              <p className="text-xs text-gray-600 mt-1">Exécute l'analyse complète</p>
+              <p className="text-xs text-gray-600 mt-1">Exécute l&apos;analyse complète</p>
             </div>
             <Button size="sm" variant="outline">
               Exécuter

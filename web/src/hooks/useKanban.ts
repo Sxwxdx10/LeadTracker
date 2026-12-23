@@ -2,16 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api';
 import { leadsApi, stagesApi } from '@/lib/api';
 import { Lead, LeadStats } from '@/types/lead';
-import { 
-  KanbanBoard, 
-  KanbanColumn, 
-  KanbanLead, 
-  KanbanMetrics,
-  MoveLeadRequest,
-  UpdateKanbanLeadRequest,
-  CreateStageRequest,
-  UpdateStageRequest
-} from '@/types/kanban';
+import { KanbanBoard, KanbanColumn, KanbanLead, KanbanMetrics, MoveLeadRequest, UpdateKanbanLeadRequest, CreateStageRequest, UpdateStageRequest } from '@/types/kanban';
 import { toast } from 'react-hot-toast';
 
 // Query Keys
@@ -68,9 +59,6 @@ export const createVirtualColumns = (leads: Lead[], stages: any[]): KanbanColumn
     !stage.isWonStage && !stage.isLostStage
   ).sort((a, b) => a.order - b.order);
 
-  // Get all valid stage IDs
-  const validStageIds = new Set(stages.map(s => s.id));
-
   openStages.forEach((stage, index) => {
     // RÈGLE IMPORTANTE : Un lead fermé ne peut PAS conserver son stage d'origine
     // Seuls les leads avec des statuts "ouverts" peuvent rester dans leur stage d'origine
@@ -92,7 +80,7 @@ export const createVirtualColumns = (leads: Lead[], stages: any[]): KanbanColumn
       
       // Vérifier que le statut est compatible avec cette étape
       // Statuts ouverts: Open et Qualified (aligné avec le backend)
-      const hasOpenStatus = lead.status === 'Open' || lead.status === 'Qualified' || lead.status === 'InProgress';
+      const hasOpenStatus = lead.status === 'Open' || lead.status === 'Qualified';
       return hasOpenStatus;
     });
     
@@ -128,20 +116,7 @@ export const createVirtualColumns = (leads: Lead[], stages: any[]): KanbanColumn
     const stageLeads = leads.filter(lead => lead.status === 'Won');
     const metrics = calculateColumnMetrics(stageLeads);
     
-    columns.push({
-      id: stage.id,
-      name: stage.name,
-      description: stage.description || 'Leads gagnés',
-      color: stage.color || '#10B981',
-      order: openStages.length + index + 1,
-      isActive: true,
-      isWonStage: true,
-      isLostStage: false,
-      leadCount: stageLeads.length,
-      totalValue: metrics.totalValue,
-      potentialValue: metrics.potentialValue,
-      averageTimeInStageDays: 0,
-    });
+    columns.push({ id: stage.id, name: stage.name, description: stage.description || 'Leads gagnés', color: stage.color || '#10B981', order: openStages.length + index + 1, isActive: true, isWonStage: true, isLostStage: false, leadCount: stageLeads.length, totalValue: metrics.totalValue, potentialValue: metrics.potentialValue, averageTimeInStageDays: 0 });
   });
   
   // Add Lost stages
@@ -152,20 +127,7 @@ export const createVirtualColumns = (leads: Lead[], stages: any[]): KanbanColumn
     const stageLeads = leads.filter(lead => lead.status === 'Lost');
     const metrics = calculateColumnMetrics(stageLeads);
     
-    columns.push({
-      id: stage.id,
-      name: stage.name,
-      description: stage.description || 'Leads perdus',
-      color: stage.color || '#EF4444',
-      order: openStages.length + wonStages.length + index + 1,
-      isActive: true,
-      isWonStage: false,
-      isLostStage: true,
-      leadCount: stageLeads.length,
-      totalValue: metrics.totalValue,
-      potentialValue: metrics.potentialValue,
-      averageTimeInStageDays: 0,
-    });
+    columns.push({ id: stage.id, name: stage.name, description: stage.description || 'Leads perdus', color: stage.color || '#EF4444', order: openStages.length + wonStages.length + index + 1, isActive: true, isWonStage: false, isLostStage: true, leadCount: stageLeads.length, totalValue: metrics.totalValue, potentialValue: metrics.potentialValue, averageTimeInStageDays: 0 });
   });
 
   // Final columns created

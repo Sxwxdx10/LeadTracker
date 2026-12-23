@@ -10,7 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Task, CreateTaskDto, UpdateTaskDto, TaskType, TaskPriority } from '@/types/task';
 import { useAuth } from '@/contexts/AuthContext';
 import { leadsApi } from '@/lib/api';
-import { usersApi, SimpleUser } from '@/lib/usersApi';
+import { usersApi } from '@/lib/usersApi';
 import { Lead } from '@/types/lead';
 
 // Option interface pour les selects
@@ -71,7 +71,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
   const [loadingLeads, setLoadingLeads] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [leads, setLeads] = useState<Lead[]>([]);
+  const [, setLeads] = useState<Lead[]>([]);
   const [leadsOptions, setLeadsOptions] = useState<SelectOption[]>([]);
   const [usersOptions, setUsersOptions] = useState<SelectOption[]>([]);
 
@@ -471,7 +471,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label htmlFor="dueDate" className="block text-sm font-medium text-gray-700 mb-1">
-              Date d'échéance <span className="text-red-500">*</span>
+              Date d&apos;échéance <span className="text-red-500">*</span>
             </label>
             <Input
               id="dueDate"
@@ -528,7 +528,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
           {formData.hasReminder && (
             <div className="ml-7">
               <label htmlFor="reminderMinutes" className="block text-sm font-medium text-gray-700 mb-1">
-                Minutes avant l'échéance
+                Minutes avant l&apos;échéance
               </label>
               <Input
                 id="reminderMinutes"

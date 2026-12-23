@@ -1,14 +1,5 @@
 import axios, { AxiosResponse } from 'axios';
-import { 
-  Lead, 
-  CreateLeadDto, 
-  UpdateLeadDto, 
-  LeadQueryParams, 
-  PaginatedLeadsResponse,
-  LeadStats,
-  Stage,
-  SearchSuggestion
-} from '@/types/lead';
+import { Lead, CreateLeadDto, UpdateLeadDto, LeadQueryParams, PaginatedLeadsResponse, LeadStats, Stage, SearchSuggestion } from '@/types/lead';
 import { tokenUtils } from '@/lib/auth';
 
 // Configuration de l'API
@@ -69,7 +60,7 @@ apiClient.interceptors.response.use(
         const response = await authApi.refreshToken();
         authTokens.saveRefreshedTokens(response);
         
-        originalRequest.headers.Authorization = `Bearer ${response.accessToken}`;
+        originalRequest.headers.Authorization = `Bearer ${ response.accessToken }`;
         return apiClient(originalRequest);
       } catch (refreshError) {
         if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {

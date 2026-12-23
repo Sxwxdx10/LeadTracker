@@ -4,12 +4,7 @@ import React, { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { TableColumnConfig } from '@/types/views';
-import { 
-  ChevronUpIcon,
-  ChevronDownIcon,
-  FunnelIcon,
-  Bars3Icon
-} from '@heroicons/react/24/outline';
+import { ChevronUpIcon, ChevronDownIcon, FunnelIcon, Bars3Icon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 
 interface TableColumnHeaderProps {

@@ -3,17 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { 
-  UserGroupIcon, 
-  ChartBarIcon, 
-  Cog6ToothIcon,
-  BuildingOfficeIcon,
-  PlusIcon,
-  PresentationChartLineIcon,
-  CalendarIcon,
-  CheckCircleIcon
-} from '@heroicons/react/24/outline';
-import { Button } from '@/components/ui/button';
+import { UserGroupIcon, ChartBarIcon, Cog6ToothIcon, BuildingOfficeIcon, PresentationChartLineIcon, CalendarIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import UserMenu from '@/components/auth/UserMenu';
 import { NotificationCenter } from '@/components/notifications/NotificationCenter';
 import { useAuth } from '@/contexts/AuthContext';

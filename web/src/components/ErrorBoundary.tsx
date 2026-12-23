@@ -190,7 +190,7 @@ User Agent: ${navigator.userAgent}
                 Oups ! Une erreur est survenue
               </h2>
               <p className="mt-2 text-sm text-gray-600">
-                Une erreur inattendue s'est produite dans l'application. 
+                Une erreur inattendue s&apos;est produite dans l&apos;application. 
                 Nos équipes ont été automatiquement notifiées.
               </p>
             </div>
@@ -199,7 +199,7 @@ User Agent: ${navigator.userAgent}
             {process.env.NODE_ENV === 'development' && this.state.error && (
               <div className="bg-red-50 border border-red-200 rounded-md p-4 text-left">
                 <h3 className="text-sm font-medium text-red-800 mb-2">
-                  Détails de l'erreur (mode développement) :
+                  Détails de l&apos;erreur (mode développement) :
                 </h3>
                 <p className="text-xs text-red-700 font-mono break-all">
                   {this.state.error.message}
@@ -241,14 +241,14 @@ User Agent: ${navigator.userAgent}
                   onClick={this.copyErrorToClipboard}
                   className="text-gray-600 hover:text-gray-800 underline"
                 >
-                  Copier les détails de l'erreur
+                  Copier les détails de l&apos;erreur
                 </button>
                 <span className="hidden sm:inline text-gray-300">•</span>
                 <a
                   href="/"
                   className="text-brand-600 hover:text-brand-500 underline"
                 >
-                  Retour à l'accueil
+                  Retour à l&apos;accueil
                 </a>
               </div>
             </div>
@@ -259,10 +259,10 @@ User Agent: ${navigator.userAgent}
                 Que pouvez-vous faire ?
               </h3>
               <ul className="text-xs text-brand-700 space-y-1 text-left">
-                <li>• Cliquez sur "Réessayer" pour tenter de continuer</li>
+                <li>• Cliquez sur &quot;Réessayer&quot; pour tenter de continuer</li>
                 <li>• Rechargez la page si le problème persiste</li>
                 <li>• Vérifiez votre connexion internet</li>
-                <li>• Contactez le support si l'erreur se reproduit</li>
+                <li>• Contactez le support si l&apos;erreur se reproduit</li>
               </ul>
             </div>
           </div>
