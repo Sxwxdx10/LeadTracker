@@ -1,1 +1,16 @@
-{}
+{
+  "name": "Lead Tracker",
+  "short_name": "Lead Tracker",
+  "start_url": "/leads",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#059669",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

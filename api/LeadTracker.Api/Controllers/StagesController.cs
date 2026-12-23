@@ -78,4 +78,60 @@ public class StagesController : ControllerBase
             return StatusCode(500, new { message = "An error occurred while retrieving the stage" });
         }
     }
+
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> CreateStage([FromBody] StageWriteRequest request)
+    {
+        var organizationId = await _context.GetStagesForCurrentTenant().Select(s => s.OrganizationId).FirstOrDefaultAsync();
+        if (organizationId == Guid.Empty)
+        {
+            return BadRequest(new { message = "Organization not found" });
+        }
+
+        var nextOrder = (await _context.GetStagesForCurrentTenant().MaxAsync(s => (int?)s.Order) ?? 0) + 1;
+        var stage = new Stage
+        {
+            Id = Guid.NewGuid(),
+            OrganizationId = organizationId,
+            Name = request.Name,
+            Description = request.Description,
+            Color = string.IsNullOrWhiteSpace(request.Color) ? "#3B82F6" : request.Color,
+            Order = nextOrder,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        _context.Stages.Add(stage);
+        await _context.SaveChangesAsync();
+        return Ok(stage);
+    }
+
+    [HttpPut("{id}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateStage(Guid id, [FromBody] StageWriteRequest request)
+    {
+        var stage = await _context.GetStagesForCurrentTenant().FirstOrDefaultAsync(s => s.Id == id);
+        if (stage == null)
+        {
+            return NotFound();
+        }
+
+        stage.Name = request.Name;
+        stage.Description = request.Description;
+        if (!string.IsNullOrWhiteSpace(request.Color))
+        {
+            stage.Color = request.Color;
+        }
+        stage.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return Ok(stage);
+    }
+}
+
+public class StageWriteRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string? Color { get; set; }
 }

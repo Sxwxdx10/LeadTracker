@@ -89,6 +89,7 @@ public class AuthController : ControllerBase
             _logger.LogInformation("Calling AuthService.RegisterAsync for {Email}", request?.Email);
             var response = await _authService.RegisterAsync(request!);
             SetRefreshCookie(response.RefreshToken);
+            response.RefreshToken = string.Empty;
             _logger.LogInformation("Registration successful for {Email}", request?.Email);
             return Ok(response);
         }
@@ -128,6 +129,7 @@ public class AuthController : ControllerBase
             _logger.LogInformation("Register with invitation endpoint called");
             var response = await _authService.RegisterWithInvitationAsync(request!);
             SetRefreshCookie(response.RefreshToken);
+            response.RefreshToken = string.Empty;
             _logger.LogInformation("Registration with invitation successful");
             return Ok(response);
         }
@@ -172,6 +174,7 @@ public class AuthController : ControllerBase
 
             var response = await _authService.LoginAsync(request);
             SetRefreshCookie(response.RefreshToken);
+            response.RefreshToken = string.Empty;
             return Ok(response);
         }
         catch (UnauthorizedAccessException ex)
@@ -215,6 +218,7 @@ public class AuthController : ControllerBase
 
             var response = await _authService.RefreshTokenAsync(new RefreshTokenRequest { RefreshToken = refreshToken });
             SetRefreshCookie(response.RefreshToken);
+            response.RefreshToken = string.Empty;
             return Ok(response);
         }
         catch (UnauthorizedAccessException ex)

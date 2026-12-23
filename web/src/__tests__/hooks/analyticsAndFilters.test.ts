@@ -31,10 +31,26 @@ jest.mock('@/lib/api', () => ({
   __esModule: true,
   default: {
     get: jest.fn(),
+    post: jest.fn(),
+    put: jest.fn(),
+    delete: jest.fn(),
   },
 }))
 
 const mockedGet = apiClient.get as jest.MockedFunction<typeof apiClient.get>
+const mockedPost = apiClient.post as jest.MockedFunction<typeof apiClient.post>
+const mockedPut = apiClient.put as jest.MockedFunction<typeof apiClient.put>
+const mockedDelete = apiClient.delete as jest.MockedFunction<typeof apiClient.delete>
+
+const savedFilterPayload = (overrides: Record<string, unknown> = {}) => ({
+  id: '1',
+  name: 'Leads qualifiés',
+  description: JSON.stringify({ isFavorite: true, filters: { searchTerm: '', stageIds: [], ownerIds: [], statuses: [], companies: [], dateRange: {}, valueRange: {}, probabilityRange: {} } }),
+  usageCount: 15,
+  createdAt: '2024-01-15T10:00:00Z',
+  updatedAt: '2024-01-20T14:30:00Z',
+  ...overrides,
+})
 
 const analyticsPayload: AnalyticsResponse = {
   globalMetrics: {
@@ -476,6 +492,13 @@ describe('useFilterPanel', () => {
 
 describe('useSavedFilters', () => {
   it('loads saved filters and derives favorites and most-used lists', async () => {
+    mockedGet.mockResolvedValueOnce({
+      data: [
+        savedFilterPayload(),
+        savedFilterPayload({ id: '2', name: 'Mes leads', usageCount: 8, description: JSON.stringify({ isFavorite: false, filters: { searchTerm: '', stageIds: [], ownerIds: [], statuses: [], companies: [], dateRange: {}, valueRange: {}, probabilityRange: {} } }) }),
+        savedFilterPayload({ id: '3', name: 'Fort potentiel', usageCount: 12 }),
+      ],
+    })
     const { result } = renderHook(() => useSavedFilters())
 
     await act(async () => {
@@ -490,6 +513,24 @@ describe('useSavedFilters', () => {
   })
 
   it('saves, updates usage, toggles favorite, updates, and deletes a filter', async () => {
+    mockedGet.mockResolvedValueOnce({ data: [] })
+    mockedPost.mockResolvedValueOnce({
+      data: savedFilterPayload({ id: 'created', name: 'Mine', usageCount: 0 }),
+    })
+    mockedPost.mockResolvedValueOnce({ data: {} })
+    mockedPut
+      .mockResolvedValueOnce({
+        data: savedFilterPayload({
+          id: 'created',
+          name: 'Mine',
+          usageCount: 0,
+          description: JSON.stringify({ isFavorite: false, filters: { searchTerm: 'x', stageIds: [], ownerIds: [], statuses: [], companies: [], dateRange: {}, valueRange: {}, probabilityRange: {} } }),
+        }),
+      })
+      .mockResolvedValueOnce({
+        data: savedFilterPayload({ id: 'created', name: 'Renamed', usageCount: 0 }),
+      })
+    mockedDelete.mockResolvedValueOnce({ data: {} })
     const { result } = renderHook(() => useSavedFilters())
 
     await act(async () => {

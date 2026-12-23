@@ -163,6 +163,16 @@ export const stagesApi = {
     const response: AxiosResponse<Stage> = await apiClient.get(`/api/stages/${id}`);
     return response.data;
   },
+
+  createStage: async (data: { name: string; description?: string; color?: string }): Promise<Stage> => {
+    const response: AxiosResponse<Stage> = await apiClient.post('/api/stages', data);
+    return response.data;
+  },
+
+  updateStage: async (id: string, data: { name: string; description?: string; color?: string }): Promise<Stage> => {
+    const response: AxiosResponse<Stage> = await apiClient.put(`/api/stages/${id}`, data);
+    return response.data;
+  },
 };
 
 export default apiClient;

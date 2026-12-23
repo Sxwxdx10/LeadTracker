@@ -240,6 +240,11 @@ try
         options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
         options.KnownNetworks.Clear();
         options.KnownProxies.Clear();
+        var knownProxy = builder.Configuration["ForwardedHeaders:KnownProxy"];
+        if (!string.IsNullOrWhiteSpace(knownProxy) && System.Net.IPAddress.TryParse(knownProxy, out var proxyAddress))
+        {
+            options.KnownProxies.Add(proxyAddress);
+        }
     });
 
     builder.Services.AddRateLimiter(options =>
@@ -399,10 +404,6 @@ try
     });
 
     app.UseCors("DefaultPolicy");
-    if (!app.Environment.IsEnvironment("Testing") && !app.Environment.IsEnvironment("Test"))
-    {
-        app.UseRateLimiter();
-    }
 
     // Custom Middleware
     app.UseMiddleware<RequestCorrelationMiddleware>();
@@ -410,6 +411,10 @@ try
 
     app.UseAuthentication();
     app.UseAuthorization();
+    if (!app.Environment.IsEnvironment("Testing") && !app.Environment.IsEnvironment("Test"))
+    {
+        app.UseRateLimiter();
+    }
     
     // Tenant resolution MUST be after authentication
     app.UseMiddleware<TenantResolutionMiddleware>();
@@ -422,15 +427,16 @@ try
     var isHangfireDisabledForTestingDashboard = builder.Configuration.GetValue<bool>("Hangfire:DisableForTesting", false);
     var skipDatabaseConnectionForDashboard = builder.Configuration.GetValue<bool>("Hangfire:SkipDatabaseConnection", false);
     
-    if (isHangfireDashboardEnabled && isHangfireEnabledForDashboard && !isHangfireDisabledForTestingDashboard && !skipDatabaseConnectionForDashboard && !isTestingEnvironment)
+    if (isHangfireEnabledForDashboard && !isHangfireDisabledForTestingDashboard && !skipDatabaseConnectionForDashboard && !isTestingEnvironment)
     {
-        app.UseHangfireDashboard("/hangfire", new DashboardOptions
+        if (isHangfireDashboardEnabled)
         {
-            Authorization = new[] { new HangfireAuthorizationFilter() }
-        });
-        
-        // Configure recurring jobs for task reminders and recurring tasks
-        // Only schedule jobs in non-testing environments where Hangfire is enabled
+            app.UseHangfireDashboard("/hangfire", new DashboardOptions
+            {
+                Authorization = new[] { new HangfireAuthorizationFilter() }
+            });
+        }
+
         RecurringJob.AddOrUpdate<ITaskReminderService>(
             "check-overdue-tasks",
             service => service.CheckOverdueTasksAsync(),
@@ -441,6 +447,12 @@ try
             "process-recurring-tasks",
             service => service.ProcessRecurringTasksAsync(),
             "0 0 * * *" // Daily at midnight UTC
+        );
+
+        RecurringJob.AddOrUpdate<ITaskReminderService>(
+            "daily-digest",
+            service => service.SendDailyDigestAsync(),
+            "0 11 * * *" // 7:00 America/Toronto while standard time is UTC-5
         );
 
         RecurringJob.AddOrUpdate<INotificationService>(

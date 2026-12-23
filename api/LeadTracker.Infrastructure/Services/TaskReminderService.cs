@@ -75,6 +75,7 @@ public class TaskReminderService : ITaskReminderService
     public async Task SendTaskReminderAsync(Guid taskId)
     {
         var task = await _context.Tasks
+            .IgnoreQueryFilters()
             .Include(t => t.AssignedUser)
             .Include(t => t.Lead)
             .Include(t => t.Organization)
@@ -160,6 +161,7 @@ public class TaskReminderService : ITaskReminderService
         
         // Find tasks that are overdue and not completed/cancelled
         var overdueTasks = await _context.Tasks
+            .IgnoreQueryFilters()
             .Include(t => t.AssignedUser)
             .Include(t => t.Lead)
             .Where(t => t.DueDate < now 
@@ -175,7 +177,8 @@ public class TaskReminderService : ITaskReminderService
             {
                 // Check if we've already sent an overdue notification recently (within last 24 hours)
                 var recentNotification = await _context.Notifications
-                    .Where(n => n.RelatedTaskId == task.Id 
+                    .IgnoreQueryFilters()
+                    .Where(n => n.RelatedTaskId == task.Id && n.OrganizationId == task.OrganizationId 
                         && n.Type == "TaskOverdue"
                         && n.CreatedAt > now.AddHours(-24))
                     .FirstOrDefaultAsync();
@@ -193,7 +196,20 @@ public class TaskReminderService : ITaskReminderService
                         RelatedLeadId = task.LeadId
                     };
 
-                    await _notificationService.CreateNotificationAsync(notificationDto);
+                    _context.Notifications.Add(new LeadTracker.Core.Entities.Notification
+                    {
+                        Id = Guid.NewGuid(),
+                        UserId = task.AssignedUserId,
+                        Type = "TaskOverdue",
+                        Title = notificationDto.Title,
+                        Message = notificationDto.Message,
+                        RelatedTaskId = task.Id,
+                        RelatedLeadId = task.LeadId,
+                        OrganizationId = task.OrganizationId,
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    });
+                    await _context.SaveChangesAsync();
                     _logger.LogInformation("Created overdue notification for task {TaskId}", task.Id);
                 }
             }
@@ -214,6 +230,7 @@ public class TaskReminderService : ITaskReminderService
         
         // Find recurring tasks that need new instances
         var recurringTasks = await _context.Tasks
+            .IgnoreQueryFilters()
             .Where(t => t.IsRecurring 
                 && !t.ParentTaskId.HasValue  // Only parent tasks, not instances
                 && (t.RecurrenceEndDate == null || t.RecurrenceEndDate > now))
@@ -227,7 +244,8 @@ public class TaskReminderService : ITaskReminderService
             {
                 // Check if we need to create a new instance
                 var lastInstance = await _context.Tasks
-                    .Where(t => t.ParentTaskId == task.Id)
+                    .IgnoreQueryFilters()
+                    .Where(t => t.ParentTaskId == task.Id && t.OrganizationId == task.OrganizationId)
                     .OrderByDescending(t => t.DueDate)
                     .FirstOrDefaultAsync();
 
@@ -246,7 +264,8 @@ public class TaskReminderService : ITaskReminderService
                 {
                     // Check if instance already exists
                     var existingInstance = await _context.Tasks
-                        .FirstOrDefaultAsync(t => t.ParentTaskId == task.Id && t.DueDate.Date == nextDueDate.Date);
+                        .IgnoreQueryFilters()
+                        .FirstOrDefaultAsync(t => t.ParentTaskId == task.Id && t.OrganizationId == task.OrganizationId && t.DueDate.Date == nextDueDate.Date);
 
                     if (existingInstance == null)
                     {
@@ -308,6 +327,45 @@ public class TaskReminderService : ITaskReminderService
         }
 
         _logger.LogInformation("Completed recurring tasks processing");
+    }
+
+    public async Task SendDailyDigestAsync()
+    {
+        var today = DateTime.UtcNow.Date;
+        var tomorrow = today.AddDays(1);
+        var dueTasks = await _context.Tasks
+            .IgnoreQueryFilters()
+            .Include(t => t.AssignedUser)
+            .Where(t => t.DueDate >= today && t.DueDate < tomorrow
+                && t.Status != "Completed"
+                && t.Status != "Cancelled"
+                && t.AssignedUserId != Guid.Empty)
+            .ToListAsync();
+
+        foreach (var group in dueTasks.GroupBy(t => new { t.OrganizationId, t.AssignedUserId }))
+        {
+            var user = group.First().AssignedUser;
+            if (user == null || string.IsNullOrWhiteSpace(user.Email))
+            {
+                continue;
+            }
+
+            var titles = string.Join(", ", group.Select(t => t.Title));
+            _context.Notifications.Add(new LeadTracker.Core.Entities.Notification
+            {
+                Id = Guid.NewGuid(),
+                UserId = group.Key.AssignedUserId,
+                Type = "DailyDigest",
+                Title = "Résumé du jour",
+                Message = $"{group.Count()} tâche(s) à faire aujourd'hui: {titles}",
+                OrganizationId = group.Key.OrganizationId,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            });
+        }
+
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Daily digest created for {Count} due tasks", dueTasks.Count);
     }
 
     public async Task CancelTaskReminderAsync(Guid taskId)
