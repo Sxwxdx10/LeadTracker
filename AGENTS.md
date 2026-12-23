@@ -1,8 +1,8 @@
-<!-- Verified 2026-12-23 against af269e6863dd3a49b3d24b5230a774815845c841. -->
+<!-- Verified 2026-12-23 against 7099e21b001ade49cc98920bb8b883f622d76d5b. -->
 
-# LeadTracker
+# Relansly (repo: LeadTracker)
 
-Multi-tenant lead management app: .NET 8 API in `api/` and Next.js 14 App Router UI in `web/`. Live code wins over docs when they disagree. Architecture decisions live in `docs/adr/`; product and ops prose live in `docs/DOCUMENTATION_TECHNIQUE.md` and `docs/MANUEL_UTILISATEUR.md`.
+Multi-tenant lead management app: .NET 8 API in `api/` and Next.js 15.5 App Router UI with React 19 in `web/` (pnpm). The product name is Relansly; the repository, folders, .NET projects and namespaces, Docker images, and current UI copy still use LeadTracker / Lead Tracker identifiers. Live code wins over docs when they disagree. Architecture decisions live in `docs/adr/`; product and ops prose live in `docs/DOCUMENTATION_TECHNIQUE.md` and `docs/MANUEL_UTILISATEUR.md`.
 
 ## Policy
 
@@ -10,7 +10,7 @@ Multi-tenant lead management app: .NET 8 API in `api/` and Next.js 14 App Router
 - Never commit `.env`, JWT secrets, or other credentials. Copy from `.env.example`. Outside Development, `JWT__SecretKey` must be unique, at least 32 characters, and not a committed placeholder (`api/LeadTracker.Api/Security/JwtSecretValidator.cs`).
 - Keep tenant isolation. Authenticated requests take `org_id` from the JWT. `X-Org-Id` is a compatibility header and must match that claim; unauthenticated `X-Org-Id` is rejected (`api/LeadTracker.Infrastructure/Middleware/TenantResolutionMiddleware.cs`). New tenant-scoped entities need an EF Core query filter in `api/LeadTracker.Infrastructure/Data/LeadTrackerDbContext.cs`. Use `IgnoreQueryFilters()` only on intentional auth/bootstrap paths.
 - Keep access tokens in memory (`web/src/lib/auth.ts`). Refresh tokens stay in the HttpOnly `refreshToken` cookie scoped to `/api/auth` (`api/LeadTracker.Api/Security/RefreshTokenCookie.cs`). Do not persist access or refresh tokens in `localStorage`.
-- Treat `docs/adr/` as accepted decisions, then confirm the current behavior in code. Example: ADR-001 describes `SameSite=Strict`; the cookie implementation uses `SameSite=Lax`.
+- Treat `docs/adr/` as accepted decisions, then confirm the current behavior in code. Example: `docs/DOCUMENTATION_TECHNIQUE.md` describes refresh-token cookies as `SameSite=Strict`; the cookie implementation uses `SameSite=Lax` (`api/LeadTracker.Api/Security/RefreshTokenCookie.cs`).
 
 ## Where things are
 
@@ -25,7 +25,7 @@ Multi-tenant lead management app: .NET 8 API in `api/` and Next.js 14 App Router
 
 ## Running and verifying
 
-Required runtimes from repo declarations: .NET 8 (`net8.0`), Node `>=20.19.0` for `web/` (`web/package.json` engines; CI uses Node 20). Jest loads `parse5@8.1.1` through jsdom, and that ESM package cannot be `require()`d before Node 20.19. BMad setup needs Node 22+, `uv`, and Git.
+Required runtimes from repo declarations: .NET 8 (`net8.0`), Node `>=20.19.0` for `web/` (`web/package.json` engines; CI uses Node 20). `web/` pins Next.js `15.5.31` and React `19.3.1`. Jest loads `parse5@8.1.1` through jsdom, and that ESM package cannot be `require()`d before Node 20.19. BMad setup needs Node 22+, `uv`, and Git.
 
 API (from repo root unless noted):
 
@@ -33,7 +33,7 @@ API (from repo root unless noted):
 - `dotnet build api/LeadTracker.sln --configuration Release`
 - `dotnet test api/tests/LeadTracker.UnitTests --configuration Release`
 - `dotnet test api/tests/LeadTracker.IntegrationTests --configuration Release` — needs PostgreSQL. CI sets `ConnectionStrings__DefaultConnection` to localhost:5432 / `leadtracker_test`. Tests also accept port 5433 (`api/docker-compose.test.yml`) or Testcontainers when Docker is available (`api/tests/LeadTracker.IntegrationTests/Infrastructure/TestPostgres.cs`). Redis is required for the CI integration job (`Redis__ConnectionString=localhost:6379`).
-- Local API default URL is `http://localhost:8080` (`ASPNETCORE_URLS` fallback in `Program.cs`). Health: `/health`, `/health/ready`, `/health/live`.
+- Local API default listen address is `http://0.0.0.0:8080` (`ASPNETCORE_URLS` fallback in `Program.cs`); reach it at `http://localhost:8080`. Health: `/health`, `/health/ready`, `/health/live`.
 
 Web (working directory `web/`). `web/` uses pnpm with `web/pnpm-lock.yaml` and the pinned `packageManager` version `pnpm@12.30.1` in `web/package.json`. Enable that pin with `corepack enable`.
 
@@ -55,7 +55,7 @@ Match CI before opening a PR: API restore/build/unit/integration, web lint/type-
 
 ## Known pitfalls
 
-- `docs/DOCUMENTATION_TECHNIQUE.md` and ADR-008 still describe GitLab CI in places. GitHub Actions in `.github/workflows/ci.yml` is the PR gate.
+- `docs/DOCUMENTATION_TECHNIQUE.md` still describes GitLab CI in places. GitHub Actions in `.github/workflows/ci.yml` is the PR gate.
 - Docker Compose publishes Postgres on host `5434`, while local `appsettings` and CI use `5432`. Point the connection string at the port you actually started.
 - CI E2E sets `ASPNETCORE_URLS=http://localhost:5000` and `NEXT_PUBLIC_API_URL=http://localhost:5000`. Local README flow uses API `8080`.
 - `web/src/lib/api.ts` stores organization metadata in `localStorage` for the `X-Org-Id` header. That is not a token store.
