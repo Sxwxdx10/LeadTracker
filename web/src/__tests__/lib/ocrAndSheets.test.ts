@@ -50,7 +50,8 @@ describe('ocrService', () => {
     expect(normalizePhoneNumber('+1 514 555 1212')).toBe('+15145551212')
     expect(normalizePhoneNumber('+1 5551212')).toBeNull()
     expect(normalizePhoneNumber('12345')).toBeNull()
-    expect(normalizePhoneNumber('+44 20 7946 0958')).toBeNull()
+    expect(normalizePhoneNumber('+44 20 7946 0958')).toBe('+442079460958')
+    expect(normalizePhoneNumber('+33612345678')).toBe('+33612345678')
   })
 
   it('normalizes a +1-prefixed number that already contains 10 national digits', () => {
@@ -195,7 +196,7 @@ describe('ocrService', () => {
 
     expect(
       validateExtractedLead(extractedLead({ phoneNumber: '123', confidence: 0.8 })).errors
-    ).toContain('Format de téléphone invalide. Format attendu: +1XXXXXXXXXX')
+    ).toContain('Format de téléphone invalide. Format attendu: + et 8 a 15 chiffres')
 
     expect(validateExtractedLead(extractedLead({ confidence: 0.8 })).errors).toContain(
       'Au moins un email ou un numéro de téléphone est requis'

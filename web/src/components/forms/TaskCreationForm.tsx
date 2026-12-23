@@ -111,6 +111,7 @@ export function TaskCreationForm({
     }
   });
 
+  const assignedUserId = watch('assignedUserId');
   const watchedTitle = watch('title');
   const watchedDescription = watch('description');
   const watchedDueDate = watch('dueDate');
@@ -426,7 +427,7 @@ export function TaskCreationForm({
               </div>
             ) : (user?.roles?.includes('admin') || user?.roles?.includes('Admin')) ? (
               // Admin: Show dropdown with all users
-              <Select onValueChange={(value) => setValue('assignedUserId', value)} required>
+              <Select value={assignedUserId} onValueChange={(value) => setValue('assignedUserId', value, { shouldValidate: true })} required>
                 <SelectTrigger className={cn('form-input pl-10', errors.assignedUserId && 'border-red-300')}>
                   <SelectValue placeholder="Sélectionner un utilisateur" />
                 </SelectTrigger>

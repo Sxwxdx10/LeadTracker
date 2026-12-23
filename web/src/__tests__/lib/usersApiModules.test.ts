@@ -161,7 +161,7 @@ describe('users-api', () => {
         email: 'grace@example.com',
         role: 'manager',
       })
-    ).resolves.toEqual({ success: false, message: 'Already invited' })
+    ).rejects.toThrow('Already invited')
   })
 
   it('throws invite errors that include a message or error field', async () => {
@@ -222,9 +222,6 @@ describe('users-api', () => {
       .mockResolvedValueOnce({
         data: { totalUsers: 4, activeUsers: 3, inactiveUsers: 1, pendingInvitations: 1 },
       })
-      .mockResolvedValueOnce({
-        data: [{ id: 'admin', name: 'admin', displayName: 'Administrateur', permissions: ['users.write'] }],
-      })
     mockedApi.delete.mockResolvedValue({ data: { message: 'Invitation cancelled' } })
     mockedApi.post.mockResolvedValue({ data: { message: 'Invitation resent' } })
     mockedApi.put.mockResolvedValue({
@@ -250,7 +247,8 @@ describe('users-api', () => {
       pendingInvitations: 1,
     })
     await expect(usersApi.getRoles()).resolves.toEqual([
-      { id: 'admin', name: 'admin', displayName: 'Administrateur', permissions: ['users.write'] },
+      { id: 'Admin', name: 'Admin', displayName: 'Administrateur', permissions: [] },
+      { id: 'User', name: 'User', displayName: 'Utilisateur', permissions: [] },
     ])
     await expect(usersApi.updateUserRoles('user-1', ['viewer'])).resolves.toMatchObject({
       roles: ['viewer'],
@@ -274,7 +272,7 @@ describe('users-api', () => {
       pendingInvitations: 0,
     })
     const roles = await usersApi.getRoles()
-    expect(roles.map((role) => role.name)).toEqual(['admin', 'manager', 'sales_rep', 'viewer'])
+    expect(roles.map((role) => role.name)).toEqual(['Admin', 'User'])
   })
 })
 

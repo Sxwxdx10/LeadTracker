@@ -46,13 +46,16 @@ export const usersApi = {
   inviteUser: async (data: InviteUserDto): Promise<{ success: boolean; message: string; invitationId?: string; invitationUrl?: string }> => {
     try {
       const response: AxiosResponse<{ success: boolean; message: string; invitationId?: string; invitationUrl?: string }> = await apiClient.post('/api/users/invite', data);
+      if (response.data.success === false) {
+        throw new Error(response.data.message || 'Erreur lors de l\'invitation');
+      }
       return response.data;
     } catch (error: any) {
       // If the backend returns an error response with a body, extract it
       if (error.response?.data) {
         // If the response has a success field, it's the InviteUserResponse format
         if (error.response.data.success !== undefined) {
-          return error.response.data;
+          throw new Error(error.response.data.message || 'Erreur lors de l\'invitation');
         }
         // Otherwise, throw with the error message
         throw new Error(error.response.data.message || error.response.data.error || 'Erreur lors de l\'invitation');
@@ -122,18 +125,10 @@ export const usersApi = {
 
   // Récupérer les rôles disponibles
   getRoles: async (): Promise<Role[]> => {
-    try {
-      const response: AxiosResponse<Role[]> = await apiClient.get('/api/users/roles');
-      return response.data;
-    } catch {
-      // Return default roles if endpoint doesn't exist
-      return [
-        { id: 'admin', name: 'admin', displayName: 'Administrateur', permissions: [] },
-        { id: 'manager', name: 'manager', displayName: 'Manager', permissions: [] },
-        { id: 'sales_rep', name: 'sales_rep', displayName: 'Commercial', permissions: [] },
-        { id: 'viewer', name: 'viewer', displayName: 'Lecture seule', permissions: [] }
-      ];
-    }
+    return [
+      { id: 'Admin', name: 'Admin', displayName: 'Administrateur', permissions: [] },
+      { id: 'User', name: 'User', displayName: 'Utilisateur', permissions: [] }
+    ];
   },
 
   // Mettre à jour les rôles d'un utilisateur
