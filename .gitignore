@@ -26,3 +26,10 @@ obj/
 .env
 .env.local
 .env.*.local
+
+# Local-only docs
+INTERVIEW_PREPARATION.md
+INTERVIEW_QUICK_REFERENCE.md
+docs/PLAN_PROJET.md
+docs/LIVRABLES_RECAPITULATIF.md
+docs/MATERIEL_PROMOTIONNEL.md
