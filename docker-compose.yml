@@ -45,7 +45,7 @@ services:
       - ASPNETCORE_URLS=http://0.0.0.0:8080
       - ConnectionStrings__DefaultConnection=Host=postgres;Database=leadtracker;Username=postgres;Password=postgres
       - Redis__ConnectionString=redis:6379
-      - JWT__SecretKey=your-super-secret-jwt-key-change-this-in-production
+      - JWT__SecretKey=${JWT__SecretKey:-}
       - JWT__Issuer=https://leadtracker.local
       - JWT__Audience=https://leadtracker.local
       - JWT__ExpiryMinutes=15

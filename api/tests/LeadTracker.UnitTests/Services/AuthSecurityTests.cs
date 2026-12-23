@@ -45,8 +45,13 @@ public class AuthSecurityTests : TestBase
         _invitationServiceMock = new Mock<IUserInvitationService>();
         _getOrganizationByDomainMock = new Mock<Func<string, System.Threading.Tasks.Task<Organization?>>>();
 
+        var roleManagerMock = new Mock<RoleManager<IdentityRole<Guid>>>(
+            Mock.Of<IRoleStore<IdentityRole<Guid>>>(), null, null, null, null);
+        roleManagerMock.Setup(x => x.RoleExistsAsync(It.IsAny<string>())).ReturnsAsync(true);
+
         _authService = new AuthService(
             _userManagerMock.Object,
+            roleManagerMock.Object,
             _signInManagerMock.Object,
             _jwtServiceMock.Object,
             Context,

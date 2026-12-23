@@ -137,15 +137,23 @@ public class AttachmentService : IAttachmentService
             throw new ArgumentException("File is required");
         }
 
-        // Validate file size (max 10MB)
-        const long maxFileSize = 10 * 1024 * 1024;
-        if (file.Length > maxFileSize)
+        if (file.Length > AttachmentFileValidator.MaxFileSizeBytes)
         {
             throw new ArgumentException("File size exceeds maximum allowed size of 10MB");
         }
 
+        var sanitizedOriginalName = AttachmentFileValidator.SanitizeFileName(file.FileName);
+
+        await using var buffer = new MemoryStream();
+        await file.Stream.CopyToAsync(buffer);
+        var contentBytes = buffer.ToArray();
+        var safeContentType = AttachmentFileValidator.ValidateAndGetContentType(
+            sanitizedOriginalName,
+            file.ContentType,
+            contentBytes);
+
         // Generate unique filename
-        var fileExtension = Path.GetExtension(file.FileName);
+        var fileExtension = Path.GetExtension(sanitizedOriginalName);
         var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
         var organizationFolder = Path.Combine(_uploadPath, _tenantContext.OrganizationId.Value.ToString());
         
@@ -158,18 +166,15 @@ public class AttachmentService : IAttachmentService
         var filePath = Path.Combine(organizationFolder, uniqueFileName);
 
         // Save file to disk
-        using (var fileStream = new FileStream(filePath, FileMode.Create))
-        {
-            await file.Stream.CopyToAsync(fileStream);
-        }
+        await File.WriteAllBytesAsync(filePath, contentBytes);
 
         // Create attachment entity
         var attachment = new Attachment
         {
             Id = Guid.NewGuid(),
             FileName = uniqueFileName,
-            OriginalFileName = file.FileName,
-            ContentType = file.ContentType,
+            OriginalFileName = sanitizedOriginalName,
+            ContentType = safeContentType,
             FileSize = file.Length,
             FilePath = filePath,
             Description = createDto.Description,
@@ -300,7 +305,9 @@ public class AttachmentService : IAttachmentService
         }
 
         var stream = new FileStream(attachment.FilePath, FileMode.Open, FileAccess.Read);
-        return (stream, attachment.ContentType, attachment.OriginalFileName);
+        var safeContentType = AttachmentFileValidator.GetSafeDownloadContentType(attachment.ContentType, attachment.OriginalFileName);
+        var safeFileName = AttachmentFileValidator.SanitizeFileName(attachment.OriginalFileName);
+        return (stream, safeContentType, safeFileName);
     }
 
     private static AttachmentResponseDto MapToResponseDto(Attachment attachment)

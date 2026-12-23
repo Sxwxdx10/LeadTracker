@@ -21,9 +21,11 @@ using System.Reflection;
 using FluentValidation;
 using MediatR;
 using AutoMapper;
-// Rate limiting for .NET 7
-// using Microsoft.AspNetCore.RateLimiting;
-// using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
+using LeadTracker.Api.Security;
 
 // Configure Serilog bootstrap logger
 Log.Logger = new LoggerConfiguration()
@@ -123,9 +125,13 @@ try
     builder.Services.AddDbContext<LeadTrackerDbContext>(options =>
     {
         options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"),
-            b => b.MigrationsAssembly("LeadTracker.Infrastructure"))
-               .EnableDetailedErrors()  // Enable detailed errors for debugging
-               .EnableSensitiveDataLogging();  // Show parameter values in logs
+            b => b.MigrationsAssembly("LeadTracker.Infrastructure"));
+
+        if (builder.Environment.IsDevelopment())
+        {
+            options.EnableDetailedErrors()
+                   .EnableSensitiveDataLogging();
+        }
     });
 
     // Identity Configuration
@@ -154,7 +160,7 @@ try
 
     // JWT Authentication
     var jwtSettings = builder.Configuration.GetSection("JWT");
-    var secretKey = jwtSettings["SecretKey"] ?? throw new InvalidOperationException("JWT SecretKey is required");
+    var secretKey = JwtSecretValidator.Validate(jwtSettings["SecretKey"], builder.Environment);
     
     builder.Services.AddAuthentication(options =>
     {
@@ -185,7 +191,8 @@ try
                 var path = context.HttpContext.Request.Path;
                 
                 // If the request is for SignalR hub and has access_token in query string
-                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/kanbanhub"))
+                if (!string.IsNullOrEmpty(accessToken) &&
+                    (path.StartsWithSegments("/kanbanhub") || path.StartsWithSegments("/kanban-hub")))
                 {
                     context.Token = accessToken;
                 }
@@ -204,8 +211,13 @@ try
         };
     });
 
-    // Authorization
-    builder.Services.AddAuthorization();
+    // Authorization: deny by default unless an endpoint is explicitly anonymous.
+    builder.Services.AddAuthorization(options =>
+    {
+        options.FallbackPolicy = new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .Build();
+    });
 
     // CORS - Configuration permissive pour le développement
     builder.Services.AddCors(options =>
@@ -223,19 +235,40 @@ try
         });
     });
 
-    // Rate Limiting (commented out for .NET 7 compatibility)
-    // builder.Services.AddRateLimiter(options =>
-    // {
-    //     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-    //         RateLimitPartition.GetFixedWindowLimiter(
-    //             partitionKey: context.User?.Identity?.Name ?? context.Request.Headers.Host.ToString(),
-    //             factory: partition => new FixedWindowRateLimiterOptions
-    //             {
-    //                 AutoReplenishment = true,
-    //                 PermitLimit = 100,
-    //                 Window = TimeSpan.FromMinutes(1)
-    //             }));
-    // });
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+
+    builder.Services.AddRateLimiter(options =>
+    {
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        options.AddPolicy("auth", httpContext =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    AutoReplenishment = true,
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                }));
+
+        options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: context.User?.Identity?.Name
+                    ?? context.Connection.RemoteIpAddress?.ToString()
+                    ?? "anonymous",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    AutoReplenishment = true,
+                    PermitLimit = builder.Configuration.GetValue("RateLimit:RequestsPerMinute", 100),
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                }));
+    });
 
     // Hangfire configuration - only if enabled and not in testing environment
     var isHangfireEnabled = builder.Configuration.GetValue<bool>("Hangfire:Enabled", true);
@@ -348,10 +381,19 @@ try
         });
     }
 
-    // ALL MIDDLEWARE DISABLED FOR DEBUGGING
-    // app.UseHttpsRedirection();
+    app.UseForwardedHeaders();
+
+    if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing") && !app.Environment.IsEnvironment("Test"))
+    {
+        app.UseHsts();
+        app.UseHttpsRedirection();
+    }
+
     app.UseCors("DefaultPolicy");
-    // app.UseRateLimiter(); // Commented out for .NET 7 compatibility
+    if (!app.Environment.IsEnvironment("Testing") && !app.Environment.IsEnvironment("Test"))
+    {
+        app.UseRateLimiter();
+    }
 
     // Custom Middleware
     app.UseMiddleware<RequestCorrelationMiddleware>();
@@ -365,7 +407,8 @@ try
 
 
     // Hangfire Dashboard - only in non-testing environments
-    var isHangfireDashboardEnabled = builder.Configuration.GetValue<bool>("Hangfire:EnableDashboard", false);
+    var hangfireDashboardDefault = app.Environment.IsDevelopment();
+    var isHangfireDashboardEnabled = builder.Configuration.GetValue<bool>("Hangfire:EnableDashboard", hangfireDashboardDefault);
     var isHangfireEnabledForDashboard = builder.Configuration.GetValue<bool>("Hangfire:Enabled", true);
     var isHangfireDisabledForTestingDashboard = builder.Configuration.GetValue<bool>("Hangfire:DisableForTesting", false);
     var skipDatabaseConnectionForDashboard = builder.Configuration.GetValue<bool>("Hangfire:SkipDatabaseConnection", false);
@@ -399,16 +442,13 @@ try
     }
 
     // Health Checks
-    app.MapHealthChecks("/health");
-    app.MapHealthChecks("/health/ready");
-    app.MapHealthChecks("/health/live");
-
-    // SignalR Hubs
-    app.MapHub<LeadTracker.Api.Hubs.KanbanHub>("/kanban-hub");
+    app.MapHealthChecks("/health").AllowAnonymous();
+    app.MapHealthChecks("/health/ready").AllowAnonymous();
+    app.MapHealthChecks("/health/live").AllowAnonymous();
 
     app.MapControllers();
-    
-    // SignalR hubs
+
+    // Single SignalR hub route used by the frontend client.
     app.MapHub<LeadTracker.Api.Hubs.KanbanHub>("/kanbanhub");
 
     // Database Migration and Role Initialization

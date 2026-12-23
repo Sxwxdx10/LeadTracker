@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using LeadTracker.Core.Models;
 using LeadTracker.Core.Services;
 using LeadTracker.Core.DTOs;
+using LeadTracker.Api.Security;
 using FluentValidation;
 using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,52 +21,21 @@ public class AuthController : ControllerBase
     private readonly IAuthService _authService;
     private readonly IUserInvitationService _invitationService;
     private readonly ILogger<AuthController> _logger;
+    private readonly IHostEnvironment _environment;
+    private readonly IConfiguration _configuration;
 
     public AuthController(
         IAuthService authService, 
         IUserInvitationService invitationService,
-        ILogger<AuthController> logger)
+        ILogger<AuthController> logger,
+        IHostEnvironment environment,
+        IConfiguration configuration)
     {
         _authService = authService;
         _invitationService = invitationService;
         _logger = logger;
-    }
-
-    /// <summary>
-    /// Test endpoint for seeding
-    /// </summary>
-    /// <returns>Test message</returns>
-    [HttpGet("test-seeding")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public IActionResult TestSeeding()
-    {
-        return Ok(new { message = "Seeding test endpoint is working from AuthController!" });
-    }
-
-    /// <summary>
-    /// Test POST endpoint without validation
-    /// </summary>
-    [HttpPost("test-post")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public IActionResult TestPost([FromBody] object data)
-    {
-        _logger.LogInformation("TestPost endpoint reached with data: {Data}", data?.ToString() ?? "null");
-        return Ok(new { message = "POST test successful", receivedData = data });
-    }
-
-    /// <summary>
-    /// Test POST with RegisterRequest but no auth service call
-    /// </summary>
-    [HttpPost("test-register-model")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public IActionResult TestRegisterModel([FromBody] RegisterRequest request)
-    {
-        _logger.LogInformation("TestRegisterModel endpoint reached for email: {Email}", request?.Email ?? "null");
-        return Ok(new { 
-            message = "Model binding successful", 
-            firstName = request?.FirstName,
-            email = request?.Email 
-        });
+        _environment = environment;
+        _configuration = configuration;
     }
 
     /// <summary>
@@ -73,6 +44,8 @@ public class AuthController : ControllerBase
     /// <param name="request">Registration request</param>
     /// <returns>Authentication response with tokens</returns>
     [HttpPost("register")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -103,6 +76,7 @@ public class AuthController : ControllerBase
 
             _logger.LogInformation("Calling AuthService.RegisterAsync for {Email}", request?.Email);
             var response = await _authService.RegisterAsync(request!);
+            SetRefreshCookie(response.RefreshToken);
             _logger.LogInformation("Registration successful for {Email}", request?.Email);
             return Ok(response);
         }
@@ -115,7 +89,7 @@ public class AuthController : ControllerBase
         {
             _logger.LogError(ex, "Unexpected error during registration for email {Email}: {Message}. StackTrace: {StackTrace}", 
                 request?.Email, ex.Message, ex.StackTrace);
-            return StatusCode(500, new { message = "An unexpected error occurred during registration", details = ex.Message });
+            return StatusCode(500, new { message = "An unexpected error occurred during registration" });
         }
     }
 
@@ -125,6 +99,8 @@ public class AuthController : ControllerBase
     /// <param name="request">Registration with invitation request</param>
     /// <returns>Authentication response with tokens</returns>
     [HttpPost("register-with-invitation")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -137,8 +113,9 @@ public class AuthController : ControllerBase
                 return BadRequest(ModelState);
             }
 
-            _logger.LogInformation("Register with invitation endpoint called for token {Token}", request?.InvitationToken);
+            _logger.LogInformation("Register with invitation endpoint called");
             var response = await _authService.RegisterWithInvitationAsync(request!);
+            SetRefreshCookie(response.RefreshToken);
             _logger.LogInformation("Registration with invitation successful");
             return Ok(response);
         }
@@ -150,7 +127,7 @@ public class AuthController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unexpected error during registration with invitation: {Message}", ex.Message);
-            return StatusCode(500, new { message = "An unexpected error occurred during registration", details = ex.Message });
+            return StatusCode(500, new { message = "An unexpected error occurred during registration" });
         }
     }
 
@@ -160,6 +137,8 @@ public class AuthController : ControllerBase
     /// <param name="request">Login request</param>
     /// <returns>Authentication response with tokens</returns>
     [HttpPost("login")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -174,6 +153,7 @@ public class AuthController : ControllerBase
             }
 
             var response = await _authService.LoginAsync(request);
+            SetRefreshCookie(response.RefreshToken);
             return Ok(response);
         }
         catch (UnauthorizedAccessException ex)
@@ -183,18 +163,8 @@ public class AuthController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unexpected error during login for email {Email}: {Message}", request.Email, ex.Message);
-            
-            // Include exception details in development mode for debugging
-            #if DEBUG
-            return StatusCode(500, new { 
-                message = "An unexpected error occurred during login",
-                details = ex.Message,
-                stackTrace = ex.StackTrace
-            });
-            #else
+            _logger.LogError(ex, "Unexpected error during login for email {Email}", request.Email);
             return StatusCode(500, new { message = "An unexpected error occurred during login" });
-            #endif
         }
     }
 
@@ -204,31 +174,36 @@ public class AuthController : ControllerBase
     /// <param name="request">Refresh token request</param>
     /// <returns>New authentication tokens</returns>
     [HttpPost("refresh")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [ProducesResponseType(typeof(RefreshTokenResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequest request)
+    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequest? request)
     {
         try
         {
-            if (!ModelState.IsValid)
+            var refreshToken = request?.RefreshToken;
+            if (string.IsNullOrWhiteSpace(refreshToken))
             {
-                return BadRequest(ModelState);
+                refreshToken = RefreshTokenCookie.Read(Request);
             }
 
-            var response = await _authService.RefreshTokenAsync(request);
+            if (string.IsNullOrWhiteSpace(refreshToken))
+            {
+                return Unauthorized(new { message = "Invalid refresh token" });
+            }
+
+            var response = await _authService.RefreshTokenAsync(new RefreshTokenRequest { RefreshToken = refreshToken });
+            SetRefreshCookie(response.RefreshToken);
             return Ok(response);
         }
         catch (UnauthorizedAccessException ex)
         {
             _logger.LogWarning(ex, "Token refresh failed");
-            return Unauthorized(new { message = ex.Message });
-        }
-        catch (NotImplementedException ex)
-        {
-            _logger.LogWarning(ex, "Token refresh not implemented");
-            return StatusCode(501, new { message = "Token refresh not implemented yet" });
+            RefreshTokenCookie.Clear(Response, _environment);
+            return Unauthorized(new { message = "Invalid refresh token" });
         }
         catch (Exception ex)
         {
@@ -243,6 +218,9 @@ public class AuthController : ControllerBase
     /// <param name="request">Password reset request</param>
     /// <returns>Success status</returns>
     [HttpPost("reset-password")]
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -271,6 +249,8 @@ public class AuthController : ControllerBase
     /// <param name="request">Password reset confirmation request</param>
     /// <returns>Success status</returns>
     [HttpPost("confirm-reset-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -303,11 +283,18 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Logout([FromBody] RefreshTokenRequest request)
+    public async Task<IActionResult> Logout([FromBody] RefreshTokenRequest? request)
     {
         try
         {
-            var success = await _authService.LogoutAsync(request.RefreshToken);
+            var refreshToken = request?.RefreshToken;
+            if (string.IsNullOrWhiteSpace(refreshToken))
+            {
+                refreshToken = RefreshTokenCookie.Read(Request) ?? string.Empty;
+            }
+
+            var success = await _authService.LogoutAsync(refreshToken);
+            RefreshTokenCookie.Clear(Response, _environment);
             return Ok(new { success, message = "Logged out successfully" });
         }
         catch (Exception ex)
@@ -412,5 +399,11 @@ public class AuthController : ControllerBase
             _logger.LogError(ex, "Unexpected error getting current user information");
             return StatusCode(500, new { message = "An unexpected error occurred" });
         }
+    }
+
+    private void SetRefreshCookie(string refreshToken)
+    {
+        var expiryDays = _configuration.GetValue("JWT:RefreshExpiryDays", 7);
+        RefreshTokenCookie.Set(Response, _environment, refreshToken, expiryDays);
     }
 }

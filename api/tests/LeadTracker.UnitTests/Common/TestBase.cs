@@ -37,6 +37,7 @@ public abstract class TestBase : IDisposable
         try
         {
             // Remove all test data in correct order (respecting foreign key constraints)
+            Context.RefreshTokens.RemoveRange(Context.RefreshTokens);
             Context.BusinessUsers.RemoveRange(Context.BusinessUsers);
             Context.Users.RemoveRange(Context.Users);
             Context.Organizations.RemoveRange(Context.Organizations);

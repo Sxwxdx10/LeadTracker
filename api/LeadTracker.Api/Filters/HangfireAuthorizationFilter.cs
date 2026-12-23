@@ -6,8 +6,9 @@ public class HangfireAuthorizationFilter : IDashboardAuthorizationFilter
 {
     public bool Authorize(DashboardContext context)
     {
-        // In development, allow all access
-        // In production, implement proper authorization
-        return true;
+        var httpContext = context.GetHttpContext();
+        var user = httpContext.User;
+
+        return user?.Identity?.IsAuthenticated == true && user.IsInRole("Admin");
     }
 }

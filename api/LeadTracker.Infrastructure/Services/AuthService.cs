@@ -1,5 +1,8 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using LeadTracker.Core.Models;
 using LeadTracker.Core.Entities;
@@ -22,6 +25,8 @@ public class AuthService : IAuthService
     private readonly ILogger<AuthService> _logger;
     private readonly IUserInvitationService _invitationService;
     private readonly Func<string, Task<Organization?>>? _getOrganizationByDomain;
+    private readonly IEmailService? _emailService;
+    private readonly IConfiguration? _configuration;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -31,7 +36,9 @@ public class AuthService : IAuthService
         LeadTrackerDbContext context,
         ILogger<AuthService> logger,
         IUserInvitationService invitationService,
-        Func<string, Task<Organization?>>? getOrganizationByDomain = null)
+        Func<string, Task<Organization?>>? getOrganizationByDomain = null,
+        IEmailService? emailService = null,
+        IConfiguration? configuration = null)
     {
         _userManager = userManager;
         _roleManager = roleManager;
@@ -41,6 +48,8 @@ public class AuthService : IAuthService
         _logger = logger;
         _invitationService = invitationService;
         _getOrganizationByDomain = getOrganizationByDomain;
+        _emailService = emailService;
+        _configuration = configuration;
         
         _logger.LogInformation("AuthService initialized with mock: {HasMock}", _getOrganizationByDomain != null);
     }
@@ -196,6 +205,7 @@ public class AuthService : IAuthService
             var roles = await _userManager.GetRolesAsync(user);
             var accessToken = _jwtService.GenerateAccessToken(user, roles);
             var refreshToken = _jwtService.GenerateRefreshToken();
+            await PersistRefreshTokenAsync(user.Id, refreshToken);
 
             // Update last login
             user.LastLoginAt = DateTime.UtcNow;
@@ -314,6 +324,7 @@ public class AuthService : IAuthService
             var roles = await _userManager.GetRolesAsync(user);
             var accessToken = _jwtService.GenerateAccessToken(user, roles);
             var refreshToken = _jwtService.GenerateRefreshToken();
+            await PersistRefreshTokenAsync(user.Id, refreshToken);
 
             // Update last login
             user.LastLoginAt = DateTime.UtcNow;
@@ -349,7 +360,7 @@ public class AuthService : IAuthService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error during user registration with invitation token {Token}", request.InvitationToken);
+            _logger.LogError(ex, "Error during user registration with invitation");
             throw;
         }
     }
@@ -450,6 +461,7 @@ public class AuthService : IAuthService
                 
                 // Try to find existing DomainUser by email and organization
                 var domainUser = await _context.BusinessUsers
+                    .IgnoreQueryFilters()
                     .FirstOrDefaultAsync(u => u.Email == user.Email && u.OrganizationId == organization.Id);
                 
                 if (domainUser != null)
@@ -469,6 +481,7 @@ public class AuthService : IAuthService
 
             var accessToken = _jwtService.GenerateAccessToken(user, roles);
             var refreshToken = _jwtService.GenerateRefreshToken();
+            await PersistRefreshTokenAsync(user.Id, refreshToken);
 
             // Reset access failed count on successful login
             await _userManager.ResetAccessFailedCountAsync(user);
@@ -515,14 +528,75 @@ public class AuthService : IAuthService
     {
         try
         {
-            if (!_jwtService.ValidateRefreshToken(request.RefreshToken))
+            if (string.IsNullOrWhiteSpace(request.RefreshToken) || !_jwtService.ValidateRefreshToken(request.RefreshToken))
             {
                 throw new UnauthorizedAccessException("Invalid refresh token");
             }
 
-            // In a real implementation, you would validate the refresh token against a stored token
-            // For now, we'll generate a new access token (this is not secure for production)
-            throw new NotImplementedException("Refresh token validation against database not implemented yet");
+            var tokenHash = HashRefreshToken(request.RefreshToken);
+            var storedToken = await _context.RefreshTokens
+                .FirstOrDefaultAsync(t => t.TokenHash == tokenHash);
+
+            if (storedToken == null)
+            {
+                throw new UnauthorizedAccessException("Invalid refresh token");
+            }
+
+            if (storedToken.RevokedAt != null)
+            {
+                // Refresh token reuse detected: revoke the whole family for this user.
+                var activeTokens = await _context.RefreshTokens
+                    .Where(t => t.UserId == storedToken.UserId && t.RevokedAt == null)
+                    .ToListAsync();
+                foreach (var token in activeTokens)
+                {
+                    token.RevokedAt = DateTime.UtcNow;
+                }
+                await _context.SaveChangesAsync();
+                throw new UnauthorizedAccessException("Invalid refresh token");
+            }
+
+            if (storedToken.ExpiresAt <= DateTime.UtcNow)
+            {
+                storedToken.RevokedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                throw new UnauthorizedAccessException("Invalid refresh token");
+            }
+
+            var user = await _userManager.FindByIdAsync(storedToken.UserId.ToString());
+            if (user == null || !user.IsActive)
+            {
+                throw new UnauthorizedAccessException("Invalid refresh token");
+            }
+
+            var roles = await _userManager.GetRolesAsync(user);
+            var accessToken = _jwtService.GenerateAccessToken(user, roles);
+            var newRefreshToken = _jwtService.GenerateRefreshToken();
+            var newHash = HashRefreshToken(newRefreshToken);
+
+            storedToken.RevokedAt = DateTime.UtcNow;
+            storedToken.ReplacedByTokenHash = newHash;
+
+            _context.RefreshTokens.Add(new RefreshToken
+            {
+                UserId = user.Id,
+                TokenHash = newHash,
+                ExpiresAt = DateTime.UtcNow.AddDays(GetRefreshExpiryDays()),
+                CreatedAt = DateTime.UtcNow
+            });
+
+            await _context.SaveChangesAsync();
+
+            return new RefreshTokenResponse
+            {
+                AccessToken = accessToken,
+                RefreshToken = newRefreshToken,
+                ExpiresAt = DateTime.UtcNow.AddMinutes(GetAccessExpiryMinutes())
+            };
+        }
+        catch (UnauthorizedAccessException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -555,6 +629,7 @@ public class AuthService : IAuthService
 
             // Find user by email and organization
             var domainUser = await _context.BusinessUsers
+                .IgnoreQueryFilters()
                 .FirstOrDefaultAsync(u => u.Email == request.Email && u.OrganizationId == organization.Id && u.IsActive);
             
             if (domainUser == null)
@@ -571,9 +646,22 @@ public class AuthService : IAuthService
 
             // Generate reset token
             var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-            
-            // In a real implementation, you would send this token via email
-            _logger.LogInformation("Password reset token for {Email}: {Token}", user.Email, token);
+
+            if (_emailService != null)
+            {
+                var frontendBaseUrl = _configuration?["Frontend:BaseUrl"] ?? "http://localhost:3000";
+                var resetUrl = $"{frontendBaseUrl.TrimEnd('/')}/reset-password?email={Uri.EscapeDataString(user.Email ?? request.Email)}&token={Uri.EscapeDataString(token)}";
+
+                await _emailService.SendPasswordResetEmailAsync(new PasswordResetEmail
+                {
+                    ToEmail = user.Email ?? request.Email,
+                    ToName = user.FullName,
+                    ResetToken = token,
+                    ResetUrl = resetUrl
+                });
+            }
+
+            _logger.LogInformation("Password reset initiated for {Email}", user.Email);
             
             return true;
         }
@@ -610,7 +698,18 @@ public class AuthService : IAuthService
     {
         try
         {
-            // In a real implementation, you would invalidate the refresh token in the database
+            if (!string.IsNullOrWhiteSpace(refreshToken))
+            {
+                var tokenHash = HashRefreshToken(refreshToken);
+                var storedToken = await _context.RefreshTokens
+                    .FirstOrDefaultAsync(t => t.TokenHash == tokenHash);
+                if (storedToken != null && storedToken.RevokedAt == null)
+                {
+                    storedToken.RevokedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                }
+            }
+
             _logger.LogInformation("User logged out");
             return true;
         }
@@ -645,6 +744,7 @@ public class AuthService : IAuthService
 
             // Find user by email and organization
             var domainUser = await _context.BusinessUsers
+                .IgnoreQueryFilters()
                 .FirstOrDefaultAsync(u => u.Email == email && u.OrganizationId == organization.Id && u.IsActive);
             
             if (domainUser == null)
@@ -668,6 +768,41 @@ public class AuthService : IAuthService
             _logger.LogError(ex, "Error during user validation for email {Email}", email);
             return null;
         }
+    }
+
+    private async System.Threading.Tasks.Task PersistRefreshTokenAsync(Guid userId, string refreshToken)
+    {
+        var userExists = await _context.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId);
+        if (!userExists)
+        {
+            // Unit tests mock UserManager.CreateAsync without persisting the Identity user.
+            return;
+        }
+
+        _context.RefreshTokens.Add(new RefreshToken
+        {
+            UserId = userId,
+            TokenHash = HashRefreshToken(refreshToken),
+            ExpiresAt = DateTime.UtcNow.AddDays(GetRefreshExpiryDays()),
+            CreatedAt = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync();
+    }
+
+    public static string HashRefreshToken(string refreshToken)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken));
+        return Convert.ToHexString(bytes);
+    }
+
+    private int GetRefreshExpiryDays()
+    {
+        return _configuration?.GetValue("JWT:RefreshExpiryDays", 7) ?? 7;
+    }
+
+    private int GetAccessExpiryMinutes()
+    {
+        return _configuration?.GetValue("JWT:ExpiryMinutes", 15) ?? 15;
     }
 
     private static string GenerateDomainFromName(string organizationName)

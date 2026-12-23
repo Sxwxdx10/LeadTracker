@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,7 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
         // Set environment variables before any configuration
         Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Testing");
         Environment.SetEnvironmentVariable("DISABLE_HANGFIRE", "true");
+        Environment.SetEnvironmentVariable("JWT__SecretKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)));
         
         // Override configuration to disable Hangfire and migrations
         builder.UseEnvironment("Testing");
@@ -37,7 +39,10 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
                 ["Hangfire:UseInMemoryStorage"] = "false",
                 ["Hangfire:SkipDatabaseConnection"] = "true",
                 ["Environment"] = "Testing",
-                ["ConnectionStrings:DefaultConnection"] = "Server=localhost;Port=5433;Database=leadtracker_test;User Id=test;Password=test;"
+                ["ConnectionStrings:DefaultConnection"] = "Server=localhost;Port=5433;Database=leadtracker_test;User Id=test;Password=test;",
+                ["JWT:SecretKey"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)),
+                ["JWT:Issuer"] = "https://leadtracker.local",
+                ["JWT:Audience"] = "https://leadtracker.local"
             });
         });
 

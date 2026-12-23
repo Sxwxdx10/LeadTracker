@@ -47,7 +47,7 @@ public class MultiTenantResolutionTests : TestBase
         await Context.Organizations.AddAsync(organization);
         await Context.SaveChangesAsync();
 
-        var httpContext = new DefaultHttpContext();
+        var httpContext = CreateAuthenticatedContext(orgId);
         httpContext.Request.Headers["X-Org-Id"] = orgId.ToString();
 
         // Act
@@ -153,17 +153,26 @@ public class MultiTenantResolutionTests : TestBase
         var userId = Guid.NewGuid();
         var userEmail = "test@example.com";
         
-        var claims = new List<Claim>
+        var orgId = Guid.NewGuid();
+        await Context.Organizations.AddAsync(new Organization
         {
-            new("user_id", userId.ToString()),
-            new(ClaimTypes.Email, userEmail)
-        };
+            Id = orgId,
+            Name = "Test Company",
+            Domain = "test.com",
+            IsActive = true
+        });
+        await Context.BusinessUsers.AddAsync(new User
+        {
+            Id = userId,
+            OrganizationId = orgId,
+            FirstName = "Test",
+            LastName = "User",
+            Email = userEmail,
+            IsActive = true
+        });
+        await Context.SaveChangesAsync();
 
-        var identity = new ClaimsIdentity(claims, "TestAuthType");
-        var principal = new ClaimsPrincipal(identity);
-
-        var httpContext = new DefaultHttpContext();
-        httpContext.User = principal;
+        var httpContext = CreateAuthenticatedContext(orgId, userId, userEmail);
 
         // Act
         await _middleware.InvokeAsync(httpContext, _tenantContext, Context);
@@ -192,17 +201,17 @@ public class MultiTenantResolutionTests : TestBase
     public async System.Threading.Tasks.Task InvokeAsync_WithMissingUserIdClaim_ShouldNotSetUserContext()
     {
         // Arrange
-        var claims = new List<Claim>
+        var orgId = Guid.NewGuid();
+        await Context.Organizations.AddAsync(new Organization
         {
-            new(ClaimTypes.Email, "test@example.com")
-            // Missing user_id claim
-        };
+            Id = orgId,
+            Name = "Test Company",
+            Domain = "missing-user.com",
+            IsActive = true
+        });
+        await Context.SaveChangesAsync();
 
-        var identity = new ClaimsIdentity(claims, "TestAuthType");
-        var principal = new ClaimsPrincipal(identity);
-
-        var httpContext = new DefaultHttpContext();
-        httpContext.User = principal;
+        var httpContext = CreateAuthenticatedContext(orgId, email: "test@example.com");
 
         // Act
         await _middleware.InvokeAsync(httpContext, _tenantContext, Context);
@@ -216,8 +225,19 @@ public class MultiTenantResolutionTests : TestBase
     public async System.Threading.Tasks.Task InvokeAsync_WithInvalidUserIdClaim_ShouldNotSetUserContext()
     {
         // Arrange
+        var orgId = Guid.NewGuid();
+        await Context.Organizations.AddAsync(new Organization
+        {
+            Id = orgId,
+            Name = "Test Company",
+            Domain = "invalid-user.com",
+            IsActive = true
+        });
+        await Context.SaveChangesAsync();
+
         var claims = new List<Claim>
         {
+            new("org_id", orgId.ToString()),
             new("user_id", "invalid-guid"),
             new(ClaimTypes.Email, "test@example.com")
         };
@@ -255,18 +275,19 @@ public class MultiTenantResolutionTests : TestBase
         await Context.Organizations.AddAsync(organization);
         await Context.SaveChangesAsync();
 
-        var claims = new List<Claim>
+        await Context.BusinessUsers.AddAsync(new User
         {
-            new("user_id", userId.ToString()),
-            new(ClaimTypes.Email, userEmail)
-        };
+            Id = userId,
+            OrganizationId = orgId,
+            FirstName = "Test",
+            LastName = "User",
+            Email = userEmail,
+            IsActive = true
+        });
+        await Context.SaveChangesAsync();
 
-        var identity = new ClaimsIdentity(claims, "TestAuthType");
-        var principal = new ClaimsPrincipal(identity);
-
-        var httpContext = new DefaultHttpContext();
+        var httpContext = CreateAuthenticatedContext(orgId, userId, userEmail);
         httpContext.Request.Headers["X-Org-Id"] = orgId.ToString();
-        httpContext.User = principal;
 
         // Act
         await _middleware.InvokeAsync(httpContext, _tenantContext, Context);
@@ -294,7 +315,7 @@ public class MultiTenantResolutionTests : TestBase
         await Context.Organizations.AddAsync(organization);
         await Context.SaveChangesAsync();
 
-        var httpContext = new DefaultHttpContext();
+        var httpContext = CreateAuthenticatedContext(orgId);
         httpContext.Request.Headers["X-Org-Id"] = orgId.ToString();
 
         // Act
@@ -303,6 +324,51 @@ public class MultiTenantResolutionTests : TestBase
         // Assert
         _tenantContext.OrganizationId.Should().Be(orgId);
         _tenantContext.OrganizationName.Should().Be("Test Company");
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task InvokeAsync_WithMismatchedOrgHeader_ShouldReturnForbidden()
+    {
+        var orgId = Guid.NewGuid();
+        await Context.Organizations.AddAsync(new Organization
+        {
+            Id = orgId,
+            Name = "Test Company",
+            Domain = "test.com",
+            IsActive = true
+        });
+        await Context.SaveChangesAsync();
+
+        var httpContext = CreateAuthenticatedContext(orgId);
+        httpContext.Request.Headers["X-Org-Id"] = Guid.NewGuid().ToString();
+        httpContext.Response.Body = new MemoryStream();
+
+        await _middleware.InvokeAsync(httpContext, _tenantContext, Context);
+
+        httpContext.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        _tenantContext.OrganizationId.Should().BeNull();
+    }
+
+    private static DefaultHttpContext CreateAuthenticatedContext(Guid orgId, Guid? userId = null, string? email = null)
+    {
+        var claims = new List<Claim>
+        {
+            new("org_id", orgId.ToString())
+        };
+        if (userId.HasValue)
+        {
+            claims.Add(new Claim("user_id", userId.Value.ToString()));
+        }
+        if (!string.IsNullOrEmpty(email))
+        {
+            claims.Add(new Claim(ClaimTypes.Email, email));
+        }
+
+        var identity = new ClaimsIdentity(claims, "TestAuthType");
+        return new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(identity)
+        };
     }
 
 }
