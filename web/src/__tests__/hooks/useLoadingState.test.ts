@@ -161,7 +161,7 @@ describe('useButtonLoadingStates', () => {
     await act(async () => {
       try {
         await result.current.executeWithLoading('test', asyncFn)
-      } catch (e) {
+      } catch {
         errorThrown = true
       }
     })

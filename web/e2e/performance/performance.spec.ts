@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { login } from '../utils/auth-helpers';
-import { measurePageLoadTime } from '../utils/common-helpers';
 
 /**
  * Performance tests to ensure application meets performance requirements
@@ -261,7 +260,7 @@ test.describe('Performance - Core Web Vitals', () => {
     const vitals = await page.evaluate(() => {
       return new Promise<{ lcp: number; fid: number; cls: number }>((resolve) => {
         let lcp = 0;
-        let fid = 0;
+        const fid = 0;
         let cls = 0;
         
         // Largest Contentful Paint

@@ -1,5 +1,7 @@
 import * as React from 'react';
 
+import type { JSX } from "react";
+
 /**
  * Component that renders content only visible to screen readers
  * Follows WCAG 2.1 guidelines for visually hidden content
