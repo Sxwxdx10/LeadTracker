@@ -274,15 +274,7 @@ export function useOrganization(): UseOrganizationResult {
   }, []);
 
   const refreshAll = useCallback(async () => {
-    await Promise.all([
-      fetchOrganization(),
-      fetchDomainSettings(),
-      fetchBillingSettings(),
-      fetchInvoices(),
-      fetchIntegrations(),
-      fetchAvailableIntegrations(),
-      fetchWebhooks()
-    ]);
+    await fetchOrganization();
   }, [
     fetchOrganization,
     fetchDomainSettings, 

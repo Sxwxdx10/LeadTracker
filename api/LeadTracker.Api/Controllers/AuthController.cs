@@ -251,8 +251,8 @@ public class AuthController : ControllerBase
                 return BadRequest(ModelState);
             }
 
-            var success = await _authService.InitiatePasswordResetAsync(request);
-            return Ok(new { success, message = "If the email exists, a password reset link has been sent" });
+            await _authService.InitiatePasswordResetAsync(request);
+            return Ok(new { success = true, message = "If the email exists, a password reset link has been sent" });
         }
         catch (Exception ex)
         {

@@ -126,11 +126,11 @@ describe('layout AppHeader', () => {
   })
 
   it('shows admin navigation for administrators', () => {
-    mockedUseAuth.mockReturnValue(authValue({ user: adminUser }))
+    mockedUseAuth.mockReturnValue(authValue({ user: { ...adminUser, roles: ['Admin'] } }))
     render(<LayoutAppHeader />)
 
     expect(screen.getByRole('link', { name: /Utilisateurs/ })).toHaveAttribute('href', '/users')
-    expect(screen.getByRole('link', { name: /Paramètres/ })).toHaveAttribute('href', '/settings')
+    expect(screen.getByRole('link', { name: /Paramètres/ })).toHaveAttribute('href', '/settings/organization')
   })
 
   it('renders the placeholder mobile navigation as empty', () => {

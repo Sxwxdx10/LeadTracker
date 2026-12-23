@@ -194,7 +194,14 @@ public class UserInvitationService : IUserInvitationService
             var emailSent = await _emailService.SendUserInvitationAsync(emailInvitation);
             if (!emailSent)
             {
-                _logger.LogWarning("Failed to send invitation email to {Email}, but invitation was created", request.Email);
+                _logger.LogWarning("Failed to send invitation email to {Email}", request.Email);
+                _context.UserInvitations.Remove(invitation);
+                await _context.SaveChangesAsync();
+                return new InviteUserResponse
+                {
+                    Success = false,
+                    Message = "Invitation email could not be sent"
+                };
             }
 
             _logger.LogInformation("User invitation created for {Email} by {InviterEmail}", request.Email, inviterUser.Email);

@@ -22,7 +22,7 @@ public class CreateLeadDto
     public string? Email { get; set; }
     
     [MaxLength(20)]
-    [RegularExpression(@"^\+?1\d{10}$", ErrorMessage = "Phone number must be in Canadian format (+19999999999)")]
+    [RegularExpression(@"^\+[1-9]\d{7,14}$", ErrorMessage = "Phone number must be in international format (+ and 8 to 15 digits)")]
     public string? PhoneNumber { get; set; }
     
     [MaxLength(255)]
@@ -75,7 +75,7 @@ public class UpdateLeadDto
     public string? Email { get; set; }
     
     [MaxLength(20)]
-    [RegularExpression(@"^\+?1\d{10}$", ErrorMessage = "Phone number must be in Canadian format (+19999999999)")]
+    [RegularExpression(@"^\+[1-9]\d{7,14}$", ErrorMessage = "Phone number must be in international format (+ and 8 to 15 digits)")]
     public string? PhoneNumber { get; set; }
     
     [MaxLength(255)]

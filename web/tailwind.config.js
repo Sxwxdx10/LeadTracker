@@ -9,6 +9,22 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        primary: {
+          DEFAULT: '#059669',
+          foreground: '#ffffff',
+        },
+        destructive: {
+          DEFAULT: '#dc2626',
+          foreground: '#ffffff',
+        },
+        background: '#ffffff',
+        foreground: '#111827',
+        input: '#d1d5db',
+        accent: {
+          DEFAULT: '#ecfdf5',
+          foreground: '#065f46',
+        },
+        ring: '#10b981',
         // Brand colors - Primary: Emerald Green #10B981
         brand: {
           50: '#ecfdf5',
@@ -25,6 +41,8 @@ module.exports = {
         },
         // Secondary colors - Lavender #D2CAEC
         secondary: {
+          DEFAULT: '#d2caec',
+          foreground: '#2e2443',
           50: '#f9f7fc',
           100: '#f3eff9',
           200: '#e8def2',

@@ -279,8 +279,8 @@ export default function EditLeadPage() {
                   type="tel"
                   {...register('phoneNumber', {
                     pattern: {
-                      value: /^\+?1\d{10}$/,
-                      message: 'Format requis: +1XXXXXXXXXX (format canadien)'
+                      value: /^\+[1-9]\d{7,14}$/,
+                      message: 'Format requis: + et 8 a 15 chiffres'
                     }
                   })}
                   placeholder="+15551234567"

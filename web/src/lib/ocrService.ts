@@ -58,6 +58,10 @@ export function normalizePhoneNumber(phone: string): string | null {
     // Extract the 10 digits after the leading 1
     return `+1${digits.substring(1)}`;
   }
+
+  if (phone.trim().startsWith('+') && !phone.trim().startsWith('+1') && /^[1-9]\d{7,14}$/.test(digits)) {
+    return `+${digits}`;
+  }
   
   return null;
 }
@@ -376,16 +380,12 @@ export function validateExtractedLead(lead: ExtractedLead): { isValid: boolean; 
   
   // Validate phone number if provided
   if (lead.phoneNumber) {
-    // Backend expects format: +1XXXXXXXXXX (Canadian format)
-    const phoneRegex = /^\+1\d{10}$/;
+    const phoneRegex = /^\+[1-9]\d{7,14}$/;
     const normalized = normalizePhoneNumber(lead.phoneNumber);
-    
-    // If normalization succeeded, use normalized value, otherwise use original
     const phoneToValidate = normalized || lead.phoneNumber;
     
-    // Check if it matches the expected format
     if (!phoneRegex.test(phoneToValidate)) {
-      errors.push('Format de téléphone invalide. Format attendu: +1XXXXXXXXXX');
+      errors.push('Format de téléphone invalide. Format attendu: + et 8 a 15 chiffres');
     }
   }
   
