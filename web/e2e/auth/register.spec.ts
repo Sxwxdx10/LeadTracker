@@ -9,7 +9,7 @@ test.describe('Registration', () => {
 
   test('should display registration form', async ({ page }) => {
     // Check for form title
-    await expect(page.locator('h1, h2')).toContainText(/register|sign up|inscription|créer un compte/i);
+    await expect(page.locator('h1, h2')).toContainText(/register|sign up|inscription|créer un nouveau compte|créer un compte/i);
     
     // Check for all required fields
     await expect(page.locator('input[name="firstName"]')).toBeVisible();
@@ -51,14 +51,15 @@ test.describe('Registration', () => {
     await page.fill('input[name="firstName"]', 'John');
     await page.fill('input[name="lastName"]', 'Doe');
     await page.fill('input[name="email"]', 'invalid-email');
-    await page.fill('input[name="password"]', 'Password123!');
+    await page.fill('input[name="password"]', testUsers.newUser.password);
+    await page.fill('input[name="confirmPassword"]', testUsers.newUser.password);
     await page.fill('input[name="organizationName"]', 'Test Org');
     await page.fill('input[name="organizationDomain"]', 'test-org');
     
     await page.click('button[type="submit"]');
     
     // Should show email validation error
-    await expect(page.locator('.error, [role="alert"]')).toBeVisible();
+    await expect(page.locator('input[name="email"]:invalid, p.text-red-600')).toBeVisible();
   });
 
   test('should validate password strength', async ({ page }) => {
@@ -66,16 +67,14 @@ test.describe('Registration', () => {
     await page.fill('input[name="lastName"]', 'Doe');
     await page.fill('input[name="email"]', 'john@example.com');
     await page.fill('input[name="password"]', '123'); // Weak password
+    await page.fill('input[name="confirmPassword"]', '123');
     await page.fill('input[name="organizationName"]', 'Test Org');
     await page.fill('input[name="organizationDomain"]', 'test-org');
     
     await page.click('button[type="submit"]');
     
     // Should show password validation error
-    const error = page.locator('.error, [role="alert"]').filter({ 
-      hasText: /password|mot de passe/i 
-    });
-    await expect(error).toBeVisible();
+    await expect(page.locator('p.text-red-600')).toContainText(/mot de passe doit contenir au moins 8 caractères/i);
   });
 
   test('should show error for existing email', async ({ page }) => {
@@ -83,14 +82,15 @@ test.describe('Registration', () => {
     await page.fill('input[name="firstName"]', 'Test');
     await page.fill('input[name="lastName"]', 'User');
     await page.fill('input[name="email"]', testUsers.user.email); // Existing email
-    await page.fill('input[name="password"]', 'Test123!');
+    await page.fill('input[name="password"]', testUsers.newUser.password);
+    await page.fill('input[name="confirmPassword"]', testUsers.newUser.password);
     await page.fill('input[name="organizationName"]', 'Test Org');
     await page.fill('input[name="organizationDomain"]', `test-${Date.now()}`);
     
     await page.click('button[type="submit"]');
     
     // Should show error about existing email
-    await expect(page.locator('.error, [role="alert"]')).toBeVisible();
+    await expect(page.locator('p.text-red-600')).toBeVisible();
   });
 
   test('should have link to login page', async ({ page }) => {

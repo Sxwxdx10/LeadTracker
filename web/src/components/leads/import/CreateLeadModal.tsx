@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { UserPlusIcon, DocumentTextIcon, TableCellsIcon, CameraIcon } from '@heroicons/react/24/outline';
@@ -17,8 +18,13 @@ interface CreateLeadModalProps {
 
 export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalProps) {
   const [activeTab, setActiveTab] = useState('manual');
+  const queryClient = useQueryClient();
 
   const handleSuccess = () => {
+    // Manual create and imports call the API directly, so the leads page cache
+    // would otherwise keep showing the pre-create list and stats.
+    void queryClient.invalidateQueries({ queryKey: ['leads'], refetchType: 'active' });
+    void queryClient.invalidateQueries({ queryKey: ['kanban'], refetchType: 'active' });
     onSuccess?.();
     onClose();
   };

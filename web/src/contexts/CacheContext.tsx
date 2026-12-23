@@ -1,7 +1,15 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { CacheStats, cacheUtils } from '@/hooks/useCache';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import type { CacheStats } from '@/hooks/useCache';
+
+interface CacheUtils {
+  getStats: () => CacheStats;
+  clear: () => void;
+  invalidateByTag: (tag: string) => number;
+  invalidateByDependency: (dependency: string) => number;
+}
 
 interface CacheContextType {
   stats: CacheStats;
@@ -13,6 +21,17 @@ interface CacheContextType {
 }
 
 const CacheContext = createContext<CacheContextType | undefined>(undefined);
+
+const EMPTY_STATS: CacheStats = {
+  hits: 0,
+  misses: 0,
+  size: 0,
+  hitRate: 0,
+  oldestEntry: 0,
+  newestEntry: 0,
+};
+
+const AUTH_PAGES = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'];
 
 export function useCacheContext() {
   const context = useContext(CacheContext);
@@ -27,26 +46,43 @@ interface CacheProviderProps {
 }
 
 export function CacheProvider({ children }: CacheProviderProps) {
-  const [stats, setStats] = useState<CacheStats>(cacheUtils.getStats());
+  const pathname = usePathname();
+  const cacheUtilsRef = useRef<CacheUtils | null>(null);
+  const [stats, setStats] = useState<CacheStats>(EMPTY_STATS);
   const [isOnline, setIsOnline] = useState(true);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'error'>('idle');
+  const isAuthPage = AUTH_PAGES.some((page) => pathname?.startsWith(page));
 
-  // Mise à jour des statistiques
   useEffect(() => {
-    const updateStats = () => {
-      setStats(cacheUtils.getStats());
+    if (isAuthPage) {
+      return;
+    }
+
+    let cancelled = false;
+    let interval: ReturnType<typeof setInterval> | undefined;
+
+    void import('@/hooks/useCache').then((mod) => {
+      if (cancelled) {
+        return;
+      }
+      cacheUtilsRef.current = mod.cacheUtils;
+      const updateStats = () => {
+        if (cacheUtilsRef.current) {
+          setStats(cacheUtilsRef.current.getStats());
+        }
+      };
+      updateStats();
+      interval = setInterval(updateStats, 30000);
+    });
+
+    return () => {
+      cancelled = true;
+      if (interval) {
+        clearInterval(interval);
+      }
     };
+  }, [isAuthPage]);
 
-    // Mise à jour initiale
-    updateStats();
-
-    // Mise à jour périodique
-    const interval = setInterval(updateStats, 30000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // Gestion de la connectivité
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
@@ -66,8 +102,6 @@ export function CacheProvider({ children }: CacheProviderProps) {
     };
   }, []);
 
-  // Synchronisation automatique quand on revient en ligne.
-  // Depend only on connectivity so completing a sync (idle) does not start another one.
   useEffect(() => {
     if (!isOnline) {
       return;
@@ -83,17 +117,29 @@ export function CacheProvider({ children }: CacheProviderProps) {
   }, [isOnline]);
 
   const clearCache = () => {
+    const cacheUtils = cacheUtilsRef.current;
+    if (!cacheUtils) {
+      return;
+    }
     cacheUtils.clear();
     setStats(cacheUtils.getStats());
   };
 
   const invalidateByTag = (tag: string) => {
+    const cacheUtils = cacheUtilsRef.current;
+    if (!cacheUtils) {
+      return 0;
+    }
     const count = cacheUtils.invalidateByTag(tag);
     setStats(cacheUtils.getStats());
     return count;
   };
 
   const invalidateByDependency = (dependency: string) => {
+    const cacheUtils = cacheUtilsRef.current;
+    if (!cacheUtils) {
+      return 0;
+    }
     const count = cacheUtils.invalidateByDependency(dependency);
     setStats(cacheUtils.getStats());
     return count;
@@ -114,4 +160,3 @@ export function CacheProvider({ children }: CacheProviderProps) {
     </CacheContext.Provider>
   );
 }
-

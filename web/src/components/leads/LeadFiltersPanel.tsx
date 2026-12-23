@@ -135,7 +135,7 @@ export function LeadFiltersPanel({
               exit="exit"
               className={cn(
                 'fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50',
-                'rounded-l-3xl border-l border-gray-200',
+                'flex flex-col rounded-l-3xl border-l border-gray-200',
                 className
               )}
             >
@@ -165,7 +165,7 @@ export function LeadFiltersPanel({
               </div>
 
               {/* Content */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-6">
                 {/* Saved Filters */}
                 {savedFilters.length > 0 && (
                   <div className="space-y-3">

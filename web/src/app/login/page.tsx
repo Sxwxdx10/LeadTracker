@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,7 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Loading from '@/components/ui/loading';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import ErrorBoundaryDemo from '@/components/ErrorBoundaryDemo';
+
+const ErrorBoundaryDemo =
+  process.env.NODE_ENV === 'development'
+    ? lazy(() => import('@/components/ErrorBoundaryDemo'))
+    : null;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -227,7 +231,11 @@ export default function LoginPage() {
         </div>
         
         {/* Composant de test pour l'ErrorBoundary - uniquement en développement */}
-        <ErrorBoundaryDemo />
+        {ErrorBoundaryDemo ? (
+          <Suspense fallback={null}>
+            <ErrorBoundaryDemo />
+          </Suspense>
+        ) : null}
       </div>
     </ProtectedRoute>
   );

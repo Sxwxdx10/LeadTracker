@@ -15,6 +15,8 @@ const authClient = axios.create({
 // Access token is kept in memory only (ADR-001). Refresh token lives in an HttpOnly cookie.
 let accessTokenMemory: string | null = null;
 let tokenExpiryMemory: string | null = null;
+// Refresh tokens rotate, so concurrent refresh calls must share one request.
+let refreshInFlight: Promise<RefreshTokenResponse> | null = null;
 
 // Flag pour éviter les redirections multiples
 let isAuthRedirecting = false;
@@ -79,8 +81,15 @@ export const authApi = {
 
   // Rafraîchissement du token (cookie HttpOnly envoyé automatiquement)
   refreshToken: async (_refreshToken?: string): Promise<RefreshTokenResponse> => {
-    const response: AxiosResponse<RefreshTokenResponse> = await authClient.post('/api/auth/refresh', {});
-    return response.data;
+    if (!refreshInFlight) {
+      refreshInFlight = authClient
+        .post('/api/auth/refresh', {})
+        .then((response: AxiosResponse<RefreshTokenResponse>) => response.data)
+        .finally(() => {
+          refreshInFlight = null;
+        });
+    }
+    return refreshInFlight;
   },
 
   // Demande de réinitialisation de mot de passe
