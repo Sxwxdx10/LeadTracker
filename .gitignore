@@ -39,3 +39,12 @@ dockerhub-gitlab-config.txt
 venv/
 .venv/
 .cursor-context/
+
+# BMad local-only output and caches
+_bmad-output/
+_bmad/custom/*.user.toml
+_bmad/render/*
+!_bmad/render/.gitignore
+**/__pycache__/
+*.pyc
+.bmad-help-setup-modules.toml
