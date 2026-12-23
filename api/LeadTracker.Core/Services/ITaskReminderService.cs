@@ -26,6 +26,11 @@ public interface ITaskReminderService
     /// This is called by a recurring Hangfire job (daily)
     /// </summary>
     Task ProcessRecurringTasksAsync();
+
+    /// <summary>
+    /// Send the daily digest of due tasks for each organization
+    /// </summary>
+    Task SendDailyDigestAsync();
     
     /// <summary>
     /// Cancel a scheduled reminder for a task

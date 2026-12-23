@@ -58,6 +58,15 @@ public class LeadSeederService : ILeadSeederService
     {
         _logger.LogInformation("Seeding default stages for organization {OrganizationId}", organizationId);
 
+        var existingCount = await _context.Stages
+            .IgnoreQueryFilters()
+            .CountAsync(s => s.OrganizationId == organizationId);
+        if (existingCount > 0)
+        {
+            _logger.LogInformation("Organization {OrganizationId} already has {Count} stages", organizationId, existingCount);
+            return existingCount;
+        }
+
         var defaultStages = new[]
         {
             new Stage
@@ -187,11 +196,22 @@ public class LeadSeederService : ILeadSeederService
             }
         };
 
-        _context.BusinessUsers.AddRange(testUsers);
+        var existingEmails = await _context.BusinessUsers
+            .IgnoreQueryFilters()
+            .Where(u => u.OrganizationId == organizationId)
+            .Select(u => u.Email)
+            .ToListAsync();
+        var newUsers = testUsers.Where(u => !existingEmails.Contains(u.Email)).ToArray();
+        if (newUsers.Length == 0)
+        {
+            return 0;
+        }
+
+        _context.BusinessUsers.AddRange(newUsers);
         await _context.SaveChangesAsync();
 
-        _logger.LogInformation("Successfully seeded {Count} test users for organization {OrganizationId}", testUsers.Length, organizationId);
-        return testUsers.Length;
+        _logger.LogInformation("Successfully seeded {Count} test users for organization {OrganizationId}", newUsers.Length, organizationId);
+        return newUsers.Length;
     }
 
     private List<Lead> GenerateTestLeads(Guid organizationId, int count, List<Stage> stages, List<User> users)

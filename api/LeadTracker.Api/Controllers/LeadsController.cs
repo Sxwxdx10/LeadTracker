@@ -387,6 +387,13 @@ public class LeadsController : ControllerBase
     /// </summary>
     /// <param name="filterId">Filter ID</param>
     /// <returns>No content</returns>
+    [HttpPut("filters/{filterId}")]
+    public async Task<IActionResult> UpdateSavedSearchFilter(Guid filterId, [FromBody] SaveSearchFilterRequest request)
+    {
+        var updated = await _leadService.UpdateSavedSearchFilterAsync(filterId, request);
+        return updated == null ? NotFound() : Ok(updated);
+    }
+
     [HttpDelete("filters/{filterId}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

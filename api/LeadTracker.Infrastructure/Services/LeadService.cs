@@ -778,6 +778,42 @@ public class LeadService : ILeadService
         }
     }
 
+    public async Task<LeadTracker.Core.DTOs.SavedSearchFilter?> UpdateSavedSearchFilterAsync(Guid filterId, SaveSearchFilterRequest request)
+    {
+        var currentUserId = _tenantContext.UserId;
+        if (currentUserId == null)
+        {
+            throw new InvalidOperationException("User context is not available");
+        }
+
+        var filter = await _context.SavedSearchFilters
+            .FirstOrDefaultAsync(f => f.Id == filterId && f.CreatedByUserId == currentUserId);
+        if (filter == null)
+        {
+            return null;
+        }
+
+        filter.Name = request.Name;
+        filter.Description = request.Description;
+        filter.SearchCriteriaJson = JsonSerializer.Serialize(request.SearchCriteria);
+        filter.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        return new LeadTracker.Core.DTOs.SavedSearchFilter
+        {
+            Id = filter.Id,
+            Name = filter.Name,
+            Description = filter.Description,
+            SearchCriteria = request.SearchCriteria,
+            IsShared = filter.IsShared,
+            CreatedByUserId = filter.CreatedByUserId,
+            CreatedByUserName = "Current User",
+            CreatedAt = filter.CreatedAt,
+            UpdatedAt = filter.UpdatedAt,
+            UsageCount = filter.UsageCount
+        };
+    }
+
     private IQueryable<Lead> ApplyFilters(IQueryable<Lead> query, LeadSearchRequest request)
     {
         // Stage filter

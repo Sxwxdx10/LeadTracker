@@ -77,6 +77,8 @@ public interface ILeadService
     /// Delete a saved search filter
     /// </summary>
     Task<bool> DeleteSavedSearchFilterAsync(Guid filterId);
+
+    Task<LeadTracker.Core.DTOs.SavedSearchFilter?> UpdateSavedSearchFilterAsync(Guid filterId, SaveSearchFilterRequest request);
 }
 
 /// <summary>

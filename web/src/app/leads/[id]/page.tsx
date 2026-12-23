@@ -7,13 +7,15 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Skeleton, SkeletonCard } from '@/components/ui/skeleton';
-import { useLead, useDeleteLead } from '@/hooks/useLeads';
+import { useLead, useDeleteLead, useStages, useUpdateLead } from '@/hooks/useLeads';
 import { LeadStatus } from '@/types/lead';
 import { useToast } from '@/hooks/useToast';
 import { useTasksByLead } from '@/hooks/useTasks';
 // import { ActivityTimeline } from '@/components/lead/ActivityTimeline';
 import { TaskList } from '@/components/lead/TaskList';
-// import { CommentSection } from '@/components/lead/CommentSection';
+import { CommentSection } from '@/components/lead/CommentSection';
+import { tasksApi } from '@/lib/tasksApi';
+import type { Comment } from '@/types/task';
 // import { AttachmentSection } from '@/components/lead/AttachmentSection';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/utils';
 
@@ -56,6 +58,40 @@ export default function LeadDetailPage() {
   
   const { data: lead, isLoading, error } = useLead(leadId);
   const deleteLeadMutation = useDeleteLead();
+  const updateLeadMutation = useUpdateLead();
+  const { data: stages } = useStages();
+  const [comments, setComments] = React.useState<Comment[]>([]);
+  const [commentsLoading, setCommentsLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!leadId) return;
+    setCommentsLoading(true);
+    tasksApi.getComments(leadId)
+      .then(setComments)
+      .catch(() => setComments([]))
+      .finally(() => setCommentsLoading(false));
+  }, [leadId]);
+
+  const handleCreateComment = async (content: string) => {
+    const created = await tasksApi.createComment({ leadId, content });
+    setComments(prev => [created, ...prev]);
+  };
+
+  const handleStageChange = async (stageId: string) => {
+    if (!lead) return;
+    await updateLeadMutation.mutateAsync({
+      id: leadId,
+      data: {
+        title: lead.title,
+        firstName: lead.firstName,
+        lastName: lead.lastName,
+        email: lead.email,
+        stageId,
+        ...(lead.phoneNumber ? { phoneNumber: lead.phoneNumber } : {}),
+        ...(lead.company ? { company: lead.company } : {}),
+      },
+    });
+  };
   
   // Hooks for tasks - using our custom hook
   const { tasks, loading: tasksLoading, refreshTasks } = useTasksByLead(leadId);
@@ -252,6 +288,16 @@ export default function LeadDetailPage() {
               <Badge variant={getStatusBadgeVariant(lead.status)}>
                 {translateStatus(lead.status)}
               </Badge>
+              <select
+                aria-label="Étape du lead"
+                className="rounded-md border border-gray-300 px-2 py-1 text-sm"
+                value={lead.stageId}
+                onChange={(event) => void handleStageChange(event.target.value)}
+              >
+                {(stages || []).map((stage) => (
+                  <option key={stage.id} value={stage.id}>{stage.name}</option>
+                ))}
+              </select>
               
               <Button
                 variant="outline"
@@ -304,7 +350,7 @@ export default function LeadDetailPage() {
                     <div className="flex items-center text-sm">
                       <PhoneIcon className="h-5 w-5 text-gray-400 mr-3 flex-shrink-0" />
                       <div>
-                        <div className="font-medium text-gray-900">{lead.phoneNumber}</div>
+                        <a className="font-medium text-brand-700 underline" href={`tel:${lead.phoneNumber}`}>{lead.phoneNumber}</a>
                       </div>
                     </div>
                   )}
@@ -409,14 +455,10 @@ export default function LeadDetailPage() {
           {/* Contenu principal */}
           <div className="lg:col-span-2">
             <Tabs defaultValue="details" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
+              <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="details">Détails</TabsTrigger>
                 <TabsTrigger value="tasks">Tâches</TabsTrigger>
-                {/* TODO: Uncomment when ready
-                <TabsTrigger value="activities">Activités</TabsTrigger>
                 <TabsTrigger value="comments">Commentaires</TabsTrigger>
-                <TabsTrigger value="attachments">Pièces jointes</TabsTrigger>
-                */}
               </TabsList>
 
               <TabsContent value="details" className="space-y-6">
@@ -465,18 +507,16 @@ export default function LeadDetailPage() {
                 </div>
               </TabsContent>
 
-              {/* TODO: Uncomment when comments are implemented
               <TabsContent value="comments" className="space-y-6">
                 <div className="bg-white shadow-sm rounded-lg p-6">
-                  <CommentSection 
-                    comments={[]} 
+                  <CommentSection
+                    comments={comments}
                     leadId={leadId}
-                    isLoading={false}
+                    isLoading={commentsLoading}
                     onCreateComment={handleCreateComment}
                   />
                 </div>
               </TabsContent>
-              */}
 
               {/* TODO: Uncomment when attachments are implemented
               <TabsContent value="attachments" className="space-y-6">

@@ -147,7 +147,9 @@ namespace LeadTracker.IntegrationTests.Controllers;
 
         authResponse.Should().NotBeNull();
         authResponse!.AccessToken.Should().NotBeNullOrEmpty();
-        authResponse.RefreshToken.Should().NotBeNullOrEmpty();
+        authResponse.RefreshToken.Should().BeNullOrEmpty();
+        response.Headers.TryGetValues("Set-Cookie", out var cookies).Should().BeTrue();
+        cookies.Should().Contain(cookie => cookie.StartsWith("refreshToken="));
         authResponse.User.Should().NotBeNull();
         authResponse.User!.Email.Should().Be(request.Email);
         authResponse.User.FirstName.Should().Be(request.FirstName);
@@ -192,7 +194,9 @@ namespace LeadTracker.IntegrationTests.Controllers;
 
         authResponse.Should().NotBeNull();
         authResponse!.AccessToken.Should().NotBeNullOrEmpty();
-        authResponse.RefreshToken.Should().NotBeNullOrEmpty();
+        authResponse.RefreshToken.Should().BeNullOrEmpty();
+        response.Headers.TryGetValues("Set-Cookie", out var cookies).Should().BeTrue();
+        cookies.Should().Contain(cookie => cookie.StartsWith("refreshToken="));
         authResponse.User.Should().NotBeNull();
         authResponse.User!.Email.Should().Be(loginRequest.Email);
     }
