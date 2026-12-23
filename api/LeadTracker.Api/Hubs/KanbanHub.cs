@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using LeadTracker.Core.DTOs;
 
@@ -14,6 +15,7 @@ public interface IKanbanClient
     Task MetricsUpdated(KanbanMetricsDto metrics);
 }
 
+[Authorize]
 public class KanbanHub : Hub<IKanbanClient>
 {
     private readonly ILogger<KanbanHub> _logger;
@@ -23,27 +25,56 @@ public class KanbanHub : Hub<IKanbanClient>
         _logger = logger;
     }
 
-    public async Task JoinKanbanRoom(string tenantId)
+    public async Task JoinKanbanRoom(string? tenantId = null)
     {
-        await Groups.AddToGroupAsync(Context.ConnectionId, tenantId);
-        _logger.LogInformation("User {UserId} joined Kanban room {TenantId}", Context.User?.Identity?.Name, tenantId);
+        var orgId = GetAuthenticatedOrganizationId();
+        if (orgId == null)
+        {
+            throw new HubException("Organization context is required");
+        }
+
+        if (!string.IsNullOrEmpty(tenantId) && !string.Equals(tenantId, orgId, StringComparison.OrdinalIgnoreCase))
+        {
+            _logger.LogWarning("Rejected Kanban room join for mismatched tenant. User {UserId}", Context.UserIdentifier);
+            throw new HubException("Cannot join another organization's Kanban room");
+        }
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, orgId);
+        _logger.LogInformation("User {UserId} joined Kanban room for their organization", Context.UserIdentifier);
     }
 
-    public async Task LeaveKanbanRoom(string tenantId)
+    public async Task LeaveKanbanRoom(string? tenantId = null)
     {
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, tenantId);
-        _logger.LogInformation("User {UserId} left Kanban room {TenantId}", Context.User?.Identity?.Name, tenantId);
+        var orgId = GetAuthenticatedOrganizationId();
+        if (orgId == null)
+        {
+            return;
+        }
+
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, orgId);
+        _logger.LogInformation("User {UserId} left Kanban room for their organization", Context.UserIdentifier);
     }
 
     public override async Task OnConnectedAsync()
     {
-        _logger.LogInformation("User {UserId} connected to Kanban hub", Context.User?.Identity?.Name);
+        var orgId = GetAuthenticatedOrganizationId();
+        if (orgId != null)
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, orgId);
+        }
+
+        _logger.LogInformation("User {UserId} connected to Kanban hub", Context.UserIdentifier);
         await base.OnConnectedAsync();
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        _logger.LogInformation("User {UserId} disconnected from Kanban hub", Context.User?.Identity?.Name);
+        _logger.LogInformation("User {UserId} disconnected from Kanban hub", Context.UserIdentifier);
         await base.OnDisconnectedAsync(exception);
+    }
+
+    private string? GetAuthenticatedOrganizationId()
+    {
+        return Context.User?.FindFirst("org_id")?.Value;
     }
 }

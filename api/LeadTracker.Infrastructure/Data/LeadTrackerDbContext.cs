@@ -41,6 +41,7 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<Comment> Comments { get; set; }
     public DbSet<Attachment> Attachments { get; set; }
     public DbSet<ImportHistory> ImportHistories { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -535,6 +536,22 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.HasIndex(e => new { e.OrganizationId, e.Email, e.IsAccepted });
         });
 
+        // Configure RefreshToken (not tenant-filtered; looked up by hash)
+        builder.Entity<RefreshToken>(entity =>
+        {
+            entity.ToTable("RefreshTokens");
+            entity.Property(e => e.TokenHash).HasMaxLength(128).IsRequired();
+            entity.Property(e => e.ReplacedByTokenHash).HasMaxLength(128);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.HasIndex(e => e.TokenHash).IsUnique();
+            entity.HasIndex(e => e.UserId);
+            entity.HasIndex(e => e.ExpiresAt);
+            entity.HasOne(e => e.User)
+                  .WithMany()
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
         // Apply global query filters for multi-tenant entities
         // Note: Tenant filtering is disabled in testing mode to allow test data access
         if (!IsTestingMode())
@@ -556,51 +573,20 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
         
         // Apply tenant filtering - queries will only return data for current organization
         // NOTE: Auth operations (register/login) must use .IgnoreQueryFilters() to bypass these
-        builder.Entity<Lead>().HasQueryFilter(e => 
-            _tenantFilterService != null && 
-            _tenantFilterService.GetCurrentOrganizationId() != null && 
-            e.OrganizationId == _tenantFilterService.GetCurrentOrganizationId());
-            
-        builder.Entity<User>().HasQueryFilter(e => 
-            _tenantFilterService != null && 
-            _tenantFilterService.GetCurrentOrganizationId() != null && 
-            e.OrganizationId == _tenantFilterService.GetCurrentOrganizationId());
-            
-        builder.Entity<Stage>().HasQueryFilter(e => 
-            _tenantFilterService != null && 
-            _tenantFilterService.GetCurrentOrganizationId() != null && 
-            e.OrganizationId == _tenantFilterService.GetCurrentOrganizationId());
-            
-        builder.Entity<Core.Entities.Task>().HasQueryFilter(e => 
-            _tenantFilterService != null && 
-            _tenantFilterService.GetCurrentOrganizationId() != null && 
-            e.OrganizationId == _tenantFilterService.GetCurrentOrganizationId());
-            
-        builder.Entity<Activity>().HasQueryFilter(e => 
-            _tenantFilterService != null && 
-            _tenantFilterService.GetCurrentOrganizationId() != null && 
-            e.OrganizationId == _tenantFilterService.GetCurrentOrganizationId());
-            
-        builder.Entity<Comment>().HasQueryFilter(e => 
-            _tenantFilterService != null && 
-            _tenantFilterService.GetCurrentOrganizationId() != null && 
-            e.OrganizationId == _tenantFilterService.GetCurrentOrganizationId());
-            
-        builder.Entity<Attachment>().HasQueryFilter(e => 
-            _tenantFilterService != null && 
-            _tenantFilterService.GetCurrentOrganizationId() != null && 
-            e.OrganizationId == _tenantFilterService.GetCurrentOrganizationId());
-            
-        builder.Entity<Notification>().HasQueryFilter(e => 
-            _tenantFilterService != null && 
-            _tenantFilterService.GetCurrentOrganizationId() != null && 
-            e.OrganizationId == _tenantFilterService.GetCurrentOrganizationId());
-            
-        builder.Entity<ImportHistory>().HasQueryFilter(e => 
-            _tenantFilterService != null && 
-            _tenantFilterService.GetCurrentOrganizationId() != null && 
-            e.OrganizationId == _tenantFilterService.GetCurrentOrganizationId());
+        builder.Entity<Lead>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
+        builder.Entity<User>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
+        builder.Entity<Stage>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
+        builder.Entity<Core.Entities.Task>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
+        builder.Entity<Activity>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
+        builder.Entity<Comment>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
+        builder.Entity<Attachment>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
+        builder.Entity<Notification>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
+        builder.Entity<ImportHistory>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
+        builder.Entity<SavedSearchFilter>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
+        builder.Entity<UserInvitation>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
     }
+
+    private Guid? CurrentTenantId => _tenantFilterService?.GetCurrentOrganizationId();
 
     private bool IsTestingMode()
     {
@@ -615,13 +601,10 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
     {
         if (_tenantFilterService == null)
         {
-            Console.WriteLine("WARNING: TenantFilterService is null - cannot apply tenant filtering");
             return null;
         }
-        
-        var orgId = _tenantFilterService.GetCurrentOrganizationId();
-        Console.WriteLine($"GetCurrentOrganizationId returned: {orgId}");
-        return orgId;
+
+        return _tenantFilterService.GetCurrentOrganizationId();
     }
 
     /// <summary>
@@ -645,27 +628,10 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
         var orgId = GetCurrentOrganizationId();
         if (!orgId.HasValue)
         {
-            Console.WriteLine("No organization ID - returning empty query");
             return BusinessUsers.Where(u => false); // Return empty query if no tenant context
         }
-        
-        Console.WriteLine($"Filtering users for organization: {orgId.Value}");
-        
-        // First, let's see what users exist
-        var allUsers = BusinessUsers.ToList();
-        Console.WriteLine($"Total users in database: {allUsers.Count}");
-        foreach (var user in allUsers)
-        {
-            Console.WriteLine($"User: {user.FirstName} {user.LastName}, OrgId: {user.OrganizationId}");
-        }
-        
-        var query = BusinessUsers.Where(u => u.OrganizationId == orgId.Value);
-        
-        // Log the SQL query
-        var sql = query.ToQueryString();
-        Console.WriteLine($"SQL Query: {sql}");
-        
-        return query;
+
+        return BusinessUsers.Where(u => u.OrganizationId == orgId.Value);
     }
 
     /// <summary>

@@ -275,7 +275,7 @@ describe('AuthContext', () => {
         await result.current.logout()
       })
       
-      expect(authApi.logout).toHaveBeenCalledWith('refresh-token')
+      expect(authApi.logout).toHaveBeenCalled()
       expect(tokenUtils.clearTokens).toHaveBeenCalled()
       expect(window.location.href).toBe('/login')
     })

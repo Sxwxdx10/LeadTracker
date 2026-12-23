@@ -1,3 +1,5 @@
+import { tokenUtils } from '@/lib/auth';
+
 // Simple API client wrapper for fetch requests
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -5,7 +7,7 @@ export async function apiRequest<T>(
   endpoint: string,
   options?: RequestInit
 ): Promise<T> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+  const token = typeof window !== 'undefined' ? tokenUtils.getAccessToken() : null;
   const organization = typeof window !== 'undefined' ? localStorage.getItem('organization') : null;
   
   const headers: Record<string, string> = {
@@ -31,6 +33,7 @@ export async function apiRequest<T>(
   const response = await fetch(url, {
     ...options,
     headers,
+    credentials: 'include',
   });
 
   if (!response.ok) {
@@ -45,6 +48,3 @@ export async function apiRequest<T>(
 
   return response.json();
 }
-
-
-

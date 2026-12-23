@@ -9,16 +9,28 @@ namespace LeadTracker.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize] // Require authentication
+[Authorize(Roles = "Admin")]
 public class SeedController : ControllerBase
 {
     private readonly ILeadSeederService _seederService;
     private readonly ILogger<SeedController> _logger;
+    private readonly IHostEnvironment _environment;
 
-    public SeedController(ILeadSeederService seederService, ILogger<SeedController> logger)
+    public SeedController(ILeadSeederService seederService, ILogger<SeedController> logger, IHostEnvironment environment)
     {
         _seederService = seederService;
         _logger = logger;
+        _environment = environment;
+    }
+
+    private IActionResult? RejectIfProduction()
+    {
+        if (_environment.IsProduction())
+        {
+            return NotFound();
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -29,6 +41,9 @@ public class SeedController : ControllerBase
     [HttpPost("leads")]
     public async Task<IActionResult> SeedLeads([FromQuery] int count = 20)
     {
+        var blocked = RejectIfProduction();
+        if (blocked != null) return blocked;
+
         try
         {
             // Get organization ID from current user context
@@ -52,7 +67,7 @@ public class SeedController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error occurred while seeding leads");
-            return StatusCode(500, new { message = "An error occurred while seeding leads", error = ex.Message });
+            return StatusCode(500, new { message = "An error occurred while seeding leads" });
         }
     }
 
@@ -63,6 +78,9 @@ public class SeedController : ControllerBase
     [HttpPost("stages")]
     public async Task<IActionResult> SeedStages()
     {
+        var blocked = RejectIfProduction();
+        if (blocked != null) return blocked;
+
         try
         {
             var organizationId = GetCurrentOrganizationId();
@@ -85,7 +103,7 @@ public class SeedController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error occurred while seeding stages");
-            return StatusCode(500, new { message = "An error occurred while seeding stages", error = ex.Message });
+            return StatusCode(500, new { message = "An error occurred while seeding stages" });
         }
     }
 
@@ -96,6 +114,9 @@ public class SeedController : ControllerBase
     [HttpPost("users")]
     public async Task<IActionResult> SeedUsers()
     {
+        var blocked = RejectIfProduction();
+        if (blocked != null) return blocked;
+
         try
         {
             var organizationId = GetCurrentOrganizationId();
@@ -118,7 +139,7 @@ public class SeedController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error occurred while seeding users");
-            return StatusCode(500, new { message = "An error occurred while seeding users", error = ex.Message });
+            return StatusCode(500, new { message = "An error occurred while seeding users" });
         }
     }
 
@@ -130,6 +151,9 @@ public class SeedController : ControllerBase
     [HttpPost("all")]
     public async Task<IActionResult> SeedAll([FromQuery] int leadCount = 20)
     {
+        var blocked = RejectIfProduction();
+        if (blocked != null) return blocked;
+
         try
         {
             var organizationId = GetCurrentOrganizationId();
@@ -161,7 +185,7 @@ public class SeedController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error occurred while seeding all data");
-            return StatusCode(500, new { message = "An error occurred while seeding all data", error = ex.Message });
+            return StatusCode(500, new { message = "An error occurred while seeding all data" });
         }
     }
 

@@ -239,23 +239,17 @@ public class SimpleValidatorTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(" ")]
-    [InlineData(null)]
-    public void RefreshTokenRequest_WithInvalidToken_ShouldHaveValidationError(string refreshToken)
+    [Fact]
+    public void RefreshTokenRequest_WithEmptyToken_ShouldAllowCookieBasedRefresh()
     {
-        // Arrange
         var request = new RefreshTokenRequest
         {
-            RefreshToken = refreshToken
+            RefreshToken = string.Empty
         };
 
-        // Act
         var result = _refreshTokenValidator.TestValidate(request);
 
-        // Assert
-        result.ShouldHaveValidationErrorFor(x => x.RefreshToken);
+        result.ShouldNotHaveAnyValidationErrors();
     }
 
     #endregion

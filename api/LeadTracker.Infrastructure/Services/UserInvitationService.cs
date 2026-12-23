@@ -268,6 +268,7 @@ public class UserInvitationService : IUserInvitationService
         try
         {
             var invitation = await _context.UserInvitations
+                .IgnoreQueryFilters()
                 .Include(i => i.Organization)
                 .Include(i => i.InvitedByUser)
                 .FirstOrDefaultAsync(i => i.InvitationToken == token);

@@ -43,8 +43,13 @@ public class AuthMultiTenantTests : TestBase
         _invitationServiceMock = new Mock<IUserInvitationService>();
         _getOrganizationByDomainMock = new Mock<Func<string, System.Threading.Tasks.Task<Organization?>>>();
 
+        var roleManagerMock = new Mock<RoleManager<IdentityRole<Guid>>>(
+            Mock.Of<IRoleStore<IdentityRole<Guid>>>(), null, null, null, null);
+        roleManagerMock.Setup(x => x.RoleExistsAsync(It.IsAny<string>())).ReturnsAsync(true);
+
         _authService = new AuthService(
             _userManagerMock.Object,
+            roleManagerMock.Object,
             _signInManagerMock.Object,
             _jwtServiceMock.Object,
             Context,
@@ -86,7 +91,7 @@ public class AuthMultiTenantTests : TestBase
         _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), request.Password))
             .ReturnsAsync(IdentityResult.Success);
 
-        _userManagerMock.Setup(x => x.AddToRoleAsync(It.IsAny<ApplicationUser>(), "User"))
+        _userManagerMock.Setup(x => x.AddToRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
             .ReturnsAsync(IdentityResult.Success);
 
         _userManagerMock.Setup(x => x.GetRolesAsync(It.IsAny<ApplicationUser>()))
@@ -145,7 +150,7 @@ public class AuthMultiTenantTests : TestBase
             FirstName = "John",
             LastName = "Doe",
             Email = "john.doe@company1.com",
-            OrganizationId = org1.Id
+            OrganizationId = org1.Id,
         };
 
         var request = new LoginRequest
@@ -193,7 +198,7 @@ public class AuthMultiTenantTests : TestBase
             FirstName = "John",
             LastName = "Doe",
             Email = "john.doe@company1.com",
-            OrganizationId = org.Id
+            OrganizationId = org.Id,
         };
 
         // Add user to database
@@ -268,7 +273,7 @@ public class AuthMultiTenantTests : TestBase
             FirstName = "John",
             LastName = "Doe",
             Email = "john.doe@example.com",
-            OrganizationId = org1.Id
+            OrganizationId = org1.Id,
         };
 
         await Context.Users.AddAsync(user1);
@@ -293,7 +298,7 @@ public class AuthMultiTenantTests : TestBase
         _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), request.Password))
             .ReturnsAsync(IdentityResult.Success);
 
-        _userManagerMock.Setup(x => x.AddToRoleAsync(It.IsAny<ApplicationUser>(), "User"))
+        _userManagerMock.Setup(x => x.AddToRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
             .ReturnsAsync(IdentityResult.Success);
 
         _userManagerMock.Setup(x => x.GetRolesAsync(It.IsAny<ApplicationUser>()))
@@ -352,7 +357,7 @@ public class AuthMultiTenantTests : TestBase
             FirstName = "John",
             LastName = "Doe",
             Email = "john.doe@inactive-company.com",
-            OrganizationId = org.Id
+            OrganizationId = org.Id,
         };
 
         var request = new LoginRequest

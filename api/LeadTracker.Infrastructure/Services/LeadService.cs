@@ -729,7 +729,14 @@ public class LeadService : ILeadService
     {
         try
         {
-            var filter = await _context.SavedSearchFilters.FindAsync(filterId);
+            var organizationId = _tenantContext.OrganizationId;
+            if (organizationId == null)
+            {
+                throw new InvalidOperationException("Organization context is not available");
+            }
+
+            var filter = await _context.SavedSearchFilters
+                .FirstOrDefaultAsync(f => f.Id == filterId && f.OrganizationId == organizationId);
             if (filter != null)
             {
                 filter.UsageCount++;

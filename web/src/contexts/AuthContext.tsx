@@ -132,16 +132,25 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
 
         const accessToken = tokenUtils.getAccessToken();
-        const refreshToken = tokenUtils.getRefreshToken();
         const user = tokenUtils.getUser();
         const organization = tokenUtils.getOrganization();
 
-        if (accessToken && refreshToken && user && organization) {
-          // Vérifier si le token est expiré
-          if (tokenUtils.isTokenExpired()) {
-            // Essayer de rafraîchir le token avec timeout
+        if (user && organization) {
+          if (accessToken && !tokenUtils.isTokenExpired()) {
+            if (isMounted) {
+              dispatch({
+                type: 'AUTH_SUCCESS',
+                payload: {
+                  user,
+                  organization,
+                  accessToken,
+                  refreshToken: '',
+                },
+              });
+            }
+          } else {
             try {
-              const refreshPromise = authApi.refreshToken(refreshToken);
+              const refreshPromise = authApi.refreshToken();
               const timeoutPromise = new Promise((_, reject) => 
                 setTimeout(() => reject(new Error('Timeout')), 2000)
               );
@@ -163,34 +172,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
                     user,
                     organization,
                     accessToken: refreshResponse.accessToken,
-                    refreshToken: refreshResponse.refreshToken,
+                    refreshToken: '',
                   },
                 });
               }
             } catch (error) {
               console.warn('Erreur lors du refresh du token:', error);
-              // Token de rafraîchissement invalide, déconnecter
               if (isMounted) {
                 tokenUtils.clearTokens();
                 dispatch({ type: 'AUTH_LOGOUT' });
               }
             }
-          } else {
-            // Token valide
-            if (isMounted) {
-              dispatch({
-                type: 'AUTH_SUCCESS',
-                payload: {
-                  user,
-                  organization,
-                  accessToken,
-                  refreshToken,
-                },
-              });
-            }
           }
         } else {
-          // Pas de tokens, arrêter le chargement
           if (isMounted) {
             dispatch({ type: 'AUTH_SET_LOADING', payload: false });
           }
@@ -262,7 +256,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
             user: mockResponse.user,
             organization: mockResponse.organization,
             accessToken: mockResponse.accessToken,
-            refreshToken: mockResponse.refreshToken,
+            refreshToken: '',
           },
         });
 
@@ -280,7 +274,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           user: response.user,
           organization: response.organization,
           accessToken: response.accessToken,
-          refreshToken: response.refreshToken,
+          refreshToken: '',
         },
       });
 
@@ -314,7 +308,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           user: response.user,
           organization: response.organization,
           accessToken: response.accessToken,
-          refreshToken: response.refreshToken,
+          refreshToken: '',
         },
       });
 
@@ -355,7 +349,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           user: response.user,
           organization: response.organization,
           accessToken: response.accessToken,
-          refreshToken: response.refreshToken,
+          refreshToken: '',
         },
       });
 
@@ -385,10 +379,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Fonction de déconnexion
   const logout = async () => {
     try {
-      const refreshToken = tokenUtils.getRefreshToken();
-      if (refreshToken) {
-        await authApi.logout(refreshToken);
-      }
+      await authApi.logout();
     } catch (error) {
       console.warn('Logout error:', error);
     } finally {
@@ -403,12 +394,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Fonction de rafraîchissement du token
   const refreshAuth = async () => {
     try {
-      const refreshToken = tokenUtils.getRefreshToken();
-      if (!refreshToken) {
-        throw new Error('No refresh token available');
-      }
-
-      const response = await authApi.refreshToken(refreshToken);
+      const response = await authApi.refreshToken();
       const user = tokenUtils.getUser();
       const organization = tokenUtils.getOrganization();
 
@@ -427,7 +413,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
             user,
             organization,
             accessToken: response.accessToken,
-            refreshToken: response.refreshToken,
+            refreshToken: '',
           },
         });
       }

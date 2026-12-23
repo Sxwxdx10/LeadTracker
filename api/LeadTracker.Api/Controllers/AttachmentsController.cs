@@ -221,6 +221,8 @@ public class AttachmentsController : ControllerBase
                 return NotFound();
             }
 
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            Response.Headers["Content-Disposition"] = $"attachment; filename=\"{result.Value.fileName}\"";
             return File(result.Value.stream, result.Value.contentType, result.Value.fileName);
         }
         catch (Exception ex)

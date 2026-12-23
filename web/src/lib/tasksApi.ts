@@ -13,12 +13,14 @@ import {
   Attachment,
   UploadAttachmentDto
 } from '@/types/task';
+import { tokenUtils } from '@/lib/auth';
 
 // Configuration de l'API
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -28,12 +30,12 @@ const apiClient = axios.create({
 apiClient.interceptors.request.use(
   (config) => {
     if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('accessToken');
+      const token = tokenUtils.getAccessToken();
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
       
-      // Ajouter l'ID de l'organisation pour le multi-tenant
+      // Compatibility header: backend requires it to match the JWT org_id claim
       const organization = localStorage.getItem('organization');
       if (organization) {
         const orgData = JSON.parse(organization);
