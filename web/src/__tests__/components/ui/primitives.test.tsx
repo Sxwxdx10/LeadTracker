@@ -78,4 +78,27 @@ describe('UI primitives', () => {
     await user.click(screen.getByRole('button', { name: /3/ }))
     expect(onPageChange).toHaveBeenCalledWith(3)
   })
+
+  it('exposes previous and next page controls with consistent accessible names', async () => {
+    const user = userEvent.setup()
+    const onPageChange = jest.fn()
+    render(
+      <Pagination
+        currentPage={1}
+        totalPages={3}
+        totalCount={30}
+        pageSize={10}
+        onPageChange={onPageChange}
+      />
+    )
+
+    const nextButtons = screen.getAllByRole('button', { name: 'Page suivante' })
+    expect(nextButtons.length).toBeGreaterThanOrEqual(1)
+    const [firstNext] = nextButtons
+    expect(firstNext).toBeDefined()
+    await user.click(firstNext!)
+    expect(onPageChange).toHaveBeenCalledWith(2)
+    expect(screen.getAllByRole('button', { name: 'Page précédente' }).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText('Page 1 / 3')).toBeInTheDocument()
+  })
 })
