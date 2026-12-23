@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace LeadTracker.Core.Entities;
 
@@ -92,14 +94,22 @@ public class Task : TenantEntity
     public virtual Task? ParentTask { get; set; }
     public virtual ICollection<Task> RecurringInstances { get; set; } = new List<Task>();
     
+    /// <summary>
+    /// Clock used by computed overdue/today flags. Defaults to UTC system time.
+    /// Tests replace this with a fixed <see cref="TimeProvider"/>.
+    /// </summary>
+    [NotMapped]
+    [JsonIgnore]
+    public TimeProvider Clock { get; set; } = TimeProvider.System;
+
     // Computed properties
-    public bool IsOverdue => Status != "Completed" && Status != "Cancelled" && DueDate < DateTime.UtcNow;
+    public bool IsOverdue => Status != "Completed" && Status != "Cancelled" && DueDate < Clock.GetUtcNow().UtcDateTime;
     public bool IsCompleted => Status == "Completed";
     public bool IsToday
     {
         get
         {
-            var now = DateTime.UtcNow;
+            var now = Clock.GetUtcNow().UtcDateTime;
             var todayStart = now.Date;
             var todayEnd = todayStart.AddDays(1);
             return DueDate >= todayStart && DueDate < todayEnd;
