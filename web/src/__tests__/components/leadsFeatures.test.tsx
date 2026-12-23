@@ -1,0 +1,749 @@
+import type { ReactNode } from 'react'
+import userEvent from '@testing-library/user-event'
+import { render, screen, waitFor, within } from '@/__tests__/utils/test-utils'
+import { AuthProvider } from '@/contexts/AuthContext'
+import { ToastProvider } from '@/components/ui/toast'
+import { LeadStats } from '@/components/leads/LeadStats'
+import LeadsTable from '@/components/leads/LeadsTable'
+import { LeadFiltersPanel } from '@/components/leads/LeadFiltersPanel'
+import { ActiveFiltersDisplay } from '@/components/leads/ActiveFiltersDisplay'
+import { AdvancedSearch } from '@/components/ui/AdvancedSearch'
+import { CreateLeadModal } from '@/components/leads/import/CreateLeadModal'
+import { ManualCreateForm } from '@/components/leads/import/ManualCreateForm'
+import { CsvImportForm } from '@/components/leads/import/CsvImportForm'
+import { GoogleSheetsImportForm } from '@/components/leads/import/GoogleSheetsImportForm'
+import { ScreenshotImportForm } from '@/components/leads/import/ScreenshotImportForm'
+import { FilterState } from '@/hooks/useFilterPanel'
+import { Lead } from '@/types/lead'
+import { SavedFilter } from '@/hooks/useSavedFilters'
+import { leadsApi } from '@/lib/api'
+import { leadImportApi } from '@/lib/leadImportApi'
+import { extractLeadFromImage } from '@/lib/ocrService'
+import { fetchGoogleSheetData } from '@/lib/googleSheetsService'
+
+const mockUseLeadStats = jest.fn()
+const mockDeleteLead = jest.fn()
+const mockPush = jest.fn()
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: mockPush,
+    replace: jest.fn(),
+    prefetch: jest.fn(),
+    back: jest.fn(),
+    refresh: jest.fn(),
+  }),
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({}),
+}))
+
+jest.mock('@/hooks/useLeads', () => ({
+  useLeadStats: () => mockUseLeadStats(),
+  useStages: () => ({
+    data: [{ id: 's1', name: 'New', order: 1, organizationId: 'org-1' }],
+  }),
+  useDeleteLead: () => ({
+    mutateAsync: mockDeleteLead,
+    isPending: false,
+  }),
+}))
+
+jest.mock('@/lib/api', () => ({
+  leadsApi: {
+    createLead: jest.fn(),
+    getLeads: jest.fn().mockResolvedValue({ data: [], totalCount: 0 }),
+    getLeadStats: jest.fn(),
+  },
+  stagesApi: {
+    getStages: jest.fn().mockResolvedValue([{ id: 's1', name: 'New', order: 1, organizationId: 'org-1' }]),
+  },
+}))
+
+jest.mock('@/lib/leadImportApi', () => ({
+  leadImportApi: {
+    previewCsv: jest.fn(),
+    importCsv: jest.fn(),
+    previewGoogleSheets: jest.fn(),
+    importGoogleSheets: jest.fn(),
+  },
+}))
+
+jest.mock('@/lib/ocrService', () => {
+  const actual = jest.requireActual('@/lib/ocrService') as typeof import('@/lib/ocrService')
+  return {
+    ...actual,
+    extractLeadFromImage: jest.fn(),
+  }
+})
+
+jest.mock('@/lib/googleSheetsService', () => {
+  const actual = jest.requireActual('@/lib/googleSheetsService') as typeof import('@/lib/googleSheetsService')
+  return {
+    ...actual,
+    fetchGoogleSheetData: jest.fn(),
+  }
+})
+
+const emptyFilters: FilterState = {
+  searchTerm: '',
+  stageIds: [],
+  ownerIds: [],
+  statuses: [],
+  companies: [],
+  dateRange: {},
+  valueRange: {},
+  probabilityRange: {},
+}
+
+const lead: Lead = {
+  id: 'lead-1',
+  title: 'Enterprise deal',
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+  email: 'ada@example.com',
+  phoneNumber: '555-0100',
+  company: 'Acme',
+  jobTitle: 'CTO',
+  estimatedValue: 25000,
+  probability: 70,
+  expectedCloseDate: '2024-06-01T00:00:00Z',
+  status: 'Qualified',
+  stageId: 's1',
+  organizationId: 'org-1',
+  createdAt: '2024-01-15T00:00:00Z',
+  updatedAt: '2024-01-15T00:00:00Z',
+}
+
+const secondLead: Lead = {
+  ...lead,
+  id: 'lead-2',
+  title: 'Startup deal',
+  firstName: 'Grace',
+  lastName: 'Hopper',
+  email: 'grace@example.com',
+  company: 'Navy',
+  estimatedValue: 5000,
+  probability: 20,
+  status: 'Open',
+  createdAt: '2024-02-01T00:00:00Z',
+}
+
+const previewPayload = {
+  totalRows: 2,
+  validRows: 1,
+  previewRows: [
+    {
+      rowNumber: 1,
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.com',
+      company: 'Acme',
+      isValid: true,
+      validationErrors: [],
+    },
+    {
+      rowNumber: 2,
+      firstName: '',
+      lastName: '',
+      email: 'bad',
+      company: '',
+      isValid: false,
+      validationErrors: ['Email invalide'],
+    },
+  ],
+  errors: ['Ligne 2 invalide'],
+  warnings: ['Doublon possible'],
+}
+
+function Providers({ children }: { children: ReactNode }) {
+  return (
+    <AuthProvider>
+      <ToastProvider>{children}</ToastProvider>
+    </AuthProvider>
+  )
+}
+
+function getFileInput(): HTMLInputElement {
+  const input = document.querySelector('input[type="file"]')
+  if (!(input instanceof HTMLInputElement)) {
+    throw new Error('Expected a file input')
+  }
+  return input
+}
+
+describe('LeadStats', () => {
+  beforeEach(() => {
+    mockUseLeadStats.mockReset()
+  })
+
+  it('shows skeleton cards while stats are loading', () => {
+    mockUseLeadStats.mockReturnValue({ data: undefined, isLoading: true, error: null })
+    const { container } = render(<LeadStats />)
+    expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Total Leads')).not.toBeInTheDocument()
+  })
+
+  it('renders nothing when stats fail to load', () => {
+    mockUseLeadStats.mockReturnValue({ data: undefined, isLoading: false, error: new Error('fail') })
+    const { container } = render(<LeadStats />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('renders formatted lead statistics', () => {
+    mockUseLeadStats.mockReturnValue({
+      data: {
+        totalLeads: 12,
+        qualifiedLeads: 4,
+        totalValue: 150000,
+        conversionRate: 33.333,
+      },
+      isLoading: false,
+      error: null,
+    })
+    render(<LeadStats />)
+    expect(screen.getByText('Total Leads')).toBeInTheDocument()
+    expect(screen.getByText('12')).toBeInTheDocument()
+    expect(screen.getByText('Leads Qualifiés')).toBeInTheDocument()
+    expect(screen.getByText('4')).toBeInTheDocument()
+    expect(screen.getByText('Valeur Totale')).toBeInTheDocument()
+    expect(screen.getByText('$150,000')).toBeInTheDocument()
+    expect(screen.getByText('Taux de Conversion')).toBeInTheDocument()
+    expect(screen.getByText('33.3%')).toBeInTheDocument()
+  })
+})
+
+describe('LeadsTable', () => {
+  beforeEach(() => {
+    mockPush.mockReset()
+    mockDeleteLead.mockReset()
+    mockDeleteLead.mockResolvedValue(undefined)
+  })
+
+  it('shows an empty state and navigates to create a lead', async () => {
+    const user = userEvent.setup()
+    render(
+      <Providers>
+        <LeadsTable leads={[]} totalCount={0} />
+      </Providers>
+    )
+    expect(screen.getByText('Aucun lead trouvé')).toBeInTheDocument()
+    expect(screen.getByText('Commencez par créer un nouveau lead.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Créer un lead' }))
+    expect(mockPush).toHaveBeenCalledWith('/leads/new')
+  })
+
+  it('shows a search empty state when leads are missing but a total exists', () => {
+    render(
+      <Providers>
+        <LeadsTable />
+      </Providers>
+    )
+    expect(screen.getByText('Aucun lead trouvé')).toBeInTheDocument()
+    expect(screen.getByText('Aucun résultat ne correspond à vos critères de recherche.')).toBeInTheDocument()
+  })
+
+  it('renders lead rows and navigates to view and edit', async () => {
+    const user = userEvent.setup()
+    render(
+      <Providers>
+        <LeadsTable leads={[lead]} totalCount={1} />
+      </Providers>
+    )
+    expect(screen.getByText('Enterprise deal')).toBeInTheDocument()
+    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
+    expect(screen.getByText('ada@example.com')).toBeInTheDocument()
+    expect(screen.getByText('555-0100')).toBeInTheDocument()
+    expect(screen.getByText('Acme')).toBeInTheDocument()
+    expect(screen.getByText('CTO')).toBeInTheDocument()
+    expect(screen.getByText('$25,000.00')).toBeInTheDocument()
+    expect(screen.getByText('70%')).toBeInTheDocument()
+    expect(screen.getByText('Qualifié')).toBeInTheDocument()
+    expect(screen.getByText('1 lead')).toBeInTheDocument()
+
+    const row = screen.getByText('Enterprise deal').closest('tr')
+    if (!row) {
+      throw new Error('Expected a table row')
+    }
+    const actionButtons = within(row).getAllByRole('button')
+    await user.click(actionButtons[0])
+    expect(mockPush).toHaveBeenCalledWith('/leads/lead-1')
+    await user.click(actionButtons[1])
+    expect(mockPush).toHaveBeenCalledWith('/leads/lead-1/edit')
+  })
+
+  it('sorts leads when a column header is clicked', async () => {
+    const user = userEvent.setup()
+    const onParamsChange = jest.fn()
+    render(
+      <Providers>
+        <LeadsTable leads={[lead, secondLead]} totalCount={2} onParamsChange={onParamsChange} />
+      </Providers>
+    )
+    await user.click(screen.getByRole('button', { name: 'Lead' }))
+    expect(onParamsChange).toHaveBeenCalledWith(expect.objectContaining({ sortBy: 'title', sortDirection: 'asc' }))
+    const titles = screen.getAllByText(/deal$/).map((node) => node.textContent)
+    expect(titles[0]).toBe('Enterprise deal')
+    await user.click(screen.getByRole('button', { name: 'Lead' }))
+    expect(onParamsChange).toHaveBeenCalledWith(expect.objectContaining({ sortBy: 'title', sortDirection: 'desc' }))
+  })
+
+  it('deletes a lead after confirmation and reports failures', async () => {
+    const user = userEvent.setup()
+    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true)
+    render(
+      <Providers>
+        <LeadsTable leads={[lead]} totalCount={1} />
+      </Providers>
+    )
+    const row = screen.getByText('Enterprise deal').closest('tr')
+    if (!row) {
+      throw new Error('Expected a table row')
+    }
+    const actionButtons = within(row).getAllByRole('button')
+    await user.click(actionButtons[2])
+    await waitFor(() => {
+      expect(mockDeleteLead).toHaveBeenCalledWith('lead-1')
+    })
+    expect(await screen.findByText('Lead supprimé')).toBeInTheDocument()
+
+    mockDeleteLead.mockRejectedValueOnce(new Error('nope'))
+    await user.click(actionButtons[2])
+    expect(await screen.findByText('Erreur de suppression')).toBeInTheDocument()
+    confirmSpy.mockRestore()
+  })
+
+  it('does not delete when confirmation is cancelled', async () => {
+    const user = userEvent.setup()
+    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false)
+    render(
+      <Providers>
+        <LeadsTable leads={[lead]} totalCount={1} />
+      </Providers>
+    )
+    const row = screen.getByText('Enterprise deal').closest('tr')
+    if (!row) {
+      throw new Error('Expected a table row')
+    }
+    await user.click(within(row).getAllByRole('button')[2])
+    expect(mockDeleteLead).not.toHaveBeenCalled()
+    confirmSpy.mockRestore()
+  })
+})
+
+describe('LeadFiltersPanel', () => {
+  it('renders nothing when closed', () => {
+    render(
+      <LeadFiltersPanel
+        isOpen={false}
+        onClose={jest.fn()}
+        filters={emptyFilters}
+        onFiltersChange={jest.fn()}
+        onApply={jest.fn()}
+        onReset={jest.fn()}
+      />
+    )
+    expect(screen.queryByText('Filtres avancés')).not.toBeInTheDocument()
+  })
+
+  it('applies, resets, and closes the open panel', async () => {
+    const user = userEvent.setup()
+    const onClose = jest.fn()
+    const onApply = jest.fn()
+    const onReset = jest.fn()
+    const onFiltersChange = jest.fn()
+    render(
+      <LeadFiltersPanel
+        isOpen
+        onClose={onClose}
+        filters={emptyFilters}
+        onFiltersChange={onFiltersChange}
+        onApply={onApply}
+        onReset={onReset}
+        leads={[lead]}
+        stages={[{ id: 's1', name: 'New', order: 1, organizationId: 'org-1' }]}
+      />
+    )
+    expect(screen.getAllByRole('heading', { name: 'Filtres avancés' }).length).toBeGreaterThan(0)
+    expect(screen.getByText('Affinez votre recherche')).toBeInTheDocument()
+    await user.click(screen.getByText('Qualifiés'))
+    expect(onFiltersChange).toHaveBeenCalledWith(expect.objectContaining({ statuses: ['Qualified'] }))
+    await user.click(screen.getByRole('button', { name: 'Appliquer' }))
+    expect(onApply).toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Réinitialiser' }))
+    expect(onReset).toHaveBeenCalled()
+  })
+
+  it('loads a saved filter and saves a new one', async () => {
+    const user = userEvent.setup()
+    const saved: SavedFilter = {
+      id: 'sf-1',
+      name: 'Hot leads',
+      isFavorite: true,
+      usageCount: 2,
+      filters: emptyFilters,
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z',
+    }
+    const onLoadSavedFilter = jest.fn()
+    const onSaveFilter = jest.fn()
+    render(
+      <LeadFiltersPanel
+        isOpen
+        onClose={jest.fn()}
+        filters={{ ...emptyFilters, statuses: ['Qualified'] }}
+        onFiltersChange={jest.fn()}
+        onApply={jest.fn()}
+        onReset={jest.fn()}
+        savedFilters={[saved]}
+        onLoadSavedFilter={onLoadSavedFilter}
+        onSaveFilter={onSaveFilter}
+      />
+    )
+    expect(screen.getByText('Filtres sauvegardés')).toBeInTheDocument()
+    await user.click(screen.getByText('Hot leads'))
+    expect(onLoadSavedFilter).toHaveBeenCalledWith(saved)
+    await user.click(screen.getByRole('button', { name: 'Sauvegarder' }))
+    expect(screen.getByText('Sauvegarder le filtre')).toBeInTheDocument()
+    await user.type(screen.getByPlaceholderText('Nom du filtre...'), 'Mes qualifiés')
+    await user.click(screen.getByLabelText('Définir comme favori'))
+    const saveButtons = screen.getAllByRole('button', { name: 'Sauvegarder' })
+    await user.click(saveButtons[saveButtons.length - 1])
+    expect(onSaveFilter).toHaveBeenCalledWith('Mes qualifiés', true)
+  })
+})
+
+describe('ActiveFiltersDisplay', () => {
+  it('renders nothing when no filters are active', () => {
+    const { container } = render(
+      <ActiveFiltersDisplay filters={emptyFilters} onRemoveFilter={jest.fn()} onClearAll={jest.fn()} />
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('shows active filters, result count, remove, and clear all', async () => {
+    const user = userEvent.setup()
+    const onRemoveFilter = jest.fn()
+    const onClearAll = jest.fn()
+    render(
+      <ActiveFiltersDisplay
+        filters={{
+          ...emptyFilters,
+          searchTerm: 'acme',
+          statuses: ['Open', 'Qualified'],
+          dateRange: { from: '2024-01-01', to: '2024-01-31' },
+          valueRange: { min: 1000, max: 5000 },
+          probabilityRange: { min: 10, max: 80 },
+        }}
+        onRemoveFilter={onRemoveFilter}
+        onClearAll={onClearAll}
+        resultsCount={3}
+      />
+    )
+    expect(screen.getByText('Filtres actifs')).toBeInTheDocument()
+    expect(screen.getByText('(3 résultats)')).toBeInTheDocument()
+    expect(screen.getByText('Recherche')).toBeInTheDocument()
+    expect(screen.getByText('Statuts')).toBeInTheDocument()
+    expect(screen.getByText('Période')).toBeInTheDocument()
+    expect(screen.getByText('Valeur')).toBeInTheDocument()
+    expect(screen.getByText('Probabilité')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Supprimer le filtre Recherche' }))
+    expect(onRemoveFilter).toHaveBeenCalledWith('searchTerm')
+    await user.click(screen.getByRole('button', { name: /Effacer tout/ }))
+    expect(onClearAll).toHaveBeenCalled()
+  })
+})
+
+describe('AdvancedSearch', () => {
+  it('renders the search placeholder copy', () => {
+    render(<AdvancedSearch />)
+    expect(screen.getByRole('heading', { name: 'TEST COMPOSANT RECHERCHE' })).toBeInTheDocument()
+    expect(screen.getByText('Si vous voyez ceci, le composant fonctionne !')).toBeInTheDocument()
+  })
+})
+
+describe('CreateLeadModal', () => {
+  it('does not show content when closed', () => {
+    render(
+      <Providers>
+        <CreateLeadModal isOpen={false} onClose={jest.fn()} />
+      </Providers>
+    )
+    expect(screen.queryByText('Créer des leads')).not.toBeInTheDocument()
+  })
+
+  it('opens and switches between creation methods', async () => {
+    const user = userEvent.setup()
+    render(
+      <Providers>
+        <CreateLeadModal isOpen onClose={jest.fn()} />
+      </Providers>
+    )
+    expect(await screen.findByText('Créer des leads')).toBeInTheDocument()
+    expect(screen.getByText('Choisissez la méthode de création qui vous convient')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Prénom/)).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /CSV/ }))
+    expect(screen.getByText('Glissez-déposez un fichier CSV ici')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /Google Sheets/ }))
+    expect(screen.getByLabelText(/URL de la feuille Google Sheets/)).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /Screenshot/ }))
+    expect(screen.getByText('Glissez-déposez une image ici')).toBeInTheDocument()
+  })
+})
+
+describe('ManualCreateForm', () => {
+  it('validates required fields and cancels', async () => {
+    const user = userEvent.setup()
+    const onCancel = jest.fn()
+    render(
+      <Providers>
+        <ManualCreateForm onSuccess={jest.fn()} onCancel={onCancel} />
+      </Providers>
+    )
+    await user.click(screen.getByRole('button', { name: 'Créer le lead' }))
+    expect(screen.getByText('Le prénom est requis')).toBeInTheDocument()
+    expect(screen.getByText('Le nom est requis')).toBeInTheDocument()
+    expect(screen.getByText("L'email est requis")).toBeInTheDocument()
+    await user.type(screen.getByLabelText(/Prénom/), 'Ada')
+    await user.type(screen.getByLabelText(/^Nom/), 'Lovelace')
+    await user.type(screen.getByLabelText(/Email/), 'not-an-email')
+    await user.click(screen.getByRole('button', { name: 'Créer le lead' }))
+    expect(screen.getByLabelText(/Email/)).toBeInvalid()
+    expect(leadsApi.createLead).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(onCancel).toHaveBeenCalled()
+  })
+
+  it('creates a lead with valid data', async () => {
+    const user = userEvent.setup()
+    const onSuccess = jest.fn()
+    jest.mocked(leadsApi.createLead).mockResolvedValue(lead)
+    render(
+      <Providers>
+        <ManualCreateForm onSuccess={onSuccess} onCancel={jest.fn()} />
+      </Providers>
+    )
+    await user.type(screen.getByLabelText(/Prénom/), 'Ada')
+    await user.type(screen.getByLabelText(/^Nom/), 'Lovelace')
+    await user.type(screen.getByLabelText(/Email/), 'ada@example.com')
+    await user.type(screen.getByLabelText(/Société/), 'Acme')
+    await user.click(screen.getByRole('button', { name: 'Créer le lead' }))
+    await waitFor(() => {
+      expect(leadsApi.createLead).toHaveBeenCalled()
+    })
+    expect(onSuccess).toHaveBeenCalled()
+    expect(await screen.findByText('Succès')).toBeInTheDocument()
+  })
+})
+
+describe('CsvImportForm', () => {
+  beforeEach(() => {
+    jest.mocked(leadImportApi.previewCsv).mockReset()
+    jest.mocked(leadImportApi.importCsv).mockReset()
+  })
+
+  it('shows upload instructions and cancels', async () => {
+    const user = userEvent.setup()
+    const onCancel = jest.fn()
+    render(
+      <Providers>
+        <CsvImportForm onSuccess={jest.fn()} onCancel={onCancel} />
+      </Providers>
+    )
+    expect(screen.getByText('Glissez-déposez un fichier CSV ici')).toBeInTheDocument()
+    expect(screen.getByText(/Format attendu/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(onCancel).toHaveBeenCalled()
+  })
+
+  it('previews a CSV, shows errors, and imports valid rows', async () => {
+    const user = userEvent.setup()
+    const onSuccess = jest.fn()
+    jest.mocked(leadImportApi.previewCsv).mockResolvedValue(previewPayload)
+    jest.mocked(leadImportApi.importCsv).mockResolvedValue({
+      importId: 'imp-1',
+      totalProcessed: 1,
+      successCount: 1,
+      errorCount: 0,
+      duplicateCount: 1,
+      skippedCount: 0,
+      errors: [],
+      createdLeadIds: ['lead-1'],
+      importedAt: '2024-01-01T00:00:00Z',
+    })
+    render(
+      <Providers>
+        <CsvImportForm onSuccess={onSuccess} onCancel={jest.fn()} />
+      </Providers>
+    )
+    const file = new File(['firstName,lastName,email\nAda,Lovelace,ada@example.com'], 'leads.csv', { type: 'text/csv' })
+    await user.upload(getFileInput(), file)
+    expect(await screen.findByText('Lignes totales')).toBeInTheDocument()
+    expect(screen.getByText('Lignes valides')).toBeInTheDocument()
+    expect(screen.getByText('Ligne 2 invalide')).toBeInTheDocument()
+    expect(screen.getByText('Doublon possible')).toBeInTheDocument()
+    expect(screen.getByText('Ada')).toBeInTheDocument()
+    expect(screen.getByText('Email invalide')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Importer 1 lead' }))
+    await waitFor(() => {
+      expect(leadImportApi.importCsv).toHaveBeenCalled()
+    })
+    expect(onSuccess).toHaveBeenCalled()
+    expect(await screen.findByText('Import réussi')).toBeInTheDocument()
+  })
+
+  it('shows a toast when CSV preview fails', async () => {
+    const user = userEvent.setup()
+    jest.mocked(leadImportApi.previewCsv).mockRejectedValue(new Error('bad csv'))
+    render(
+      <Providers>
+        <CsvImportForm onSuccess={jest.fn()} onCancel={jest.fn()} />
+      </Providers>
+    )
+    const file = new File(['firstName,email\nAda,ada@example.com'], 'leads.csv', { type: 'text/csv' })
+    await user.upload(getFileInput(), file)
+    expect(await screen.findByText('bad csv')).toBeInTheDocument()
+  })
+})
+
+describe('GoogleSheetsImportForm', () => {
+  beforeEach(() => {
+    jest.mocked(fetchGoogleSheetData).mockReset()
+    jest.mocked(leadImportApi.previewGoogleSheets).mockReset()
+    jest.mocked(leadImportApi.importGoogleSheets).mockReset()
+  })
+
+  it('validates the sheet URL and cancels', async () => {
+    const user = userEvent.setup()
+    const onCancel = jest.fn()
+    render(
+      <Providers>
+        <GoogleSheetsImportForm onSuccess={jest.fn()} onCancel={onCancel} />
+      </Providers>
+    )
+    expect(screen.getByText("Comment obtenir l'URL ?")).toBeInTheDocument()
+    await user.type(screen.getByLabelText(/URL de la feuille Google Sheets/), 'https://example.com')
+    await user.click(screen.getByRole('button', { name: 'Prévisualiser' }))
+    expect(screen.getByText('URL Google Sheets invalide')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(onCancel).toHaveBeenCalled()
+  })
+
+  it('previews a valid sheet and imports rows', async () => {
+    const user = userEvent.setup()
+    const onSuccess = jest.fn()
+    jest.mocked(fetchGoogleSheetData).mockResolvedValue({
+      headers: ['Email', 'Prénom'],
+      rows: [{ Email: 'ada@example.com', Prénom: 'Ada' }],
+      totalRows: 1,
+    })
+    jest.mocked(leadImportApi.previewGoogleSheets).mockResolvedValue({
+      ...previewPayload,
+      validRows: 2,
+      errors: [],
+      warnings: [],
+      previewRows: previewPayload.previewRows.map((row) => ({ ...row, isValid: true, validationErrors: [] })),
+    })
+    jest.mocked(leadImportApi.importGoogleSheets).mockResolvedValue({
+      importId: 'imp-2',
+      totalProcessed: 2,
+      successCount: 2,
+      errorCount: 0,
+      duplicateCount: 0,
+      skippedCount: 0,
+      errors: [],
+      createdLeadIds: ['lead-1', 'lead-2'],
+      importedAt: '2024-01-01T00:00:00Z',
+    })
+    render(
+      <Providers>
+        <GoogleSheetsImportForm onSuccess={onSuccess} onCancel={jest.fn()} />
+      </Providers>
+    )
+    await user.type(
+      screen.getByLabelText(/URL de la feuille Google Sheets/),
+      'https://docs.google.com/spreadsheets/d/abc123/edit'
+    )
+    await user.click(screen.getByRole('button', { name: 'Prévisualiser' }))
+    expect(await screen.findByText('Lignes totales')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Importer 2 leads' }))
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalled()
+    })
+  })
+})
+
+describe('ScreenshotImportForm', () => {
+  beforeEach(() => {
+    jest.mocked(extractLeadFromImage).mockReset()
+    Object.defineProperty(URL, 'createObjectURL', {
+      writable: true,
+      value: jest.fn(() => 'blob:preview'),
+    })
+  })
+
+  it('shows upload guidance and cancels', async () => {
+    const user = userEvent.setup()
+    const onCancel = jest.fn()
+    render(
+      <Providers>
+        <ScreenshotImportForm onSuccess={jest.fn()} onCancel={onCancel} />
+      </Providers>
+    )
+    expect(screen.getByText('Glissez-déposez une image ici')).toBeInTheDocument()
+    expect(screen.getByText('Comment ça marche ?')).toBeInTheDocument()
+    expect(screen.getByText(/Recommandations/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(onCancel).toHaveBeenCalled()
+  })
+
+  it('extracts lead data from an image and creates the lead', async () => {
+    const user = userEvent.setup()
+    const onSuccess = jest.fn()
+    jest.mocked(extractLeadFromImage).mockResolvedValue({
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.com',
+      phoneNumber: '+15143883819',
+      company: 'Acme',
+      jobTitle: 'CTO',
+      website: 'https://acme.example',
+      rawText: 'Ada Lovelace ada@example.com',
+      confidence: 0.9,
+      fieldConfidence: { firstName: 0.9, email: 0.95 },
+    })
+    jest.mocked(leadsApi.createLead).mockResolvedValue(lead)
+    render(
+      <Providers>
+        <ScreenshotImportForm onSuccess={onSuccess} onCancel={jest.fn()} />
+      </Providers>
+    )
+    const file = new File(['image'], 'card.png', { type: 'image/png' })
+    await user.upload(getFileInput(), file)
+    expect(await screen.findByText('Données extraites - Vérifiez et corrigez si nécessaire')).toBeInTheDocument()
+    expect(screen.getByText('90%')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Ada')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Ada Lovelace ada@example.com')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Prénom'))
+    await user.type(screen.getByLabelText('Prénom'), 'Augusta')
+    await user.click(screen.getByRole('button', { name: 'Créer le lead' }))
+    await waitFor(() => {
+      expect(leadsApi.createLead).toHaveBeenCalled()
+    })
+    expect(onSuccess).toHaveBeenCalled()
+  })
+
+  it('shows extraction errors and returns to upload', async () => {
+    const user = userEvent.setup()
+    jest.mocked(extractLeadFromImage).mockRejectedValue(new Error('ocr failed'))
+    render(
+      <Providers>
+        <ScreenshotImportForm onSuccess={jest.fn()} onCancel={jest.fn()} />
+      </Providers>
+    )
+    const file = new File(['image'], 'card.png', { type: 'image/png' })
+    await user.upload(getFileInput(), file)
+    expect(await screen.findByText('ocr failed')).toBeInTheDocument()
+    expect(screen.getByText('Glissez-déposez une image ici')).toBeInTheDocument()
+  })
+})
