@@ -61,9 +61,10 @@ public class AuthSecurityIntegrationTests : IClassFixture<TestWebApplicationFact
             {
                 // Clean in proper order to avoid constraint violations
                 await context.UserRoles.ExecuteDeleteAsync();
-                await context.Tasks.ExecuteDeleteAsync();
-                await context.Leads.ExecuteDeleteAsync();
-                await context.Stages.ExecuteDeleteAsync();
+                await context.Tasks.IgnoreQueryFilters().ExecuteDeleteAsync();
+                await context.Leads.IgnoreQueryFilters().ExecuteDeleteAsync();
+                await context.Stages.IgnoreQueryFilters().ExecuteDeleteAsync();
+                await context.BusinessUsers.IgnoreQueryFilters().ExecuteDeleteAsync();
                 
                 // Force cleanup with raw SQL (bypasses EF Core filters)
                 await context.Database.ExecuteSqlRawAsync("DELETE FROM \"BusinessUsers\"");
@@ -323,7 +324,7 @@ public class AuthSecurityIntegrationTests : IClassFixture<TestWebApplicationFact
         var firstResponse = await _client.PostAsJsonAsync("/api/auth/register", firstRequest);
         firstResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        // Second registration with same organization domain - should succeed
+        // Second registration with same organization domain now requires an invitation
         var secondRequest = new RegisterRequest
         {
             FirstName = "Jane",
@@ -332,14 +333,14 @@ public class AuthSecurityIntegrationTests : IClassFixture<TestWebApplicationFact
             Password = "TestPassword456!",
             ConfirmPassword = "TestPassword456!",
             OrganizationName = "Another Company",
-            OrganizationDomain = "test-company" // Same domain - allowed in multi-tenant architecture
+            OrganizationDomain = "test-company"
         };
 
         // Act
         var secondResponse = await _client.PostAsJsonAsync("/api/auth/register", secondRequest);
 
         // Assert
-        secondResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        secondResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     #endregion

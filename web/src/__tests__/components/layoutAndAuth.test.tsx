@@ -1,0 +1,406 @@
+import { render, screen, waitFor } from '@/__tests__/utils/test-utils'
+import userEvent from '@testing-library/user-event'
+import { AppHeader as LayoutAppHeader, MobileNavigation } from '@/components/layout/AppHeader'
+import { MainLayout } from '@/components/layout/MainLayout'
+import { AppHeader as NavigationAppHeader } from '@/components/navigation/AppHeader'
+import { UserMenu as NavigationUserMenu } from '@/components/navigation/UserMenu'
+import ProtectedRoute from '@/components/auth/ProtectedRoute'
+import RoleGuard from '@/components/auth/RoleGuard'
+import AuthUserMenu from '@/components/auth/UserMenu'
+import { useAuth } from '@/contexts/AuthContext'
+import type { AuthContextType, OrganizationInfo, UserInfo } from '@/types/auth'
+
+const mockPush = jest.fn()
+const mockPathname = { current: '/leads' }
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: mockPush,
+    replace: jest.fn(),
+    prefetch: jest.fn(),
+    back: jest.fn(),
+    pathname: mockPathname.current,
+    query: {},
+    asPath: mockPathname.current,
+  }),
+  usePathname: () => mockPathname.current,
+  useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({}),
+}))
+
+jest.mock('@/contexts/AuthContext', () => ({
+  useAuth: jest.fn(),
+}))
+
+jest.mock('@/lib/notificationsApi', () => ({
+  notificationsApi: {
+    getNotifications: jest.fn().mockResolvedValue({
+      data: [],
+      totalCount: 0,
+      pageNumber: 1,
+      pageSize: 20,
+      unreadCount: 0,
+    }),
+    getUnreadCount: jest.fn().mockResolvedValue({ count: 0 }),
+    markAsRead: jest.fn(),
+    markAllAsRead: jest.fn(),
+    deleteNotification: jest.fn(),
+  },
+}))
+
+const mockedUseAuth = jest.mocked(useAuth)
+
+const memberUser: UserInfo = {
+  id: 'user-1',
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+  email: 'ada@example.com',
+  fullName: 'Ada Lovelace',
+  jobTitle: 'Analyste',
+  roles: ['user'],
+}
+
+const adminUser: UserInfo = {
+  ...memberUser,
+  roles: ['admin'],
+}
+
+const organization: OrganizationInfo = {
+  id: 'org-1',
+  name: 'Analytical Engines',
+  domain: 'engines.test',
+}
+
+function authValue(overrides: Partial<AuthContextType> = {}): AuthContextType {
+  return {
+    user: memberUser,
+    organization,
+    accessToken: 'token',
+    refreshToken: 'refresh',
+    isAuthenticated: true,
+    isLoading: false,
+    error: null,
+    login: jest.fn(),
+    register: jest.fn(),
+    registerWithInvitation: jest.fn(),
+    logout: jest.fn().mockResolvedValue(undefined),
+    refreshAuth: jest.fn(),
+    clearError: jest.fn(),
+    updateUser: jest.fn(),
+    ...overrides,
+  }
+}
+
+describe('layout AppHeader', () => {
+  beforeEach(() => {
+    mockPush.mockClear()
+    mockPathname.current = '/leads'
+    mockedUseAuth.mockReturnValue(authValue())
+  })
+
+  it('hides itself when the user is not authenticated', () => {
+    mockedUseAuth.mockReturnValue(authValue({ isAuthenticated: false, user: null }))
+    const { container } = render(<LayoutAppHeader title="Pipeline" />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('shows member navigation, title, and hides admin links', () => {
+    render(
+      <LayoutAppHeader
+        title="Pipeline"
+        description="Suivi des opportunités"
+        actions={<button type="button">Nouveau lead</button>}
+      />
+    )
+
+    expect(screen.getByText('Lead Tracker')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Ma Journée/ })).toHaveAttribute('href', '/my-day')
+    expect(screen.getByRole('link', { name: /Tâches/ })).toHaveAttribute('href', '/tasks')
+    expect(screen.getByRole('link', { name: /Leads/ })).toHaveAttribute('href', '/leads')
+    expect(screen.getByRole('link', { name: /Analytics/ })).toHaveAttribute('href', '/analytics')
+    expect(screen.queryByRole('link', { name: /Utilisateurs/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Paramètres/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Pipeline' })).toBeInTheDocument()
+    expect(screen.getByText('Suivi des opportunités')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nouveau lead' })).toBeInTheDocument()
+  })
+
+  it('shows admin navigation for administrators', () => {
+    mockedUseAuth.mockReturnValue(authValue({ user: adminUser }))
+    render(<LayoutAppHeader />)
+
+    expect(screen.getByRole('link', { name: /Utilisateurs/ })).toHaveAttribute('href', '/users')
+    expect(screen.getByRole('link', { name: /Paramètres/ })).toHaveAttribute('href', '/settings')
+  })
+
+  it('renders the placeholder mobile navigation as empty', () => {
+    const { container } = render(<MobileNavigation />)
+    expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('MainLayout', () => {
+  beforeEach(() => {
+    mockPathname.current = '/leads'
+    mockedUseAuth.mockReturnValue(authValue())
+  })
+
+  it('shows children first, then the header after mount for authenticated app pages', async () => {
+    render(
+      <MainLayout>
+        <p>Contenu principal</p>
+      </MainLayout>
+    )
+
+    expect(screen.getByText('Contenu principal')).toBeInTheDocument()
+    expect(await screen.findByText('Lead Tracker')).toBeInTheDocument()
+  })
+
+  it('omits the header on authentication pages', async () => {
+    mockPathname.current = '/login'
+    render(
+      <MainLayout>
+        <p>Formulaire de connexion</p>
+      </MainLayout>
+    )
+
+    expect(screen.getByText('Formulaire de connexion')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.queryByText('Lead Tracker')).not.toBeInTheDocument()
+    })
+  })
+
+  it('omits the header when the visitor is not authenticated', async () => {
+    mockedUseAuth.mockReturnValue(authValue({ isAuthenticated: false, user: null }))
+    render(
+      <MainLayout>
+        <p>Page publique</p>
+      </MainLayout>
+    )
+
+    expect(screen.getByText('Page publique')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.queryByText('Lead Tracker')).not.toBeInTheDocument()
+    })
+  })
+})
+
+describe('navigation AppHeader', () => {
+  beforeEach(() => {
+    mockedUseAuth.mockReturnValue(authValue())
+  })
+
+  it('returns nothing when signed out', () => {
+    mockedUseAuth.mockReturnValue(authValue({ isAuthenticated: false, user: null }))
+    const { container } = render(<NavigationAppHeader title="Kanban" />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('renders brand, links, title, subtitle, and user menu', () => {
+    render(<NavigationAppHeader title="Kanban" subtitle="Vue tableau" />)
+
+    expect(screen.getByText('LT')).toBeInTheDocument()
+    expect(screen.getByText('Lead Tracker')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Leads' })).toHaveAttribute('href', '/leads')
+    expect(screen.getByRole('link', { name: 'Kanban' })).toHaveAttribute('href', '/kanban')
+    expect(screen.getByRole('link', { name: 'Analytics' })).toHaveAttribute('href', '/analytics')
+    expect(screen.getByRole('heading', { name: 'Kanban' })).toBeInTheDocument()
+    expect(screen.getByText('Vue tableau')).toBeInTheDocument()
+    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
+  })
+
+  it('can hide the user menu', () => {
+    render(<NavigationAppHeader title="Rapports" showUserMenu={false} />)
+    expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument()
+  })
+})
+
+describe('navigation UserMenu', () => {
+  beforeEach(() => {
+    mockedUseAuth.mockReturnValue(authValue())
+  })
+
+  it('returns nothing without a user', () => {
+    mockedUseAuth.mockReturnValue(authValue({ user: null }))
+    const { container } = render(<NavigationUserMenu />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('opens the menu, shows profile details, and logs out', async () => {
+    const user = userEvent.setup()
+    const logout = jest.fn().mockResolvedValue(undefined)
+    mockedUseAuth.mockReturnValue(authValue({ logout }))
+
+    render(<NavigationUserMenu />)
+
+    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Menu utilisateur' }))
+    expect(screen.getByText('ada@example.com')).toBeInTheDocument()
+    expect(screen.getByText('Analyste')).toBeInTheDocument()
+    expect(screen.getAllByText('Analytical Engines').length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: /Paramètres/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Se déconnecter/ }))
+    expect(logout).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes when clicking outside', async () => {
+    const user = userEvent.setup()
+    render(
+      <div>
+        <NavigationUserMenu />
+        <button type="button">Ailleurs</button>
+      </div>
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Menu utilisateur' }))
+    expect(screen.getByText('ada@example.com')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ailleurs' }))
+    expect(screen.queryByText('ada@example.com')).not.toBeInTheDocument()
+  })
+})
+
+describe('auth UserMenu', () => {
+  beforeEach(() => {
+    mockPush.mockClear()
+    mockedUseAuth.mockReturnValue(authValue())
+  })
+
+  it('returns nothing without a user', () => {
+    mockedUseAuth.mockReturnValue(authValue({ user: null }))
+    const { container } = render(<AuthUserMenu />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('navigates to profile and organization settings', async () => {
+    const user = userEvent.setup()
+    render(<AuthUserMenu />)
+
+    await user.click(screen.getByRole('button', { name: 'Menu utilisateur' }))
+    expect(screen.getByText('ada@example.com')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Mon profil/ }))
+    expect(mockPush).toHaveBeenCalledWith('/profile')
+
+    await user.click(screen.getByRole('button', { name: 'Menu utilisateur' }))
+    await user.click(screen.getByRole('button', { name: /Paramètres de l'organisation/ }))
+    expect(mockPush).toHaveBeenCalledWith('/settings/organization')
+  })
+
+  it('logs out and redirects to login', async () => {
+    const user = userEvent.setup()
+    const logout = jest.fn().mockResolvedValue(undefined)
+    mockedUseAuth.mockReturnValue(authValue({ logout }))
+
+    render(<AuthUserMenu />)
+    await user.click(screen.getByRole('button', { name: 'Menu utilisateur' }))
+    await user.click(screen.getByRole('button', { name: /Se déconnecter/ }))
+
+    expect(logout).toHaveBeenCalledTimes(1)
+    expect(mockPush).toHaveBeenCalledWith('/login')
+  })
+})
+
+describe('ProtectedRoute', () => {
+  beforeEach(() => {
+    mockPush.mockClear()
+  })
+
+  it('shows a loading state while auth is unresolved', () => {
+    mockedUseAuth.mockReturnValue(authValue({ isLoading: true }))
+    render(
+      <ProtectedRoute>
+        <p>Secret</p>
+      </ProtectedRoute>
+    )
+
+    expect(screen.queryByText('Secret')).not.toBeInTheDocument()
+  })
+
+  it('renders children for an authenticated user', () => {
+    mockedUseAuth.mockReturnValue(authValue())
+    render(
+      <ProtectedRoute>
+        <p>Secret</p>
+      </ProtectedRoute>
+    )
+
+    expect(screen.getByText('Secret')).toBeInTheDocument()
+    expect(mockPush).not.toHaveBeenCalled()
+  })
+
+  it('redirects anonymous visitors to login', async () => {
+    mockedUseAuth.mockReturnValue(authValue({ isAuthenticated: false, user: null }))
+    render(
+      <ProtectedRoute>
+        <p>Secret</p>
+      </ProtectedRoute>
+    )
+
+    expect(screen.queryByText('Secret')).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/login')
+    })
+  })
+
+  it('redirects authenticated users away from guest-only routes', async () => {
+    mockedUseAuth.mockReturnValue(authValue())
+    render(
+      <ProtectedRoute requireAuth={false} redirectTo="/login">
+        <p>Connexion</p>
+      </ProtectedRoute>
+    )
+
+    expect(screen.queryByText('Connexion')).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/leads')
+    })
+  })
+
+  it('renders guest content for anonymous visitors', () => {
+    mockedUseAuth.mockReturnValue(authValue({ isAuthenticated: false, user: null }))
+    render(
+      <ProtectedRoute requireAuth={false}>
+        <p>Connexion</p>
+      </ProtectedRoute>
+    )
+
+    expect(screen.getByText('Connexion')).toBeInTheDocument()
+  })
+})
+
+describe('RoleGuard', () => {
+  it('renders children when the user has a required role', () => {
+    mockedUseAuth.mockReturnValue(authValue({ user: adminUser }))
+    render(
+      <RoleGuard requiredRoles={['admin']}>
+        <p>Zone admin</p>
+      </RoleGuard>
+    )
+
+    expect(screen.getByText('Zone admin')).toBeInTheDocument()
+  })
+
+  it('renders the fallback when the role is missing', () => {
+    mockedUseAuth.mockReturnValue(authValue())
+    render(
+      <RoleGuard requiredRoles={['admin']} fallback={<p>Accès refusé</p>}>
+        <p>Zone admin</p>
+      </RoleGuard>
+    )
+
+    expect(screen.getByText('Accès refusé')).toBeInTheDocument()
+    expect(screen.queryByText('Zone admin')).not.toBeInTheDocument()
+  })
+
+  it('renders the fallback when nobody is signed in', () => {
+    mockedUseAuth.mockReturnValue(authValue({ isAuthenticated: false, user: null }))
+    render(
+      <RoleGuard requiredRoles={['admin']} fallback={<p>Connectez-vous</p>}>
+        <p>Zone admin</p>
+      </RoleGuard>
+    )
+
+    expect(screen.getByText('Connectez-vous')).toBeInTheDocument()
+  })
+})

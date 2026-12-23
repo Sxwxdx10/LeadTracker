@@ -1,22 +1,36 @@
 import axios from 'axios'
 import { mockUser, mockOrganization } from '@/__tests__/mocks/handlers'
+import { authApi, tokenUtils } from '@/lib/auth'
 
-// Mock axios before importing
-jest.mock('axios')
-const mockedAxios = axios as jest.Mocked<typeof axios>
-
-// Create mock axios instance
-const mockAxiosInstance = {
-  post: jest.fn(),
+type MockAxiosInstance = {
+  post: jest.Mock
   interceptors: {
-    response: { use: jest.fn(), eject: jest.fn() },
-  },
+    response: { use: jest.Mock; eject: jest.Mock }
+  }
 }
 
-mockedAxios.create = jest.fn(() => mockAxiosInstance as any)
+jest.mock('axios', () => {
+  const instance: MockAxiosInstance = {
+    post: jest.fn(),
+    interceptors: {
+      response: { use: jest.fn(), eject: jest.fn() },
+    },
+  }
 
-// Import after mocking
-const { authApi, tokenUtils } = require('@/lib/auth')
+  return {
+    __esModule: true,
+    default: {
+      create: jest.fn(() => instance),
+    },
+  }
+})
+
+const mockedAxios = jest.mocked(axios)
+const createdClient = mockedAxios.create.mock.results[0]?.value
+if (!createdClient) {
+  throw new Error('axios.create mock did not return a client')
+}
+const mockAxiosInstance = createdClient as MockAxiosInstance
 
 // Mock localStorage
 const localStorageMock = (() => {
@@ -48,7 +62,7 @@ describe('authApi', () => {
 
   describe('login', () => {
     it('should login successfully', async () => {
-      const credentials = { email: 'test@example.com', password: 'password123' }
+      const credentials = { email: 'test@example.com', password: 'password123', organizationDomain: 'test-org' }
       const mockResponse = {
         data: {
           accessToken: 'access-token',
@@ -68,7 +82,7 @@ describe('authApi', () => {
     })
 
     it('should handle login errors', async () => {
-      const credentials = { email: 'test@example.com', password: 'wrong' }
+      const credentials = { email: 'test@example.com', password: 'wrong', organizationDomain: 'test-org' }
       mockAxiosInstance.post.mockRejectedValue(new Error('Invalid credentials'))
       
       await expect(authApi.login(credentials)).rejects.toThrow('Invalid credentials')
@@ -80,9 +94,11 @@ describe('authApi', () => {
       const registerData = {
         email: 'newuser@example.com',
         password: 'password123',
+        confirmPassword: 'password123',
         firstName: 'New',
         lastName: 'User',
         organizationName: 'New Org',
+        organizationDomain: 'new-org',
       }
       const mockResponse = {
         data: {
@@ -125,7 +141,7 @@ describe('authApi', () => {
 
   describe('requestPasswordReset', () => {
     it('should request password reset', async () => {
-      const data = { email: 'test@example.com' }
+      const data = { email: 'test@example.com', organizationDomain: 'test-org' }
       mockAxiosInstance.post.mockResolvedValue({})
       
       await authApi.requestPasswordReset(data)
@@ -139,7 +155,8 @@ describe('authApi', () => {
       const data = { 
         email: 'test@example.com', 
         token: 'reset-token', 
-        newPassword: 'newPassword123' 
+        newPassword: 'newPassword123',
+        confirmPassword: 'newPassword123'
       }
       mockAxiosInstance.post.mockResolvedValue({})
       

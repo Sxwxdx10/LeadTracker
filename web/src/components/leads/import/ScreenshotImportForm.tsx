@@ -13,13 +13,7 @@ import { extractLeadFromImage, validateExtractedLead, normalizePhoneNumber } fro
 import type { ExtractedLead } from '@/lib/leadImportApi';
 import { leadsApi } from '@/lib/api';
 import type { CreateLeadDto } from '@/types/lead';
-import {
-  CameraIcon,
-  CheckCircleIcon,
-  ExclamationTriangleIcon,
-  ArrowPathIcon,
-  PhotoIcon,
-} from '@heroicons/react/24/outline';
+import { CameraIcon, CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon, PhotoIcon } from '@heroicons/react/24/outline';
 
 interface ScreenshotImportFormProps {
   onSuccess: () => void;
@@ -30,7 +24,7 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
   const router = useRouter();
   const showToast = useToast();
   const { data: stages } = useStages();
-  const [file, setFile] = useState<File | null>(null);
+  const [, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string>('');
   const [extractedData, setExtractedData] = useState<ExtractedLead | null>(null);
   const [loading, setLoading] = useState(false);
@@ -258,7 +252,7 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
           <PhotoIcon className="w-16 h-16 mx-auto text-gray-400 mb-4" />
           {isDragActive ? (
             <p className="text-lg font-medium text-brand-600">
-              Déposez l'image ici...
+              Déposez l&apos;image ici...
             </p>
           ) : (
             <>
@@ -299,9 +293,9 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
             Comment ça marche ?
           </h4>
           <ol className="text-sm text-brand-800 space-y-2 list-decimal list-inside">
-            <li>Prenez une capture d'écran ou photo d'une carte de visite</li>
-            <li>Téléchargez l'image ci-dessus</li>
-            <li>L'OCR extrait automatiquement les informations</li>
+            <li>Prenez une capture d&apos;écran ou photo d&apos;une carte de visite</li>
+            <li>Téléchargez l&apos;image ci-dessus</li>
+            <li>L&apos;OCR extrait automatiquement les informations</li>
             <li>Vérifiez et corrigez les données si nécessaire</li>
             <li>Créez le lead en un clic</li>
           </ol>

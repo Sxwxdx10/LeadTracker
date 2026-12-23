@@ -99,7 +99,7 @@ export default function PerformanceMetrics() {
               variant={selectedMetric === 'overview' ? 'default' : 'outline'}
               onClick={() => setSelectedMetric('overview')}
             >
-              Vue d'ensemble
+              Vue d&apos;ensemble
             </Button>
             <Button
               size="sm"
@@ -216,7 +216,7 @@ export default function PerformanceMetrics() {
 
       {/* Recommandations */}
       <div className="bg-brand-50 border border-brand-200 rounded-lg p-6">
-        <h3 className="text-lg font-medium text-brand-900 mb-4">Recommandations d'Optimisation</h3>
+        <h3 className="text-lg font-medium text-brand-900 mb-4">Recommandations d&apos;Optimisation</h3>
         <div className="space-y-3 text-sm text-brand-800">
           <div className="flex items-start">
             <span className="font-semibold mr-2">1.</span>

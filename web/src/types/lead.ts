@@ -1,6 +1,7 @@
 // LeadStatus aligné avec le backend (LeadStatus.cs)
 // Backend enum: Open = 1, Qualified = 2, Won = 3, Lost = 4, Cancelled = 5
 export type LeadStatus = 'Open' | 'Qualified' | 'Won' | 'Lost' | 'Cancelled';
+export type LeadStatusOption = LeadStatus | 'InProgress' | 'Unqualified';
 
 export interface Lead {
   id: string;
@@ -109,6 +110,7 @@ export interface LeadStats {
   openLeads: number;
   qualifiedLeads: number;
   wonLeads: number;
+  lostLeads?: number;
   totalValue: number;
   averageValue: number;
   conversionRate: number;

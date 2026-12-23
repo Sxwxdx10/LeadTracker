@@ -20,7 +20,7 @@ const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
     placeholder, 
     error, 
     showTime = false,
-    format = 'date',
+    format: _format = 'date',
     ...props 
   }, ref) => {
     const [inputValue, setInputValue] = React.useState<string>('');

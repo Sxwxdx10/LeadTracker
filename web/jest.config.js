@@ -50,6 +50,7 @@ const customJestConfig = {
   // Ignore mock files and utility files
   testPathIgnorePatterns: [
     '/node_modules/',
+    '/e2e/',
     '/__tests__/mocks/',
     '/__tests__/utils/',
   ],

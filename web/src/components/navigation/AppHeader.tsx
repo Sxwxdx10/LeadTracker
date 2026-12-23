@@ -2,7 +2,6 @@
 
 import { useAuth } from '@/contexts/AuthContext';
 import { UserMenu } from './UserMenu';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 interface AppHeaderProps {
@@ -13,7 +12,6 @@ interface AppHeaderProps {
 
 export function AppHeader({ title, subtitle, showUserMenu = true }: AppHeaderProps) {
   const { isAuthenticated } = useAuth();
-  const router = useRouter();
 
   if (!isAuthenticated) {
     return null;

@@ -1,17 +1,6 @@
-import axios, { AxiosResponse } from 'axios';
+import { AxiosResponse } from 'axios';
 import apiClient from './api';
-import {
-  User,
-  CreateUserDto,
-  UpdateUserDto,
-  UpdateProfileDto,
-  InviteUserDto,
-  UserQueryParams,
-  PaginatedUsersResponse,
-  UserStats,
-  Role,
-  UserInvitation
-} from '@/types/user';
+import { User, CreateUserDto, UpdateUserDto, UpdateProfileDto, InviteUserDto, UserQueryParams, PaginatedUsersResponse, UserStats, Role, UserInvitation } from '@/types/user';
 import { UserInfo } from '@/types/auth';
 
 // Services API pour les utilisateurs

@@ -3,26 +3,8 @@
 import React from 'react';
 import { KanbanMetrics as KanbanMetricsType } from '@/types/kanban';
 import { formatCurrency, formatPercentage, formatDays } from '@/utils/cardUtils';
-import { 
-  ChartBarIcon,
-  CurrencyDollarIcon,
-  ClockIcon,
-  ArrowTrendingUpIcon,
-  UserGroupIcon,
-  ArrowDownTrayIcon
-} from '@heroicons/react/24/outline';
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  Tooltip, 
-  Legend, 
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell
-} from 'recharts';
+import { ChartBarIcon, CurrencyDollarIcon, ClockIcon, ArrowTrendingUpIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 interface KanbanMetricsProps {
   metrics: KanbanMetricsType;

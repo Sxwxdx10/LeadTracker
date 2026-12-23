@@ -1,25 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import {
-  DndContext,
-  DragEndEvent,
-  DragOverlay,
-  DragStartEvent,
-  DragOverEvent,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  closestCenter,
-  closestCorners,
-} from '@dnd-kit/core';
-import {
-  SortableContext,
-  verticalListSortingStrategy,
-  arrayMove,
-} from '@dnd-kit/sortable';
-import { KanbanColumn } from '@/types/kanban';
-import { useKanbanBoard, useMoveLead, transformLeadToKanbanLead, createVirtualColumns, transformStatsToKanbanMetrics } from '@/hooks/useKanban';
+import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, DragOverEvent, PointerSensor, useSensor, useSensors, closestCorners } from '@dnd-kit/core';
+import { useMoveLead, transformLeadToKanbanLead, createVirtualColumns, transformStatsToKanbanMetrics } from '@/hooks/useKanban';
 import { useSignalR } from '@/hooks/useSignalR';
 import { useLeadStats } from '@/hooks/useLeads';
 import { Lead, Stage } from '@/types/lead';
@@ -28,13 +11,7 @@ import { KanbanCard } from './KanbanCard';
 import { KanbanMetrics } from './KanbanMetrics';
 import { KanbanCustomization } from './KanbanCustomization';
 import { Button } from '@/components/ui/button';
-import { 
-  AdjustmentsHorizontalIcon,
-  ChartBarIcon,
-  ArrowUturnLeftIcon,
-  ArrowUturnRightIcon,
-  Squares2X2Icon
-} from '@heroicons/react/24/outline';
+import { AdjustmentsHorizontalIcon, ChartBarIcon, ArrowUturnLeftIcon, ArrowUturnRightIcon, Squares2X2Icon } from '@heroicons/react/24/outline';
 import { toast } from 'react-hot-toast';
 import { useKanbanStore } from '@/stores/kanbanStore';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
@@ -456,7 +433,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
     : activeLead ? [activeLead] : [];
 
   return (
-    <div className={`flex flex-col w-full ${className}`}>
+    <div className={`flex flex-col w-full ${className}`} data-testid="kanban-board">
       {/* Header */}
       <div className="flex-shrink-0 flex items-center justify-between mb-6">
         <div className="flex items-center space-x-4">

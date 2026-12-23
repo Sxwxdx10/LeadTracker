@@ -148,7 +148,8 @@ describe('AuthContext', () => {
       await act(async () => {
         await result.current.login({ 
           email: 'test@example.com', 
-          password: 'password123' 
+          password: 'password123',
+          organizationDomain: 'test-org',
         })
       })
       
@@ -158,7 +159,7 @@ describe('AuthContext', () => {
       expect(result.current.user).toEqual(mockUser)
     })
 
-    it.skip('should handle login errors', async () => {
+    it('should handle login errors', async () => {
       // TODO: Fix this test - demo mode interferes with error handling
       const error = { response: { data: { message: 'Invalid credentials' } } }
       ;(authApi.login as jest.Mock).mockRejectedValue(error)
@@ -169,19 +170,13 @@ describe('AuthContext', () => {
         expect(result.current.isLoading).toBe(false)
       })
       
-      let thrownError = false
-      try {
-        await act(async () => {
-          await result.current.login({ 
-            email: 'test@example.com', 
-            password: 'wrong' 
-          })
-        })
-      } catch (e) {
-        thrownError = true
-      }
-      
-      expect(thrownError).toBe(true)
+      await act(async () => {
+        await expect(result.current.login({ 
+          email: 'test@example.com', 
+          password: 'wrong',
+          organizationDomain: 'test-org',
+        })).rejects.toBeTruthy()
+      })
       
       await waitFor(() => {
         expect(result.current.isAuthenticated).toBe(false)
@@ -216,6 +211,7 @@ describe('AuthContext', () => {
           lastName: 'User',
           organizationName: 'New Org',
           organizationDomain: 'new-org',
+          confirmPassword: 'password123',
         })
       })
       
@@ -224,7 +220,7 @@ describe('AuthContext', () => {
       expect(result.current.isAuthenticated).toBe(true)
     })
 
-    it.skip('should handle registration errors', async () => {
+    it('should handle registration errors', async () => {
       // TODO: Fix this test - demo mode interferes with error handling
       const error = { response: { data: { message: 'Email already exists' } } }
       ;(authApi.register as jest.Mock).mockRejectedValue(error)
@@ -235,23 +231,17 @@ describe('AuthContext', () => {
         expect(result.current.isLoading).toBe(false)
       })
       
-      let thrownError = false
-      try {
-        await act(async () => {
-          await result.current.register({
-            email: 'existing@example.com',
-            password: 'password123',
-            firstName: 'Test',
-            lastName: 'User',
-            organizationName: 'Test Org',
-            organizationDomain: 'test-org',
-          })
-        })
-      } catch (e) {
-        thrownError = true
-      }
-      
-      expect(thrownError).toBe(true)
+      await act(async () => {
+        await expect(result.current.register({
+          email: 'existing@example.com',
+          password: 'password123',
+          confirmPassword: 'password123',
+          firstName: 'Test',
+          lastName: 'User',
+          organizationName: 'Test Org',
+          organizationDomain: 'test-org',
+        })).rejects.toBeTruthy()
+      })
       
       await waitFor(() => {
         expect(result.current.isAuthenticated).toBe(false)
@@ -304,7 +294,7 @@ describe('AuthContext', () => {
   })
 
   describe('clearError', () => {
-    it.skip('should clear error state', async () => {
+    it('should clear error state', async () => {
       // TODO: Fix this test - demo mode interferes with error handling
       const error = { response: { data: { message: 'Test error' } } }
       ;(authApi.login as jest.Mock).mockRejectedValue(error)
@@ -316,16 +306,13 @@ describe('AuthContext', () => {
       })
       
       // Trigger an error
-      try {
-        await act(async () => {
-          await result.current.login({ 
-            email: 'test@example.com', 
-            password: 'wrong' 
-          })
-        })
-      } catch (e) {
-        // Error expected
-      }
+      await act(async () => {
+        await expect(result.current.login({ 
+          email: 'test@example.com', 
+          password: 'wrong',
+          organizationDomain: 'test-org',
+        })).rejects.toBeTruthy()
+      })
       
       await waitFor(() => {
         expect(result.current.error).toBe('Test error')

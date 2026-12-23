@@ -24,7 +24,7 @@ public abstract class IntegrityConstraintTestBase : IAsyncLifetime
     {
         // Create a new context for this test to ensure complete isolation
         var options = new DbContextOptionsBuilder<LeadTrackerDbContext>()
-            .UseNpgsql(_fixture.PostgreSqlContainer.GetConnectionString())
+            .UseNpgsql(_fixture.ConnectionString)
             .EnableSensitiveDataLogging()
             .Options;
         

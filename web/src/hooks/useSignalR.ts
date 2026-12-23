@@ -4,13 +4,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { tokenUtils } from '@/lib/auth';
 import { kanbanKeys } from './useKanban';
-import { KanbanLead, KanbanColumn, KanbanMetrics, KanbanSignalREvents } from '@/types/kanban';
+import { KanbanLead, KanbanColumn, KanbanMetrics } from '@/types/kanban';
 import toast from 'react-hot-toast';
 
 export const useSignalR = () => {
   const connectionRef = useRef<HubConnection | null>(null);
   const queryClient = useQueryClient();
-  const { user, organization, isAuthenticated } = useAuth();
+  const { organization, isAuthenticated } = useAuth();
 
   useEffect(() => {
     if (!isAuthenticated || !organization?.id) {

@@ -1,0 +1,53 @@
+import { render, screen } from '@/__tests__/utils/test-utils'
+import { KanbanBoard } from '@/components/kanban/KanbanBoard'
+import { Lead, Stage } from '@/types/lead'
+
+jest.mock('@/hooks/useSignalR', () => ({
+  useSignalR: () => ({ isConnected: false, connection: null }),
+}))
+
+jest.mock('@/lib/api', () => ({
+  leadsApi: {
+    getLeadStats: jest.fn().mockResolvedValue({
+      totalLeads: 1,
+      openLeads: 1,
+      qualifiedLeads: 0,
+      wonLeads: 0,
+      totalValue: 1000,
+      averageValue: 1000,
+      conversionRate: 0,
+    }),
+    getLeads: jest.fn().mockResolvedValue({ data: [], totalCount: 0 }),
+  },
+  stagesApi: {
+    getStages: jest.fn().mockResolvedValue([]),
+  },
+}))
+
+const lead: Lead = {
+  id: 'lead-1',
+  title: 'Enterprise deal',
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+  email: 'ada@example.com',
+  status: 'Open',
+  stageId: 'stage-1',
+  organizationId: 'org-1',
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
+  estimatedValue: 1000,
+  probability: 40,
+}
+
+const stages: Stage[] = [
+  { id: 'stage-1', name: 'Nouveau', order: 1, organizationId: 'org-1' },
+  { id: 'won', name: 'Gagné', order: 2, organizationId: 'org-1', isWonStage: true },
+]
+
+describe('KanbanBoard', () => {
+  it('renders leads in their stage columns', async () => {
+    render(<KanbanBoard leads={[lead]} stages={stages} />)
+    expect(await screen.findByText('Enterprise deal')).toBeInTheDocument()
+    expect(screen.getByText('Nouveau')).toBeInTheDocument()
+  })
+})

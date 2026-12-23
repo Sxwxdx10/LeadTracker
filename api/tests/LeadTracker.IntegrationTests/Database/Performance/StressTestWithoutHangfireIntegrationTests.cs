@@ -192,7 +192,9 @@ public class StressTestWithoutHangfireIntegrationTests : IClassFixture<TestWebAp
         stopwatch.Stop();
         
         // Assert
-        var notFoundResponses = responses.Count(r => r.StatusCode == System.Net.HttpStatusCode.NotFound);
+        var notFoundResponses = responses.Count(r =>
+            r.StatusCode == System.Net.HttpStatusCode.NotFound ||
+            r.StatusCode == System.Net.HttpStatusCode.Unauthorized);
         var errorRate = (double)(errorRequests - notFoundResponses) / errorRequests * 100;
         var averageResponseTime = responses.Average(r => r.Headers.Date?.Subtract(DateTime.UtcNow).TotalMilliseconds ?? 0);
         

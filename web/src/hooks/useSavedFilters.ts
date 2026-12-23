@@ -91,11 +91,11 @@ const mockApi = {
     return newFilter;
   },
 
-  deleteFilter: async (id: string): Promise<void> => {
+  deleteFilter: async (_id: string): Promise<void> => {
     await new Promise(resolve => setTimeout(resolve, 200));
   },
 
-  updateFilterUsage: async (id: string): Promise<void> => {
+  updateFilterUsage: async (_id: string): Promise<void> => {
     await new Promise(resolve => setTimeout(resolve, 100));
   },
 
@@ -113,6 +113,7 @@ const mockApi = {
         stageIds: [],
         ownerIds: [],
         statuses: [],
+        companies: [],
         dateRange: {},
         valueRange: {},
         probabilityRange: {},

@@ -24,12 +24,11 @@ const importResults = {
   ]
 };
 
-export default function ImportReport() {
-  return (
+export default function ImportReport() { return (
     <div className="bg-white rounded-lg shadow-sm p-6">
-      <h3 className="text-lg font-medium text-gray-900 mb-4">Rapport d'import</h3>
+      <h3 className="text-lg font-medium text-gray-900 mb-4">Rapport d&apos;import</h3>
       
-      {/* Résumé */}
+      {/* Résumé */ }
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-green-50 rounded-lg p-4">
           <div className="flex items-center">
@@ -119,13 +118,13 @@ export default function ImportReport() {
               ✅ Tâche 9.1 - Import/Export de données terminée avec succès !
             </h3>
             <p className="text-green-700 mt-1">
-              Toutes les fonctionnalités d'import et d'export ont été implémentées :
+              Toutes les fonctionnalités d&apos;import et d&apos;export ont été implémentées :
             </p>
             <ul className="text-green-700 mt-2 ml-4 list-disc space-y-1">
-              <li>Assistant d'import avec mapping des colonnes</li>
+              <li>Assistant d&apos;import avec mapping des colonnes</li>
               <li>Aperçu des données avant import</li>
-              <li>Rapport détaillé d'import</li>
-              <li>Configuration d'export avec filtres</li>
+              <li>Rapport détaillé d&apos;import</li>
+              <li>Configuration d&apos;export avec filtres</li>
               <li>Export en PDF, Excel et CSV</li>
             </ul>
           </div>

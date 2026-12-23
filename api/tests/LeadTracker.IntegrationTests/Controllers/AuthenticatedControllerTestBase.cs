@@ -43,8 +43,8 @@ public abstract class AuthenticatedControllerTestBase : IClassFixture<TestWebApp
         await context.Database.EnsureCreatedAsync();
 
         // Get the first organization and user
-        var organization = await context.Organizations.FirstAsync();
-        var user = await context.BusinessUsers.FirstAsync();
+        var organization = await context.Organizations.IgnoreQueryFilters().FirstOrDefaultAsync();
+        var user = await context.BusinessUsers.IgnoreQueryFilters().FirstOrDefaultAsync();
 
         // Create a test user account with a unique organization domain and email
         var uniqueId = Guid.NewGuid().ToString("N")[..8]; // Short unique ID
@@ -67,9 +67,18 @@ public abstract class AuthenticatedControllerTestBase : IClassFixture<TestWebApp
             // Registration successful - use the newly created organization
             organization = await context.Organizations
                 .FirstAsync(o => o.Domain == testDomain);
-            
-            // Create default stages for the test organization
-            // Note: This would need to be implemented if stages are required for tests
+
+            if (!await context.Stages.IgnoreQueryFilters().AnyAsync(s => s.OrganizationId == organization.Id))
+            {
+                context.Stages.Add(new LeadTracker.Core.Entities.Stage
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "New",
+                    Order = 1,
+                    OrganizationId = organization.Id
+                });
+                await context.SaveChangesAsync();
+            }
         }
         catch (Exception ex)
         {

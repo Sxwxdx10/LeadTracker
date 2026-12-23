@@ -3,12 +3,7 @@
 import React from 'react';
 import { ViewType, VIEW_CONFIGS } from '@/types/views';
 import { cn } from '@/lib/utils';
-import { 
-  Squares2X2Icon,
-  TableCellsIcon,
-  ChartBarIcon,
-  CalendarIcon
-} from '@heroicons/react/24/outline';
+import { Squares2X2Icon, TableCellsIcon, ChartBarIcon, CalendarIcon } from '@heroicons/react/24/outline';
 
 interface ViewSelectorProps {
   currentView: ViewType;

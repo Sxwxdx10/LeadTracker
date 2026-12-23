@@ -8,17 +8,8 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/useToast';
 import { leadImportApi } from '@/lib/leadImportApi';
 import type { ImportPreview, SheetMapping } from '@/lib/leadImportApi';
-import {
-  isValidGoogleSheetsUrl,
-  fetchGoogleSheetData,
-  autoDetectColumnMapping,
-} from '@/lib/googleSheetsService';
-import {
-  CheckCircleIcon,
-  ExclamationTriangleIcon,
-  ArrowPathIcon,
-  TableCellsIcon,
-} from '@heroicons/react/24/outline';
+import { isValidGoogleSheetsUrl, fetchGoogleSheetData, autoDetectColumnMapping } from '@/lib/googleSheetsService';
+import { CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon, TableCellsIcon } from '@heroicons/react/24/outline';
 
 interface GoogleSheetsImportFormProps {
   onSuccess: () => void;
@@ -92,19 +83,14 @@ export function GoogleSheetsImportForm({ onSuccess, onCancel }: GoogleSheetsImpo
     setLoading(true);
     setStep('importing');
 
-    try {
-      const sheetMapping: SheetMapping = {
-        sheetUrl,
-        columnMapping: mapping,
-        skipFirstRow: true,
-        skipDuplicates: true,
-      };
+    try { const sheetMapping: SheetMapping = {
+        sheetUrl, columnMapping: mapping, skipFirstRow: true, skipDuplicates: true };
 
       const result = await leadImportApi.importGoogleSheets(sheetUrl, sheetMapping);
 
       toast.success(
         'Import réussi',
-        `${result.successCount} leads créés avec succès${
+        `${ result.successCount } leads créés avec succès${
           result.duplicateCount > 0 ? ` (${result.duplicateCount} doublons ignorés)` : ''
         }`
       );
@@ -166,12 +152,12 @@ export function GoogleSheetsImportForm({ onSuccess, onCancel }: GoogleSheetsImpo
         <div className="bg-brand-50 border border-brand-200 rounded-lg p-4">
           <h4 className="font-medium text-brand-900 mb-2 flex items-center gap-2">
             <TableCellsIcon className="w-5 h-5" />
-            Comment obtenir l'URL ?
+            Comment obtenir l&apos;URL ?
           </h4>
           <ol className="text-sm text-brand-800 space-y-2 list-decimal list-inside">
             <li>Ouvrez votre feuille Google Sheets</li>
-            <li>Cliquez sur "Partager" en haut à droite</li>
-            <li>Choisissez "Toute personne disposant du lien"</li>
+            <li>Cliquez sur &quot;Partager&quot; en haut à droite</li>
+            <li>Choisissez &quot;Toute personne disposant du lien&quot;</li>
             <li>Copiez le lien et collez-le ci-dessus</li>
           </ol>
         </div>

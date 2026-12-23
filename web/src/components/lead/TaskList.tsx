@@ -1,22 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  PlusIcon,
-  CheckCircleIcon,
-  ClockIcon,
-  ExclamationTriangleIcon,
-  CalendarIcon,
-  UserIcon,
-  PencilIcon,
-  TrashIcon
-} from '@heroicons/react/24/outline';
+import { PlusIcon, CheckCircleIcon, ExclamationTriangleIcon, CalendarIcon, UserIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { Task, TaskType, TaskStatus, TaskPriority } from '@/types/task';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { TaskCreationForm } from '@/components/forms/TaskCreationForm';
 import { TaskEditForm } from '@/components/forms/TaskEditForm';
-import { formatDateTime, formatDate } from '@/lib/utils';
+import { formatDateTime } from '@/lib/utils';
 
 interface TaskListProps {
   tasks: Task[];
@@ -152,8 +143,7 @@ export function TaskList({
       
       // Refresh the task list via the parent's update handler
       if (onUpdateTask) {
-        // This will trigger a refresh
-        onUpdateTask(task.id, {});
+        onUpdateTask(task.id, { status: 'Completed' });
       }
     } catch (error) {
       console.error('Error completing task:', error);

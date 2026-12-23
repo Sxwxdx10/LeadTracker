@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { PageLoading } from '@/components/LazyPage';
 import { LazyLoadWrapper, ChartLoadingSkeleton } from '@/components/OptimizedImports';
 
 // Lazy load des composants lourds
@@ -16,16 +15,14 @@ const OptimizationDemo = dynamic(
 
 const BundleAnalysis = dynamic(
   () => import('./components/BundleAnalysis'),
-  { 
-    loading: () => <ChartLoadingSkeleton height={300} />,
+  { loading: () => <ChartLoadingSkeleton height={300 } />,
     ssr: false 
   }
 );
 
 const PerformanceMetrics = dynamic(
   () => import('./components/PerformanceMetrics'),
-  { 
-    loading: () => <ChartLoadingSkeleton height={200} />,
+  { loading: () => <ChartLoadingSkeleton height={200 } />,
     ssr: false 
   }
 );

@@ -1,10 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { notificationsApi } from '@/lib/notificationsApi';
-import type { 
-  Notification, 
-  NotificationQueryParams,
-  PaginatedNotificationsResponse 
-} from '@/types/notification';
+import type { Notification, NotificationQueryParams, PaginatedNotificationsResponse } from '@/types/notification';
 
 interface UseNotificationsOptions {
   autoRefresh?: boolean;

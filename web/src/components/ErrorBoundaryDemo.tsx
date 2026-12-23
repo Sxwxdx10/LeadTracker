@@ -68,7 +68,7 @@ export default function ErrorBoundaryDemo() {
         🧪 ErrorBoundary Demo
       </h3>
       <p className="text-xs text-gray-600 mb-3">
-        Composant de test pour l'ErrorBoundary (dev uniquement)
+        Composant de test pour l&apos;ErrorBoundary (dev uniquement)
       </p>
       
       <div className="space-y-2">
@@ -119,7 +119,7 @@ export default function ErrorBoundaryDemo() {
       </div>
       
       <p className="text-xs text-gray-500 mt-3">
-        Cliquez sur un bouton pour tester l'ErrorBoundary
+        Cliquez sur un bouton pour tester l&apos;ErrorBoundary
       </p>
     </div>
   );

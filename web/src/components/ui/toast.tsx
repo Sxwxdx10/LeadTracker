@@ -3,13 +3,7 @@
 import React, { createContext, useContext, useCallback, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { 
-  CheckCircleIcon, 
-  XCircleIcon, 
-  ExclamationTriangleIcon, 
-  InformationCircleIcon,
-  XMarkIcon 
-} from '@heroicons/react/24/outline';
+import { CheckCircleIcon, XCircleIcon, ExclamationTriangleIcon, InformationCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 
 // Types pour les toasts
 export type ToastType = 'success' | 'error' | 'warning' | 'info';

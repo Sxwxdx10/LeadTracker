@@ -8,13 +8,7 @@ import { KanbanColumn as KanbanColumnType, KanbanLead } from '@/types/kanban';
 import { KanbanCard } from './KanbanCard';
 import { formatCurrency, formatDays, formatPercentage } from '@/utils/cardUtils';
 import { cn } from '@/lib/utils';
-import { 
-  ExclamationTriangleIcon,
-  CheckCircleIcon,
-  Bars3Icon,
-  ArrowsPointingOutIcon
-} from '@heroicons/react/24/outline';
-import { Button } from '@/components/ui/button';
+import { ExclamationTriangleIcon, CheckCircleIcon, Bars3Icon } from '@heroicons/react/24/outline';
 
 interface KanbanColumnProps {
   column: KanbanColumnType;
@@ -116,6 +110,7 @@ export function KanbanColumnComponent({
     <div 
       className="flex flex-col flex-shrink-0"
       style={{ width: `${columnWidth}px` }}
+      data-testid="kanban-column"
     >
       {/* Column Header */}
       <div className="rounded-lg p-4 mb-4 border-2 border-gray-200 bg-gradient-to-br from-white to-gray-50 flex-shrink-0 shadow-sm">

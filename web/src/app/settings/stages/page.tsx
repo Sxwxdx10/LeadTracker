@@ -1,22 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  Plus, 
-  Settings, 
-  BarChart3, 
-  Shuffle, 
-  CheckCircle,
-  TrendingUp,
-  Users,
-  Clock,
-  ArrowRight,
-  Edit2,
-  Trash2,
-  Copy,
-  MoreHorizontal,
-  GripVertical
-} from 'lucide-react';
+import { Plus, Settings, BarChart3, Shuffle, CheckCircle, TrendingUp, Users, Clock, ArrowRight, MoreHorizontal, GripVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 

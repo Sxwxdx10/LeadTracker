@@ -27,6 +27,7 @@ public class AuthService : IAuthService
     private readonly Func<string, Task<Organization?>>? _getOrganizationByDomain;
     private readonly IEmailService? _emailService;
     private readonly IConfiguration? _configuration;
+    private readonly ILeadSeederService? _leadSeederService;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -38,7 +39,8 @@ public class AuthService : IAuthService
         IUserInvitationService invitationService,
         Func<string, Task<Organization?>>? getOrganizationByDomain = null,
         IEmailService? emailService = null,
-        IConfiguration? configuration = null)
+        IConfiguration? configuration = null,
+        ILeadSeederService? leadSeederService = null)
     {
         _userManager = userManager;
         _roleManager = roleManager;
@@ -50,6 +52,7 @@ public class AuthService : IAuthService
         _getOrganizationByDomain = getOrganizationByDomain;
         _emailService = emailService;
         _configuration = configuration;
+        _leadSeederService = leadSeederService;
         
         _logger.LogInformation("AuthService initialized with mock: {HasMock}", _getOrganizationByDomain != null);
     }
@@ -98,6 +101,11 @@ public class AuthService : IAuthService
                     
                     _logger.LogInformation("Created new organization {OrgName} with domain {Domain} and ID {OrgId} for user {Email}", 
                         organization.Name, organization.Domain, organization.Id, request.Email);
+
+                    if (_leadSeederService != null)
+                    {
+                        await _leadSeederService.SeedDefaultStagesAsync(organization.Id);
+                    }
                     
                     // This is the first user of the organization
                     isFirstUser = true;
@@ -384,9 +392,9 @@ public class AuthService : IAuthService
                     .FirstOrDefaultAsync(o => o.Domain == request.OrganizationDomain && o.IsActive);
             }
             
-            if (organization == null)
+            if (organization == null || !organization.IsActive)
             {
-                _logger.LogWarning("Organization not found for domain: {Domain}", request.OrganizationDomain);
+                _logger.LogWarning("Organization not found or inactive for domain: {Domain}", request.OrganizationDomain);
                 throw new UnauthorizedAccessException("Invalid organization domain");
             }
 

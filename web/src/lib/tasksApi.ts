@@ -1,18 +1,5 @@
 import axios from 'axios';
-import { 
-  TaskQueryParams, 
-  CreateTaskDto, 
-  UpdateTaskDto,
-  Task,
-  PaginatedTasksResponse,
-  Activity,
-  ActivityTimeline,
-  Comment,
-  CreateCommentDto,
-  UpdateCommentDto,
-  Attachment,
-  UploadAttachmentDto
-} from '@/types/task';
+import { TaskQueryParams, CreateTaskDto, UpdateTaskDto, Task, PaginatedTasksResponse, ActivityTimeline, Comment, CreateCommentDto, UpdateCommentDto, Attachment, UploadAttachmentDto } from '@/types/task';
 import { tokenUtils } from '@/lib/auth';
 
 // Configuration de l'API

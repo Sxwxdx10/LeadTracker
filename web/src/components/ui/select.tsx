@@ -31,14 +31,22 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         : (typeof value === 'string' ? [value] : [])
     );
 
-    const dropdownRef = React.useRef<HTMLDivElement>(null);
-    const buttonRef = React.useRef<HTMLDivElement>(null);
+    const dropdownRef = React.useRef<HTMLDivElement | null>(null);
     const generatedId = React.useId();
     const selectId = id || generatedId;
     const listboxId = `${selectId}-listbox`;
+
+    const setContainerRef = (node: HTMLDivElement | null) => {
+      dropdownRef.current = node;
+      if (typeof ref === 'function') {
+        ref(node);
+      } else if (ref) {
+        ref.current = node;
+      }
+    };
     
     // Keyboard navigation
-    const { focusedIndex, setFocusedIndex, focusItem, setItemRef, handleKeyDown: handleNavKeyDown } = 
+    const { focusedIndex, setFocusedIndex, setItemRef, handleKeyDown: handleNavKeyDown } = 
       useKeyboardNavigation(options.length, {
         wrap: true,
         onSelect: (index) => {
@@ -126,23 +134,26 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     const isSelected = (optionValue: string) => selectedValues.includes(optionValue);
 
     return (
-      <div ref={ref} className={cn("relative w-full", className)}>
+      <div ref={setContainerRef} className={cn("relative w-full", className)}>
         {label && (
           <label 
             htmlFor={selectId}
+            id={`${selectId}-label`}
             className="mb-2 block text-sm font-medium text-gray-700"
           >
             {label}
           </label>
         )}
         <div
-          ref={dropdownRef}
+          id={selectId}
           role="combobox"
           aria-controls={listboxId}
           aria-expanded={isOpen}
           aria-haspopup="listbox"
           aria-disabled={disabled}
           aria-invalid={error}
+          aria-labelledby={label ? `${selectId}-label` : undefined}
+          aria-label={label ? undefined : placeholder}
           tabIndex={disabled ? -1 : 0}
           className={cn(
             "flex h-10 w-full items-center justify-between rounded-md border border-gray-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",

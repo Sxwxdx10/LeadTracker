@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { LazyRecharts, LazyIcons } from '@/components/OptimizedImports';
+import { LazyRecharts } from '@/components/OptimizedImports';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -130,7 +130,7 @@ export default function OptimizationDemo() {
 
       {/* Fonctionnalités d'optimisation */}
       <div className="bg-white rounded-lg shadow-sm p-6">
-        <h3 className="text-lg font-medium text-gray-900 mb-4">Fonctionnalités d'Optimisation</h3>
+        <h3 className="text-lg font-medium text-gray-900 mb-4">Fonctionnalités d&apos;Optimisation</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {optimizationFeatures.map((feature, index) => (
             <div key={index} className="flex items-start p-4 bg-gray-50 rounded-lg">
@@ -172,7 +172,7 @@ export default function OptimizationDemo() {
           </div>
           <div className="flex items-start">
             <span className="font-semibold mr-2">4.</span>
-            <span>Les composants utilisent l'Intersection Observer pour le lazy loading</span>
+            <span>Les composants utilisent l&apos;Intersection Observer pour le lazy loading</span>
           </div>
         </div>
       </div>

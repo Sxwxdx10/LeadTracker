@@ -20,12 +20,10 @@ export const LazyRecharts: any = {
   CartesianGrid: dynamic(() => import('recharts').then(mod => ({ default: mod.CartesianGrid })) as any, { ssr: false }),
   Tooltip: dynamic(() => import('recharts').then(mod => ({ default: mod.Tooltip })) as any, { ssr: false }),
   Legend: dynamic(() => import('recharts').then(mod => ({ default: mod.Legend })) as any, { ssr: false }),
-  ResponsiveContainer: dynamic(() => import('recharts').then(mod => ({ default: mod.ResponsiveContainer })) as any, { ssr: false }),
-};
+  ResponsiveContainer: dynamic(() => import('recharts').then(mod => ({ default: mod.ResponsiveContainer })) as any, { ssr: false }) };
 
 // Optimisation des imports d'icônes - chargement dynamique
-export const LazyIcons = {
-  // Icons de base
+export const LazyIcons = { // Icons de base
   CheckCircleIcon: dynamic(() => import('@heroicons/react/24/outline').then(mod => ({ default: mod.CheckCircleIcon })), { ssr: false }),
   ExclamationTriangleIcon: dynamic(() => import('@heroicons/react/24/outline').then(mod => ({ default: mod.ExclamationTriangleIcon })), { ssr: false }),
   InformationCircleIcon: dynamic(() => import('@heroicons/react/24/outline').then(mod => ({ default: mod.InformationCircleIcon })), { ssr: false }),
@@ -63,8 +61,7 @@ export const LazyIcons = {
   
   // Icons d'actions
   EyeIcon: dynamic(() => import('@heroicons/react/24/outline').then(mod => ({ default: mod.EyeIcon })), { ssr: false }),
-  ArrowPathIcon: dynamic(() => import('@heroicons/react/24/outline').then(mod => ({ default: mod.ArrowPathIcon })), { ssr: false }),
-};
+  ArrowPathIcon: dynamic(() => import('@heroicons/react/24/outline').then(mod => ({ default: mod.ArrowPathIcon })), { ssr: false }) };
 
 // Composant de chargement optimisé pour les graphiques
 export const ChartLoadingSkeleton = ({ height = 300 }: { height?: number }) => (

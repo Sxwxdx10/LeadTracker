@@ -4,14 +4,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { SwimLaneGroup, SwimLaneMetrics } from '@/types/swimlanes';
 import { formatCurrency, formatPercentage } from '@/utils/cardUtils';
-import { Avatar } from '@/components/ui/Avatar';
-import { 
-  ChevronDownIcon, 
-  ChevronRightIcon,
-  UserGroupIcon,
-  CurrencyDollarIcon,
-  ChartBarIcon
-} from '@heroicons/react/24/outline';
+import { ChevronDownIcon, ChevronRightIcon, UserGroupIcon, CurrencyDollarIcon, ChartBarIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 
 interface SwimLaneHeaderProps {

@@ -1,15 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { usersApi } from '@/lib/users-api';
-import {
-  User,
-  PaginatedUsersResponse,
-  UserQueryParams,
-  CreateUserDto,
-  UpdateUserDto,
-  InviteUserDto,
-  UserStats,
-  Role
-} from '@/types/user';
+import { User, PaginatedUsersResponse, UserQueryParams, CreateUserDto, UpdateUserDto, InviteUserDto, UserStats, Role } from '@/types/user';
 
 export interface UseUsersResult {
   users: User[];

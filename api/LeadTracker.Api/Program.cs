@@ -251,7 +251,7 @@ try
                 factory: _ => new FixedWindowRateLimiterOptions
                 {
                     AutoReplenishment = true,
-                    PermitLimit = 10,
+                    PermitLimit = builder.Configuration.GetValue("RateLimit:AuthRequestsPerMinute", 10),
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0
                 }));
@@ -388,6 +388,15 @@ try
         app.UseHsts();
         app.UseHttpsRedirection();
     }
+
+    app.Use(async (context, next) =>
+    {
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        context.Response.Headers["X-Frame-Options"] = "DENY";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        context.Response.Headers["X-XSS-Protection"] = "1; mode=block";
+        await next();
+    });
 
     app.UseCors("DefaultPolicy");
     if (!app.Environment.IsEnvironment("Testing") && !app.Environment.IsEnvironment("Test"))

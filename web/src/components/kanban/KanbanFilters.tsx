@@ -5,11 +5,7 @@ import { KanbanLead, KanbanFilters as KanbanFiltersType } from '@/types/kanban';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { 
-  FunnelIcon,
-  XMarkIcon,
-  MagnifyingGlassIcon
-} from '@heroicons/react/24/outline';
+import { FunnelIcon, XMarkIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 
 interface KanbanFiltersProps {
   leads: KanbanLead[];

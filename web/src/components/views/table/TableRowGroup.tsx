@@ -5,10 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Lead } from '@/types/lead';
 import { TableColumnConfig } from '@/types/views';
 import { EditableTableCell } from './EditableTableCell';
-import { 
-  ChevronRightIcon,
-  ChevronDownIcon
-} from '@heroicons/react/24/outline';
+import { ChevronRightIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 
 interface TableRowGroupProps {

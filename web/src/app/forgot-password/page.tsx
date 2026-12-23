@@ -132,7 +132,7 @@ export default function ForgotPasswordPage() {
                 Vérifiez votre boîte email et suivez les instructions pour créer un nouveau mot de passe.
               </p>
               <p className="mt-2 text-center text-xs text-gray-500">
-                Si vous ne recevez pas l'email dans les prochaines minutes, vérifiez votre dossier spam.
+                Si vous ne recevez pas l&apos;email dans les prochaines minutes, vérifiez votre dossier spam.
               </p>
             </div>
 
@@ -172,7 +172,7 @@ export default function ForgotPasswordPage() {
               Mot de passe oublié
             </h2>
             <p className="mt-2 text-center text-sm text-gray-600">
-              Saisissez votre adresse email et l'identifiant de votre organisation pour recevoir les instructions de réinitialisation.
+              Saisissez votre adresse email et l&apos;identifiant de votre organisation pour recevoir les instructions de réinitialisation.
             </p>
           </div>
           
@@ -201,7 +201,7 @@ export default function ForgotPasswordPage() {
               
               <div>
                 <label htmlFor="organizationDomain" className="block text-sm font-medium text-gray-700">
-                  Identifiant de l'organisation *
+                  Identifiant de l&apos;organisation *
                 </label>
                 <Input
                   id="organizationDomain"
@@ -218,7 +218,7 @@ export default function ForgotPasswordPage() {
                   <p className="mt-1 text-sm text-red-600">{formErrors.organizationDomain}</p>
                 )}
                 <p className="mt-1 text-xs text-gray-500">
-                  L'identifiant de votre organisation (ex: demo-corp)
+                  L&apos;identifiant de votre organisation (ex: demo-corp)
                 </p>
               </div>
             </div>

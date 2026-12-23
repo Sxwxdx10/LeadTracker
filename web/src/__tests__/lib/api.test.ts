@@ -1,23 +1,46 @@
 import axios from 'axios'
 import { mockLead, mockStage, mockApiResponses } from '@/__tests__/mocks/handlers'
+import { leadsApi, stagesApi } from '@/lib/api'
 
-// Mock axios before importing the api module
-jest.mock('axios')
-const mockedAxios = axios as jest.Mocked<typeof axios>
-
-// Create mock axios instance
-const mockAxiosInstance = {
-  get: jest.fn(),
-  post: jest.fn(),
-  put: jest.fn(),
-  delete: jest.fn(),
+type MockAxiosInstance = {
+  get: jest.Mock
+  post: jest.Mock
+  put: jest.Mock
+  delete: jest.Mock
   interceptors: {
-    request: { use: jest.fn(), eject: jest.fn() },
-    response: { use: jest.fn(), eject: jest.fn() },
-  },
+    request: { use: jest.Mock; eject: jest.Mock }
+    response: { use: jest.Mock; eject: jest.Mock }
+  }
 }
 
-mockedAxios.create = jest.fn(() => mockAxiosInstance as any)
+jest.mock('axios', () => {
+  const instance: MockAxiosInstance = {
+    get: jest.fn(),
+    post: jest.fn(),
+    put: jest.fn(),
+    delete: jest.fn(),
+    interceptors: {
+      request: { use: jest.fn(), eject: jest.fn() },
+      response: { use: jest.fn(), eject: jest.fn() },
+    },
+  }
+
+  return {
+    __esModule: true,
+    default: {
+      create: jest.fn(() => instance),
+    },
+  }
+})
+
+const mockedAxios = jest.mocked(axios)
+const createdClients = mockedAxios.create.mock.results
+  .map((result) => result.value)
+  .filter((value): value is MockAxiosInstance => Boolean(value))
+const mockAxiosInstance = createdClients.find((client) => typeof client.get === 'function')
+if (!mockAxiosInstance) {
+  throw new Error('axios.create mock did not return an API client')
+}
 
 // Mock localStorage
 const localStorageMock = (() => {
@@ -41,7 +64,6 @@ Object.defineProperty(window, 'localStorage', {
 })
 
 // Import API after mocking
-const { leadsApi, stagesApi } = require('@/lib/api')
 
 describe('leadsApi', () => {
   beforeEach(() => {
@@ -100,10 +122,12 @@ describe('leadsApi', () => {
   describe('createLead', () => {
     it('should create a new lead', async () => {
       const newLead = {
+        title: 'Jane Smith',
         firstName: 'Jane',
         lastName: 'Smith',
         email: 'jane@example.com',
         company: 'Test Corp',
+        stageId: 'stage-1',
       }
       const mockResponse = { data: { ...mockLead, ...newLead } }
       mockAxiosInstance.post.mockResolvedValue(mockResponse)

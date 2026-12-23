@@ -4,13 +4,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { TableColumnConfig } from '@/types/views';
 import { Lead } from '@/types/lead';
 import { Badge } from '@/components/ui/badge';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
-import { 
-  CheckIcon,
-  XMarkIcon,
-  PencilIcon
-} from '@heroicons/react/24/outline';
+import { CheckIcon, XMarkIcon, PencilIcon } from '@heroicons/react/24/outline';
 
 interface EditableTableCellProps {
   lead: Lead;
