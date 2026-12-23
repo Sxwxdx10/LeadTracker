@@ -35,19 +35,19 @@ API (from repo root unless noted):
 - `dotnet test api/tests/LeadTracker.IntegrationTests --configuration Release` — needs PostgreSQL. CI sets `ConnectionStrings__DefaultConnection` to localhost:5432 / `leadtracker_test`. Tests also accept port 5433 (`api/docker-compose.test.yml`) or Testcontainers when Docker is available (`api/tests/LeadTracker.IntegrationTests/Infrastructure/TestPostgres.cs`). Redis is required for the CI integration job (`Redis__ConnectionString=localhost:6379`).
 - Local API default URL is `http://localhost:8080` (`ASPNETCORE_URLS` fallback in `Program.cs`). Health: `/health`, `/health/ready`, `/health/live`.
 
-Web (working directory `web/`):
+Web (working directory `web/`). `web/` uses pnpm with `web/pnpm-lock.yaml` and the pinned `packageManager` version `pnpm@12.30.1` in `web/package.json`. Enable that pin with `corepack enable`.
 
-- `npm ci` then `npm run lint`, `npm run type-check`, `npm run test:ci`, `npm run build`
-- `next build` currently sets `ignoreBuildErrors` and `ignoreDuringBuilds` in `web/next.config.js`. Still run `npm run lint` and `npm run type-check`; CI fails on those jobs.
+- `pnpm install --frozen-lockfile` then `pnpm run lint`, `pnpm run type-check`, `pnpm run test:ci`, `pnpm run build`
+- `next build` currently sets `ignoreBuildErrors` and `ignoreDuringBuilds` in `web/next.config.js`. Still run `pnpm run lint` and `pnpm run type-check`; CI fails on those jobs.
 - Jest coverage floor is 70% branches/functions/lines/statements (`web/jest.config.js`). Do not lower it.
-- E2E: start API + web, then `npx playwright test`. On pull requests CI installs and runs **Chromium only** (`npx playwright test --project=chromium`). `main` runs the full browser matrix.
+- E2E: start API + web, then `pnpm exec playwright test`. On pull requests CI installs Chromium with `pnpm exec playwright install --with-deps chromium` and runs **Chromium only** (`pnpm exec playwright test --project=chromium`). `main` runs the full browser matrix.
 - Login JS budget: `web/e2e/performance/performance.spec.ts` loads `/login` and asserts total JS `< 500` KB. Do not raise that limit.
 
 Match CI before opening a PR: API restore/build/unit/integration, web lint/type-check/`test:ci`/build, then Chromium E2E against a production `next start` on port 3000 and API on port 5000 as `.github/workflows/ci.yml` does.
 
 ## Conventions that differ from defaults
 
-- Frontend package manager in this tree is npm with `web/package-lock.json`. Use `npm ci` / `npm run <script>` unless the lockfile in the tree has changed.
+- Frontend package manager in this tree is pnpm with `web/pnpm-lock.yaml` and `packageManager` `pnpm@12.30.1`. Use `pnpm install --frozen-lockfile` / `pnpm run <script>` / `pnpm exec <bin>`.
 - JSON is camelCase. API routes are under `/api/...`. SignalR hub path is `/kanbanhub`.
 - Frontend API calls send `Authorization: Bearer` plus `X-Org-Id` from the stored organization (`web/src/lib/api.ts`).
 - Hangfire dashboard is off unless `Hangfire__EnableDashboard=true` (Development compose/docs turn it on).
