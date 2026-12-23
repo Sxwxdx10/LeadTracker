@@ -413,6 +413,10 @@ public class UsersController : ControllerBase
                 {
                     return BadRequest(result);
                 }
+                if (result.Message.Contains("could not be sent"))
+                {
+                    return StatusCode(StatusCodes.Status503ServiceUnavailable, result);
+                }
                 // Server error
                 return StatusCode(500, result);
             }

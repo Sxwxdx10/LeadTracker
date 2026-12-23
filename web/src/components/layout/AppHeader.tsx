@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { UserGroupIcon, ChartBarIcon, Cog6ToothIcon, BuildingOfficeIcon, PresentationChartLineIcon, CalendarIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
@@ -18,6 +18,7 @@ interface AppHeaderProps {
 export const AppHeader: React.FC<AppHeaderProps> = ({ title, description, actions }) => {
   const pathname = usePathname();
   const { user, isAuthenticated } = useAuth();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   // Ne pas afficher si non authentifié
   if (!isAuthenticated) {
@@ -25,7 +26,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ title, description, action
   }
 
   // Vérifier si l'utilisateur a le rôle admin
-  const isAdmin = user?.roles?.includes('admin') || false;
+  const isAdmin = user?.roles?.some(role => role.toLowerCase() === 'admin') || false;
 
   const navigation = [
     {
@@ -61,7 +62,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ title, description, action
     },
     {
       name: 'Paramètres',
-      href: '/settings',
+      href: '/settings/organization',
       icon: Cog6ToothIcon,
       current: pathname.startsWith('/settings'),
       adminOnly: true,
@@ -110,8 +111,32 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ title, description, action
             {actions}
             <NotificationCenter />
             <UserMenu />
+            <button
+              type="button"
+              className="md:hidden rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700"
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-navigation"
+              onClick={() => setMobileOpen(open => !open)}
+            >
+              Menu
+            </button>
           </div>
         </div>
+        {mobileOpen && (
+          <nav id="mobile-navigation" className="md:hidden border-t border-gray-100 py-3 space-y-1">
+            {visibleNavigation.map((item) => (
+              <Link
+                key={item.name}
+                href={item.href}
+                className="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700"
+                onClick={() => setMobileOpen(false)}
+              >
+                <item.icon className="h-4 w-4" />
+                <span>{item.name}</span>
+              </Link>
+            ))}
+          </nav>
+        )}
       </div>
 
       {/* Titre et description de la page */}
@@ -131,8 +156,6 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ title, description, action
   );
 };
 
-// Version mobile responsive avec drawer (optionnel pour l'avenir)
 export const MobileNavigation: React.FC = () => {
-  // Implémentation future pour la navigation mobile
   return null;
 };

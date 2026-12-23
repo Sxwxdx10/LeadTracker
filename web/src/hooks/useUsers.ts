@@ -207,7 +207,6 @@ export function useUsers(initialParams?: UserQueryParams): UseUsersResult {
       try {
         await Promise.all([
           fetchUsers(),
-          fetchStats().catch(() => console.log('Stats not available')),
           fetchRoles().catch(() => console.log('Roles not available'))
         ]);
       } catch (error) {

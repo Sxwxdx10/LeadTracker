@@ -6,13 +6,13 @@ import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/contexts/AuthContext';
 import { usersApi } from '@/lib/users-api';
 import { User, UserInvitation, InviteUserDto, USER_ROLES, ROLE_DISPLAY_NAMES } from '@/types/user';
-import { Building2, Globe, CreditCard, Plug, Settings, Save, Upload, Check, AlertCircle, Mail, Phone, MapPin, Shield, Users, UserPlus, X, RefreshCw, Copy, Clock } from 'lucide-react';
+import { Building2, Globe, Settings, Save, Upload, AlertCircle, Mail, Phone, MapPin, Users, UserPlus, X, RefreshCw, Copy, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 
 export default function OrganizationSettingsPage() {
-  const [activeTab, setActiveTab] = useState<'info' | 'domain' | 'billing' | 'integrations' | 'members'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'members'>('info');
   const [isEditing, setIsEditing] = useState(false);
   const { organization, isLoading, error, fetchOrganization, updateOrganization, uploadLogo } = useOrganization();
   const { user } = useAuth();
@@ -198,37 +198,8 @@ export default function OrganizationSettingsPage() {
     }
   }, [organization]);
 
-  const billingSettings = {
-    plan: {
-      name: 'Professional',
-      price: 79,
-      currency: 'USD',
-      interval: 'monthly',
-      features: [
-        'Leads illimités',
-        '10 utilisateurs',
-        'Support prioritaire',
-        'Toutes les intégrations'
-      ]
-    },
-    nextBillingDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
-  };
-
-  const integrations = [
-    {
-      id: 'mailchimp',
-      name: 'Mailchimp',
-      description: 'Synchronisation des leads avec Mailchimp',
-      status: 'active',
-      lastSync: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
-    }
-  ];
-
   const tabs = [
     { id: 'info', label: 'Informations', icon: Building2 },
-    { id: 'domain', label: 'Domaine', icon: Globe },
-    { id: 'billing', label: 'Facturation', icon: CreditCard },
-    { id: 'integrations', label: 'Intégrations', icon: Plug },
     { id: 'members', label: 'Membres', icon: Users, adminOnly: true }
   ];
 
@@ -632,141 +603,6 @@ export default function OrganizationSettingsPage() {
                       )}
                     </div>
                   </div>
-                </div>
-              </div>
-            )}
-
-            {/* Section Domaine */}
-            {activeTab === 'domain' && (
-              <div className="space-y-6">
-                <h2 className="text-xl font-semibold text-gray-900">
-                  Gestion du domaine
-                </h2>
-                
-                <div className="bg-brand-50 border border-brand-200 rounded-md p-4">
-                  <div className="flex">
-                    <Globe className="h-5 w-5 text-brand-400" />
-                    <div className="ml-3">
-                      <h3 className="text-sm font-medium text-brand-800">
-                        Domaine actuel
-                      </h3>
-                      <p className="text-sm text-brand-700 mt-1">
-                        Votre organisation est accessible via : <strong>{organization?.domain || ''}.leadtracker.app</strong>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-center py-8">
-                  <Shield className="mx-auto h-12 w-12 text-gray-400" />
-                  <h3 className="mt-2 text-sm font-medium text-gray-900">
-                    Configuration du domaine personnalisé
-                  </h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Cette fonctionnalité sera disponible dans une prochaine version.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* Section Facturation */}
-            {activeTab === 'billing' && (
-              <div className="space-y-6">
-                <h2 className="text-xl font-semibold text-gray-900">
-                  Paramètres de facturation
-                </h2>
-
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-medium text-gray-900">Plan actuel</h3>
-                    <Badge variant="default">{billingSettings.plan.name}</Badge>
-                  </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <p className="text-sm text-gray-600">Prix</p>
-                      <p className="text-2xl font-bold text-gray-900">
-                        ${billingSettings.plan.price}
-                        <span className="text-sm font-normal text-gray-500">/mois</span>
-                      </p>
-                    </div>
-                    
-                    <div>
-                      <p className="text-sm text-gray-600">Prochaine facturation</p>
-                      <p className="text-lg font-medium text-gray-900">
-                        {new Date(billingSettings.nextBillingDate).toLocaleDateString('fr-FR')}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-6">
-                    <h4 className="text-sm font-medium text-gray-900 mb-2">Fonctionnalités incluses</h4>
-                    <ul className="space-y-1">
-                      {billingSettings.plan.features.map((feature, index) => (
-                        <li key={index} className="flex items-center text-sm text-gray-600">
-                          <Check className="h-4 w-4 text-green-500 mr-2" />
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="text-center py-8">
-                  <CreditCard className="mx-auto h-12 w-12 text-gray-400" />
-                  <h3 className="mt-2 text-sm font-medium text-gray-900">
-                    Gestion complète de la facturation
-                  </h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Gestion des paiements, factures et changements de plan à venir.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* Section Intégrations */}
-            {activeTab === 'integrations' && (
-              <div className="space-y-6">
-                <h2 className="text-xl font-semibold text-gray-900">
-                  Gestion des intégrations
-                </h2>
-
-                <div>
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">Intégrations actives</h3>
-                  <div className="space-y-4">
-                    {integrations.map((integration) => (
-                      <div key={integration.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
-                        <div className="flex items-center space-x-4">
-                          <div className="w-10 h-10 bg-brand-100 rounded-lg flex items-center justify-center">
-                            <Plug className="h-5 w-5 text-brand-600" />
-                          </div>
-                          <div>
-                            <h4 className="font-medium text-gray-900">{integration.name}</h4>
-                            <p className="text-sm text-gray-500">{integration.description}</p>
-                            <p className="text-xs text-gray-400">
-                              Dernière synchronisation : {new Date(integration.lastSync).toLocaleString('fr-FR')}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center space-x-3">
-                          <Badge variant="success">Actif</Badge>
-                          <Button variant="outline" size="sm">
-                            Configurer
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="text-center py-8">
-                  <Plug className="mx-auto h-12 w-12 text-gray-400" />
-                  <h3 className="mt-2 text-sm font-medium text-gray-900">
-                    Catalogue d&apos;intégrations
-                  </h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Connectez Lead Tracker avec vos outils préférés (Mailchimp, Slack, Zapier, etc.)
-                  </p>
                 </div>
               </div>
             )}

@@ -264,13 +264,11 @@ const kanbanApi = {
       updateData.email = currentLead.email;
     }
     
-    // PhoneNumber: only include if it matches Canadian format
     if (currentLead.phoneNumber) {
-      const phoneRegex = /^\+?1\d{10}$/;
+      const phoneRegex = /^\+[1-9]\d{7,14}$/;
       if (phoneRegex.test(currentLead.phoneNumber)) {
         updateData.phoneNumber = currentLead.phoneNumber;
       }
-      // If it doesn't match, don't include it (backend will keep existing value)
     }
     
     // Website: only include if it's a valid URL

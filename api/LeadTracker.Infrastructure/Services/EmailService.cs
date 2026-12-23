@@ -34,6 +34,20 @@ public class EmailService : IEmailService
         _fromName = _configuration["Email:FromName"] ?? "Lead Tracker";
     }
 
+    private SecureSocketOptions SmtpSecurity()
+    {
+        var localCatcher = _smtpPort == 1025
+            || string.Equals(_smtpHost, "localhost", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(_smtpHost, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(_smtpHost, "mailhog", StringComparison.OrdinalIgnoreCase);
+        if (localCatcher)
+        {
+            return SecureSocketOptions.None;
+        }
+
+        return _smtpPort == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+    }
+
     public async Task<bool> SendUserInvitationAsync(UserInvitationEmail invitation)
     {
         try
@@ -50,7 +64,7 @@ public class EmailService : IEmailService
             message.Body = bodyBuilder.ToMessageBody();
 
             using var client = new SmtpClient();
-            await client.ConnectAsync(_smtpHost, _smtpPort, SecureSocketOptions.None);
+            await client.ConnectAsync(_smtpHost, _smtpPort, SmtpSecurity());
             
             if (!string.IsNullOrEmpty(_smtpUser))
             {
@@ -86,7 +100,7 @@ public class EmailService : IEmailService
             message.Body = bodyBuilder.ToMessageBody();
 
             using var client = new SmtpClient();
-            await client.ConnectAsync(_smtpHost, _smtpPort, SecureSocketOptions.None);
+            await client.ConnectAsync(_smtpHost, _smtpPort, SmtpSecurity());
             
             if (!string.IsNullOrEmpty(_smtpUser))
             {
@@ -122,7 +136,7 @@ public class EmailService : IEmailService
             message.Body = bodyBuilder.ToMessageBody();
 
             using var client = new SmtpClient();
-            await client.ConnectAsync(_smtpHost, _smtpPort, SecureSocketOptions.None);
+            await client.ConnectAsync(_smtpHost, _smtpPort, SmtpSecurity());
             
             if (!string.IsNullOrEmpty(_smtpUser))
             {
@@ -341,7 +355,7 @@ This verification link will expire in 24 hours.
             message.Body = bodyBuilder.ToMessageBody();
 
             using var client = new SmtpClient();
-            await client.ConnectAsync(_smtpHost, _smtpPort, SecureSocketOptions.None);
+            await client.ConnectAsync(_smtpHost, _smtpPort, SmtpSecurity());
             
             if (!string.IsNullOrEmpty(_smtpUser))
             {
