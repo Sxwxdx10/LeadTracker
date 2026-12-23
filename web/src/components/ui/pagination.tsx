@@ -71,7 +71,7 @@ export default function Pagination({
         >
           Précédent
         </Button>
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-gray-700" aria-current="page">
           Page {currentPage} / {totalPages}
         </p>
         <Button
@@ -127,6 +127,7 @@ export default function Pagination({
                   variant={isCurrentPage ? "default" : "outline"}
                   size="sm"
                   onClick={() => onPageChange(page as number)}
+                  aria-current={isCurrentPage ? 'page' : undefined}
                   className={cn(
                     "relative inline-flex items-center px-4 py-2 text-sm font-semibold ring-1 ring-inset ring-gray-300 focus:z-20 focus:outline-offset-0",
                     isCurrentPage
