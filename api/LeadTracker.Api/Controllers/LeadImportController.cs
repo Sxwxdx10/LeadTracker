@@ -13,6 +13,11 @@ namespace LeadTracker.Api.Controllers;
 [Authorize]
 public class LeadImportController : ControllerBase
 {
+    private static readonly System.Text.Json.JsonSerializerOptions CsvMappingJsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly ILeadImportService _importService;
     private readonly ILogger<LeadImportController> _logger;
 
@@ -56,7 +61,7 @@ public class LeadImportController : ControllerBase
             CsvMappingDto mapping;
             if (!string.IsNullOrWhiteSpace(mappingJson))
             {
-                mapping = System.Text.Json.JsonSerializer.Deserialize<CsvMappingDto>(mappingJson) 
+                mapping = System.Text.Json.JsonSerializer.Deserialize<CsvMappingDto>(mappingJson, CsvMappingJsonOptions) 
                           ?? new CsvMappingDto
                           {
                               Delimiter = delimiter ?? ",",
@@ -119,7 +124,7 @@ public class LeadImportController : ControllerBase
             CsvMappingDto mapping;
             if (!string.IsNullOrWhiteSpace(mappingJson))
             {
-                mapping = System.Text.Json.JsonSerializer.Deserialize<CsvMappingDto>(mappingJson) 
+                mapping = System.Text.Json.JsonSerializer.Deserialize<CsvMappingDto>(mappingJson, CsvMappingJsonOptions) 
                           ?? new CsvMappingDto();
             }
             else

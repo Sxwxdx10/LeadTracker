@@ -48,8 +48,8 @@ export default function ProfilePage() {
   
   // États de chargement
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
-  const [isLoadingPassword, setIsLoadingPassword] = useState(false);
-  const [isLoadingNotifications, setIsLoadingNotifications] = useState(false);
+  const [isLoadingPassword] = useState(false);
+  const [isLoadingNotifications] = useState(false);
   
   // Données du formulaire
   const [profileData, setProfileData] = useState<ProfileFormData>({
@@ -175,39 +175,7 @@ export default function ProfilePage() {
     
     if (!validatePassword()) return;
     
-    setIsLoadingPassword(true);
-    setPasswordError('');
-
-    try {
-      // TODO: Intégrer avec l'API
-      await new Promise(resolve => setTimeout(resolve, 2000)); // Simulation
-      console.log('Mot de passe changé');
-      setPasswordData({
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: '',
-      });
-      setIsChangingPassword(false);
-    } catch {
-      setPasswordError('Erreur lors du changement de mot de passe');
-    } finally {
-      setIsLoadingPassword(false);
-    }
-  };
-
-  // Sauvegarde des paramètres de notification
-  const handleNotificationsSave = async () => {
-    setIsLoadingNotifications(true);
-
-    try {
-      // TODO: Intégrer avec l'API
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulation
-      console.log('Paramètres de notification sauvegardés:', notificationSettings);
-    } catch {
-      console.error('Erreur lors de la sauvegarde des paramètres');
-    } finally {
-      setIsLoadingNotifications(false);
-    }
+    setPasswordError('Le changement de mot de passe depuis le profil n\'est pas disponible. Utilisez Mot de passe oublié sur la page de connexion.');
   };
 
   // Redirection si pas connecté
@@ -621,11 +589,11 @@ export default function ProfilePage() {
                   <h3 className="text-lg font-medium text-gray-900">
                     Paramètres de notification
                   </h3>
+                  <p className="text-sm text-gray-600">Ces préférences ne sont pas encore enregistrées.</p>
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={handleNotificationsSave}
-                    disabled={isLoadingNotifications}
+                    disabled
                     className="flex items-center gap-2"
                   >
                     {isLoadingNotifications ? (

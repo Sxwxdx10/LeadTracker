@@ -88,7 +88,7 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
         normalizedMapping[csvColumn] = leadField.toLowerCase();
       }
       
-      const csvMapping: CsvMapping = { columnMapping: normalizedMapping, skipFirstRow: true, delimiter: ', ', skipDuplicates: true };
+      const csvMapping: CsvMapping = { columnMapping: normalizedMapping, skipFirstRow: true, delimiter: ',', skipDuplicates: true };
 
       const result = await leadImportApi.importCsv(file, csvMapping);
 

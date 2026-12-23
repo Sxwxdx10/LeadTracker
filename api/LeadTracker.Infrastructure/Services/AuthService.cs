@@ -632,7 +632,7 @@ public class AuthService : IAuthService
             
             if (organization == null)
             {
-                return false; // Don't reveal if organization exists
+                return true; // Don't reveal if organization exists
             }
 
             // Find user by email and organization
@@ -642,14 +642,14 @@ public class AuthService : IAuthService
             
             if (domainUser == null)
             {
-                return false; // Don't reveal if user exists
+                return true; // Don't reveal if user exists
             }
 
             // Get the ApplicationUser from Identity
             var user = await _userManager.FindByIdAsync(domainUser.IdentityUserId.ToString());
             if (user == null)
             {
-                return false; // Don't reveal if user exists
+                return true; // Don't reveal if user exists
             }
 
             // Generate reset token
@@ -660,13 +660,18 @@ public class AuthService : IAuthService
                 var frontendBaseUrl = _configuration?["Frontend:BaseUrl"] ?? "http://localhost:3000";
                 var resetUrl = $"{frontendBaseUrl.TrimEnd('/')}/reset-password?email={Uri.EscapeDataString(user.Email ?? request.Email)}&token={Uri.EscapeDataString(token)}";
 
-                await _emailService.SendPasswordResetEmailAsync(new PasswordResetEmail
+                var emailSent = await _emailService.SendPasswordResetEmailAsync(new PasswordResetEmail
                 {
                     ToEmail = user.Email ?? request.Email,
                     ToName = user.FullName,
                     ResetToken = token,
                     ResetUrl = resetUrl
                 });
+                if (!emailSent)
+                {
+                    _logger.LogError("Password reset email could not be sent to {Email}", user.Email);
+                    return false;
+                }
             }
 
             _logger.LogInformation("Password reset initiated for {Email}", user.Email);
