@@ -1,0 +1,225 @@
+---
+title: "Relansly — epics et stories"
+status: draft
+created: "2026-12-23"
+updated: "2026-12-23"
+sources:
+  - docs/product/prd.fr.md
+  - docs/product/architecture.fr.md
+  - GitHub issues #37, #38, #46, #47, #48, #49, #51-#58
+  - Décisions propriétaire 2026-12-23
+---
+
+# Relansly — epics et stories
+
+Initiative : rendre Relansly prêt pour une bêta privée, puis livrer la capture revue. Parent backlog : [#38](https://github.com/Sxwxdx10/LeadTracker/issues/38). Les stories ci-dessous **reprennent les issues GitHub ouvertes**. Les trous sont marqués **Proposition**. Aucune issue parallèle n’est inventée comme si elle existait déjà.
+
+Ordre propriétaire 2026-12-23 : e2e tous navigateurs sur `main` → #58 → #37 → #47 → #48 → reste #46/#49 (marque Relansly) → capture à partir de #52.
+
+Les bandes OKR chiffrées ne sont pas fixées. « Done when » reprend les issues.
+
+## Initiative
+
+**Résultat :** un testeur peut utiliser Relansly sur l’hôte bêta, en français ou en anglais, avec isolation tenant, e-mails réels, et plus tard une capture revue.
+
+**Done when :** #37, #46, #47, #48, #49, #51–#58 clos selon leurs critères, et le chemin #38 tenu. #38 se ferme quand ces enfants sont clos.
+
+**Hors initiative :** contact automatique du lead ; inbox ; lancement public daté.
+
+## E01 — Qualité de livraison
+
+- covers: CAP-1
+- issues: [#58](https://github.com/Sxwxdx10/LeadTracker/issues/58), [#37](https://github.com/Sxwxdx10/LeadTracker/issues/37)
+- after: aucun
+- risk: high (`main` construira les images au prochain push)
+
+**Outcome :** `main` et les PR construisent, testent et scannent sans bypass.
+
+**Done when :** critères #37 et #58 ; matrice Playwright complète verte sur `main`.
+
+### S-E01-1 — Proposition — e2e tous navigateurs sur `main`
+
+Pas d’issue dans la liste fournie. L’ordre propriétaire commence ici. CI actuelle : Chromium seulement en PR ; matrice complète sur `main` (`chromium`, `firefox`, `webkit`, Mobile Chrome, Mobile Safari).
+
+Verify: `pnpm exec playwright test` contre API + `next start` comme `ci.yml` sur `main`.
+
+### S-E01-2 — Issue #58 — image Docker web pnpm 12
+
+`web/Dockerfile` échoue : corepack de `node:20-alpine` cherche `pnpm.cjs`. CI ne construit l’image qu’après merge sur `main`. Documenter aussi `JWT__SecretKey` pour un clone frais.
+
+Verify: `docker compose up --build` démarre `web` et `api` ; CI construit l’image web en PR.
+
+### S-E01-3 — Issue #37 — retirer les bypass CI et findings restants
+
+Encore présents : `pnpm audit` avec `continue-on-error: true` ; `zod` advisory ; `ignoreBuildErrors` / `ignoreDuringBuilds` ; image `node:20-alpine`.
+
+Verify: CI verte sans ces drapeaux ; Trivy filesystem et image propres.
+
+## E02 — Porte bêta
+
+- covers: CAP-2
+- issues: [#47](https://github.com/Sxwxdx10/LeadTracker/issues/47)
+- after: E01
+- risk: high
+
+**Outcome :** un déploiement bêta sert web + API, fichiers persistants, sauvegarde, TLS, e-mail, suppression de compte.
+
+**Done when :** « Still missing » de #47, sur la cible OVH/GHCR plutôt qu’Azure.
+
+Déjà fait par PR #59 (ne pas rouvrir) : métriques scopées, refresh hors JSON, révocation à la désactivation, CORS Nginx, export org, désactivation org.
+
+### S-E02-1 — Issue #47 — persistance des fichiers uploadés
+
+Aujourd’hui `./uploads`. Doit survivre à un déploiement et rester lisible seulement par l’org.
+
+### S-E02-2 — Issue #47 — sauvegarde et restauration Postgres
+
+Aucune automatisation aujourd’hui. Décision : sauvegarde nocturne hors serveur. Destination : OQ-A1.
+
+### S-E02-3 — Issue #47 + décision — déploiement bêta TLS
+
+`deploy.yml` cible Azure. Cible : VPS OVHcloud Canada, docker-compose, proxy TLS.
+
+### S-E02-4 — Proposition — publier les images sur GHCR
+
+Décision 2026-12-23. CI pousse encore `leadtracker.azurecr.io`. Pas d’issue dédiée dans la liste.
+
+### S-E02-5 — Issue #47 + décision — SMTP invitations et reset
+
+Même SMTP Brevo que le digest. EmailService MailKit déjà présent. MailHog en local.
+
+### S-E02-6 — Issue #47 — suppression de compte utilisateur
+
+Un utilisateur ne peut pas encore supprimer son propre compte. La suppression d’org désactive le tenant.
+
+## E03 — Rappels et digest
+
+- covers: CAP-3
+- issues: [#48](https://github.com/Sxwxdx10/LeadTracker/issues/48)
+- after: E02 (SMTP/TLS e-mail)
+- risk: medium
+
+**Outcome :** un rappel dû n’atteint que son organisation ; le digest part par e-mail.
+
+**Done when :** « Still missing » de #48.
+
+Déjà fait par PR #59 : jobs planifiés dashboard off ; lecture des tâches hors filtre tenant pour le traitement.
+
+### S-E03-1 — Issue #48 — preuve d’isolation des rappels
+
+Verify: une tâche due dans l’org A notifie A seulement, pas B.
+
+### S-E03-2 — Issue #48 + décision — digest e-mail Brevo
+
+Aujourd’hui notification in-app. ADR-004 décrit un e-mail 7:00. Planification actuelle : `0 11 * * *` (7:00 Toronto seulement en heure normale).
+
+### S-E03-3 — Proposition — fuseau du digest
+
+Lié à #48. Aucune décision propriétaire sur le fuseau hors EST. Question ouverte OQ-P10.
+
+## E04 — Produit restant et marque Relansly
+
+- covers: CAP-4
+- issues: [#46](https://github.com/Sxwxdx10/LeadTracker/issues/46), [#49](https://github.com/Sxwxdx10/LeadTracker/issues/49)
+- after: E01 ; ordre propriétaire après E03
+- risk: medium
+
+**Outcome :** l’UI restante parle aux API live ; le produit s’appelle Relansly dans l’interface, bilingue, CAD.
+
+**Done when :** restes #46 et #49.
+
+Déjà fait par PR #59 pour #46 : étapes, commentaires, filtres enregistrés, changement d’étape, tap-to-call, seed répétable. Pour #49 : marque pipeline temporaire, favicon, image de partage, manifeste ; indexation off sauf `NEXT_PUBLIC_ALLOW_INDEXING=true`.
+
+### S-E04-1 — Issue #46 — suggestions de recherche
+
+L’UI n’appelle pas `GET /api/leads/search-suggestions`.
+
+### S-E04-2 — Issue #46 — activités et pièces jointes sur la fiche lead
+
+La fiche masque encore activités et pièces jointes.
+
+### S-E04-3 — Issue #49 — marque UI Relansly
+
+Nom décidé le 2026-12-23. L’UI, `layout.tsx`, manifeste et README disent encore Lead Tracker. Logo aligné sur Relansly encore ouvert.
+
+### S-E04-4 — Issue #49 + décision — UI bilingue, français d’abord
+
+`LanguageProvider` n’est monté que dans les tests. `useTranslation` n’est pas utilisé par les écrans. Fichiers `fr.json` / `en.json` existent.
+
+### S-E04-5 — Issue #49 + décision — devise CAD
+
+Le code formate encore souvent en USD. CAD est déjà une option d’organisation.
+
+### S-E04-6 — Issue #49 — indexation de production
+
+Rester noindex tant que le nom n’est pas public. Domaine : OQ-P3. USPTO / marques / réseaux : OQ-P4.
+
+## E05 — Capture
+
+- covers: CAP-5
+- issues: [#51](https://github.com/Sxwxdx10/LeadTracker/issues/51) parent ; stories [#52](https://github.com/Sxwxdx10/LeadTracker/issues/52)–[#57](https://github.com/Sxwxdx10/LeadTracker/issues/57)
+- after: E02 (fichiers tenant) ; ordre propriétaire après E04
+- risk: high (données personnelles, extraction)
+
+**Outcome :** chaque source produit un lead et une prochaine action après revue.
+
+**Done when :** #51. Ordre interne de #51 : #52, #53, #54, #57, #55, #56.
+
+### S-E05-1 — Issue #52 — revue partagée avant enregistrement
+
+Rien n’est sauvé avant confirmation. Confirmation crée le lead et une tâche liée.
+
+### S-E05-2 — Issue #53 — capture d’écran vers la revue
+
+OCR navigateur déjà amorcé (`tesseract.js`). Sources : contact téléphone, Maps, LinkedIn, chat.
+
+### S-E05-3 — Issue #54 — revue des lignes tableur
+
+S’appuyer sur l’import CSV/Sheets existant. Aperçu, mapping, doublons, prochaine action de lot.
+
+### S-E05-4 — Issue #57 — isolation des captures
+
+Fichiers, transcriptions, corps d’e-mail visibles seulement dans le tenant. Pas de contact du lead.
+
+### S-E05-5 — Issue #55 — e-mail transféré
+
+Adresse de capture par organisation. Expéditeur inconnu rejeté. Fournisseur d’entrée : OQ-P5.
+
+### S-E05-6 — Issue #56 — note vocale
+
+Enregistrement ou upload, transcription, revue. Service : OQ-P7. Après #52 et #53.
+
+## Stories proposées (écarts)
+
+| ID | Pourquoi | Epic |
+| --- | --- | --- |
+| S-E01-1 | Ordre propriétaire sans issue dans la liste | E01 |
+| S-E02-4 | Décision GHCR sans issue dédiée | E02 |
+| S-E03-3 | Fuseau digest non tranché | E03 |
+| — | Pointer `_bmad/config.toml` vers `docs/product` | hors backlog produit ; suggestion PR seulement |
+
+## Couverture des issues ouvertes
+
+| Issue | Story |
+| --- | --- |
+| #37 | S-E01-3 |
+| #38 | Initiative (parent) |
+| #46 | S-E04-1, S-E04-2 |
+| #47 | S-E02-1, S-E02-2, S-E02-3, S-E02-5, S-E02-6 |
+| #48 | S-E03-1, S-E03-2 |
+| #49 | S-E04-3, S-E04-4, S-E04-5, S-E04-6 |
+| #51 | E05 |
+| #52 | S-E05-1 |
+| #53 | S-E05-2 |
+| #54 | S-E05-3 |
+| #55 | S-E05-5 |
+| #56 | S-E05-6 |
+| #57 | S-E05-4 |
+| #58 | S-E01-2 |
+
+## Questions ouvertes
+
+Reprendre OQ-B*, OQ-P*, OQ-A* des autres documents. Pour le backlog :
+
+- OQ-E1 — Créer des issues GitHub pour S-E01-1, S-E02-4 et S-E03-3 ?
+- OQ-E2 — #38 reste-t-il l’umbrella jusqu’à la capture, ou se ferme-t-il à la porte bêta ?
