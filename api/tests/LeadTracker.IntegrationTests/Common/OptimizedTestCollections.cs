@@ -13,25 +13,25 @@ public static class OptimizedTestCollections
     /// Database tests collection - optimized for database operations
     /// Uses shared PostgreSQL container for better performance
     /// </summary>
-    public const string Database = "DatabaseTests";
+    public const string Database = "OptimizedDatabaseTests";
     
     /// <summary>
     /// API tests collection - optimized for HTTP operations
     /// Uses in-memory database for faster execution
     /// </summary>
-    public const string Api = "ApiTests";
+    public const string Api = "OptimizedApiTests";
     
     /// <summary>
     /// Security tests collection - optimized for security testing
     /// Uses isolated containers for security validation
     /// </summary>
-    public const string Security = "SecurityTests";
+    public const string Security = "OptimizedSecurityTests";
     
     /// <summary>
     /// Performance tests collection - optimized for performance testing
     /// Uses dedicated performance-optimized containers
     /// </summary>
-    public const string Performance = "PerformanceTests";
+    public const string Performance = "OptimizedPerformanceTests";
 }
 
 /// <summary>

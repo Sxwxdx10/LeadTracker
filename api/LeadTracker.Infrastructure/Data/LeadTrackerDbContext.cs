@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using LeadTracker.Core.Entities;
 using LeadTracker.Core.Services;
 
@@ -10,6 +11,14 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
 {
     private readonly ITenantFilterService? _tenantFilterService;
     private readonly bool _disableTenantFiltering;
+
+    internal bool IsTenantFilteringDisabled => _disableTenantFiltering;
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        optionsBuilder.ReplaceService<IModelCacheKeyFactory, LeadTrackerModelCacheKeyFactory>();
+        base.OnConfiguring(optionsBuilder);
+    }
 
     public LeadTrackerDbContext(DbContextOptions<LeadTrackerDbContext> options) : base(options)
     {

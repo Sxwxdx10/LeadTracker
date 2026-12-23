@@ -2,7 +2,9 @@
 import '@testing-library/jest-dom'
 
 // Mock Next.js router
-jest.mock('next/navigation', () => ({
+jest.mock('next/navigation', () => {
+  const mockSearchParams = new URLSearchParams()
+  return {
   useRouter() {
     return {
       push: jest.fn(),
@@ -18,12 +20,13 @@ jest.mock('next/navigation', () => ({
     return '/'
   },
   useSearchParams() {
-    return new URLSearchParams()
+    return mockSearchParams
   },
   useParams() {
     return {}
   },
-}))
+  }
+})
 
 // Mock next-auth
 jest.mock('next-auth/react', () => ({
@@ -88,4 +91,3 @@ beforeAll(() => {
 afterAll(() => {
   console.error = originalError
 })
-

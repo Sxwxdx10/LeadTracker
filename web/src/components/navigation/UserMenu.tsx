@@ -2,12 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { 
-  UserCircleIcon, 
-  ArrowRightOnRectangleIcon,
-  Cog6ToothIcon,
-  BuildingOfficeIcon
-} from '@heroicons/react/24/outline';
+import { UserCircleIcon, ArrowRightOnRectangleIcon, Cog6ToothIcon, BuildingOfficeIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 
 export function UserMenu() {
@@ -43,12 +38,13 @@ export function UserMenu() {
   }
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="relative" ref={menuRef} data-testid="user-menu">
       {/* Bouton du menu utilisateur */}
       <Button
         variant="ghost"
         size="sm"
         onClick={() => setIsOpen(!isOpen)}
+        aria-label="Menu utilisateur"
         className="flex items-center gap-2 h-10 px-3 text-gray-700 hover:bg-gray-100"
       >
         <UserCircleIcon className="h-6 w-6 text-gray-500" />

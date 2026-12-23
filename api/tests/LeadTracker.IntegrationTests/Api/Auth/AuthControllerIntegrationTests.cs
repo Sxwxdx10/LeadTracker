@@ -45,10 +45,10 @@ public class AuthControllerIntegrationTests : IClassFixture<TestWebApplicationFa
             await context.UserRoles.ExecuteDeleteAsync();
             
             // Clean tasks (depends on leads and users)
-            await context.Tasks.ExecuteDeleteAsync();
+            await context.Tasks.IgnoreQueryFilters().ExecuteDeleteAsync();
             
             // Clean leads (depends on stages and users)
-            await context.Leads.ExecuteDeleteAsync();
+            await context.Leads.IgnoreQueryFilters().ExecuteDeleteAsync();
             
             // Force cleanup of any remaining leads (more aggressive approach)
             try
@@ -62,7 +62,7 @@ public class AuthControllerIntegrationTests : IClassFixture<TestWebApplicationFa
             }
             
             // Clean stages (depends on organizations)
-            await context.Stages.ExecuteDeleteAsync();
+            await context.Stages.IgnoreQueryFilters().ExecuteDeleteAsync();
             
             // Force cleanup of any remaining stages (more aggressive approach)
             try
@@ -76,7 +76,7 @@ public class AuthControllerIntegrationTests : IClassFixture<TestWebApplicationFa
             }
             
             // Clean business users (depends on organizations)
-            await context.BusinessUsers.ExecuteDeleteAsync();
+            await context.BusinessUsers.IgnoreQueryFilters().ExecuteDeleteAsync();
             
             // Force cleanup of any remaining business users (more aggressive approach)
             try

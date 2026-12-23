@@ -65,10 +65,7 @@ export const getStageFilterOptions = (stages: Stage[], leads: Lead[]) => {
       ).length;
     }
     
-    return {
-      value: stage.id,
-      label: `${stage.name} (${count})`,
-      count,
-    };
+    return { value: stage.id, label: `${stage.name } (${count})`,
+      count };
   });
 };

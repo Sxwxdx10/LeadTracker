@@ -172,7 +172,7 @@ function LoadingOverlayHarness() {
       <LoadingOverlay
         isVisible={overlay.isVisible}
         message={overlay.message}
-        progress={overlay.progress}
+        {...(overlay.progress !== undefined ? { progress: overlay.progress } : {})}
         showProgress={overlay.progress !== undefined}
       />
     </div>
@@ -228,7 +228,7 @@ describe('ContextMenu', () => {
     render(
       <ContextMenuHarness
         items={[
-          { label: 'Modifier', icon: PencilIcon, onClick: onEdit },
+          { label: 'Modifier', icon: ({ className }) => <PencilIcon className={className} />, onClick: onEdit },
           { label: 'Supprimer', onClick: onDelete, destructive: true },
           { label: 'Archiver', onClick: jest.fn(), disabled: true },
         ]}

@@ -20,10 +20,11 @@ test.describe('Login', () => {
   test('should login successfully with valid credentials', async ({ page }) => {
     await page.fill('input[name="email"]', testUsers.user.email);
     await page.fill('input[name="password"]', testUsers.user.password);
+    await page.fill('input[name="organizationDomain"]', testUsers.user.organizationDomain);
     await page.click('button[type="submit"]');
     
     // Should redirect to dashboard/leads/kanban
-    await expect(page).toHaveURL(/^\/(leads|kanban|dashboard)/, { timeout: 10000 });
+    await expect(page).toHaveURL(/\/(leads|kanban|dashboard)/, { timeout: 10000 });
     
     // Should be authenticated
     await expectAuthenticatedPage(page);
@@ -32,13 +33,14 @@ test.describe('Login', () => {
   test('should show error with invalid credentials', async ({ page }) => {
     await page.fill('input[name="email"]', 'invalid@example.com');
     await page.fill('input[name="password"]', 'wrongpassword');
+    await page.fill('input[name="organizationDomain"]', testUsers.user.organizationDomain);
     await page.click('button[type="submit"]');
     
     // Should stay on login page
     await expect(page).toHaveURL(/\/login/);
     
     // Should show error message
-    await expect(page.locator('.error, [role="alert"], .text-red-500')).toBeVisible();
+    await expect(page.locator('p.text-red-600')).toBeVisible();
   });
 
   test('should show validation errors for empty fields', async ({ page }) => {
@@ -59,10 +61,11 @@ test.describe('Login', () => {
   test('should show validation error for invalid email format', async ({ page }) => {
     await page.fill('input[name="email"]', 'invalid-email');
     await page.fill('input[name="password"]', 'password123');
+    await page.fill('input[name="organizationDomain"]', testUsers.user.organizationDomain);
     await page.click('button[type="submit"]');
     
     // Should show validation error
-    await expect(page.locator('.error, [role="alert"]')).toBeVisible();
+    await expect(page.locator('input[name="email"]:invalid, p.text-red-600')).toBeVisible();
   });
 
   test('should have link to register page', async ({ page }) => {
@@ -125,16 +128,16 @@ test.describe('Login', () => {
 });
 
 test.describe('Login - Demo Mode', () => {
-  test('should login in demo mode when API is unavailable', async ({ page }) => {
-    // This test assumes demo mode is active when NEXT_PUBLIC_API_URL is not set
+  test('should reject demo credentials because demo login is disabled', async ({ page }) => {
     await page.goto('/login');
-    
+
     await page.fill('input[name="email"]', 'demo@example.com');
     await page.fill('input[name="password"]', 'demo123');
+    await page.fill('input[name="organizationDomain"]', 'demo-org');
     await page.click('button[type="submit"]');
-    
-    // Should still redirect even in demo mode
-    await expect(page).toHaveURL(/^\/(leads|kanban|dashboard)/, { timeout: 10000 });
+
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.locator('p.text-red-600')).toBeVisible();
   });
 });
 
@@ -149,6 +152,7 @@ test.describe('Login - Security', () => {
     await page.goto('/login');
     await page.fill('input[name="email"]', testUsers.user.email);
     await page.fill('input[name="password"]', testUsers.user.password);
+    await page.fill('input[name="organizationDomain"]', testUsers.user.organizationDomain);
     await page.click('button[type="submit"]');
     
     // Check that password is not in URL

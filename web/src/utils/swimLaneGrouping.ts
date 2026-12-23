@@ -1,18 +1,13 @@
 import { KanbanLead, KanbanColumn } from '@/types/kanban';
-import { SwimLaneType, SwimLaneGrouping, SwimLaneData, AssigneeGroup, PriorityGroup, SwimLaneMetrics } from '@/types/swimlanes';
+import { SwimLaneType, SwimLaneData, SwimLaneMetrics } from '@/types/swimlanes';
 import { calculateGroupMetrics, calculatePriority } from '@/utils/cardUtils';
-
-// Format percentage helper
-const formatPercentage = (value: number): string => {
-  return `${Math.round(value)}%`;
-};
 
 /**
  * Group leads by assignee
  */
 export const groupByAssignee = (
   leads: KanbanLead[], 
-  columns: KanbanColumn[]
+  _columns: KanbanColumn[]
 ): SwimLaneData[] => {
   const assigneeMap = new Map<string, KanbanLead[]>();
   
@@ -25,7 +20,6 @@ export const groupByAssignee = (
   });
 
   const lanes: SwimLaneData[] = [];
-  let order = 0;
 
   assigneeMap.forEach((leadList, assigneeId) => {
     const firstLead = leadList[0];
@@ -54,8 +48,6 @@ export const groupByAssignee = (
       leads: leadList.map(l => l.id),
       metrics
     });
-    
-    order++;
   });
 
   return lanes;
@@ -66,8 +58,8 @@ export const groupByAssignee = (
  */
 export const groupByPriority = (
   leads: KanbanLead[],
-  highThreshold: number = 70,
-  mediumThreshold: number = 40
+  _highThreshold: number = 70,
+  _mediumThreshold: number = 40
 ): SwimLaneData[] => {
   const priorityMap = new Map<'high' | 'medium' | 'low', KanbanLead[]>();
   

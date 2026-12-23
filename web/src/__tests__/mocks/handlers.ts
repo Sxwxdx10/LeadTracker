@@ -8,6 +8,8 @@ export const mockUser = {
   email: 'test@example.com',
   firstName: 'Test',
   lastName: 'User',
+  fullName: 'Test User',
+  roles: ['User'],
   role: 'User',
   organizationId: 'org-1',
   isActive: true,
@@ -18,6 +20,7 @@ export const mockUser = {
 export const mockOrganization = {
   id: 'org-1',
   name: 'Test Organization',
+  domain: 'test-org',
   slug: 'test-org',
   isActive: true,
   createdAt: '2024-01-01T00:00:00Z',

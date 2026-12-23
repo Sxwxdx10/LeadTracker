@@ -1,12 +1,7 @@
 'use client';
 
 import React from 'react';
-import { 
-  ChartBarIcon, 
-  CurrencyDollarIcon, 
-  ClockIcon, 
-  UserGroupIcon 
-} from '@heroicons/react/24/outline';
+import { ChartBarIcon, CurrencyDollarIcon, ClockIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 
 const metrics = [
   {

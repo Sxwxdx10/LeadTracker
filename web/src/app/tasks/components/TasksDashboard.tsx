@@ -1,13 +1,7 @@
 'use client';
 
 import React from 'react';
-import { 
-  CheckCircleIcon, 
-  ClockIcon, 
-  ExclamationTriangleIcon,
-  ListBulletIcon,
-  CalendarIcon
-} from '@heroicons/react/24/outline';
+import { CheckCircleIcon, ClockIcon, ExclamationTriangleIcon, ListBulletIcon, CalendarIcon } from '@heroicons/react/24/outline';
 import { TaskStats } from '@/hooks/useTasks';
 
 interface TasksDashboardProps {

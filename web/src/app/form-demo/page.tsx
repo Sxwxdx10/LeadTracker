@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { Select, Textarea, Checkbox, Radio, DatePicker, FileUpload } from '@/components/ui/forms';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 
 export default function FormComponentsDemo() {
   const [formData, setFormData] = useState({

@@ -4,8 +4,9 @@ import { CacheProvider, useCacheContext } from '@/contexts/CacheContext'
 import { LanguageProvider, useLanguage } from '@/contexts/LanguageContext'
 import { cacheUtils } from '@/hooks/useCache'
 
-const cacheWrapper = ({ children }: { children: React.ReactNode }) =>
-  React.createElement(CacheProvider, null, children)
+const cacheWrapper = ({ children }: { children: React.ReactNode }) => (
+  <CacheProvider>{children}</CacheProvider>
+)
 
 describe('CacheContext', () => {
   beforeEach(() => {
@@ -99,8 +100,9 @@ describe('LanguageContext', () => {
 
   it('loads a stored language and persists later changes', async () => {
     localStorage.setItem('leadtracker-language', 'en')
-    const wrapper = ({ children }: { children: React.ReactNode }) =>
-      React.createElement(LanguageProvider, { defaultLanguage: 'fr' }, children)
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <LanguageProvider defaultLanguage="fr">{children}</LanguageProvider>
+    )
 
     const { result } = renderHook(() => useLanguage(), { wrapper })
 
@@ -121,8 +123,9 @@ describe('LanguageContext', () => {
       configurable: true,
       value: 'en-US',
     })
-    const wrapper = ({ children }: { children: React.ReactNode }) =>
-      React.createElement(LanguageProvider, null, children)
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <LanguageProvider>{children}</LanguageProvider>
+    )
 
     const { result } = renderHook(() => useLanguage(), { wrapper })
     await waitFor(() => expect(result.current.language).toBe('en'))
@@ -134,8 +137,9 @@ describe('LanguageContext', () => {
       configurable: true,
       value: 'de-DE',
     })
-    const wrapper = ({ children }: { children: React.ReactNode }) =>
-      React.createElement(LanguageProvider, { defaultLanguage: 'fr' }, children)
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <LanguageProvider defaultLanguage="fr">{children}</LanguageProvider>
+    )
 
     const { result } = renderHook(() => useLanguage(), { wrapper })
     await waitFor(() => expect(document.documentElement.lang).toBe('fr'))

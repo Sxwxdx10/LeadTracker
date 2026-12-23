@@ -21,6 +21,7 @@ public class WorkingTenantIsolationTests : IClassFixture<TestWebApplicationFacto
     private Guid _orgId1;
     private Guid _orgId2;
     private string _authToken = string.Empty;
+    private string _org1Name = string.Empty;
 
     public WorkingTenantIsolationTests(TestWebApplicationFactory factory)
     {
@@ -35,37 +36,41 @@ public class WorkingTenantIsolationTests : IClassFixture<TestWebApplicationFacto
         var context = scope.ServiceProvider.GetRequiredService<LeadTrackerDbContext>();
         var authService = scope.ServiceProvider.GetRequiredService<IAuthService>();
 
-        // Ensure database is created
         await context.Database.EnsureCreatedAsync();
 
-        // Get the first organization and user
-        var organization = await context.Organizations.FirstAsync();
-        var user = await context.BusinessUsers.FirstAsync();
+        var uniqueId = Guid.NewGuid().ToString("N")[..8];
+        var registerResult = await authService.RegisterAsync(new LeadTracker.Core.Models.RegisterRequest
+        {
+            Email = $"tenant-{uniqueId}@leadtracker.test",
+            Password = "TestPassword123!",
+            ConfirmPassword = "TestPassword123!",
+            FirstName = "Tenant",
+            LastName = "User",
+            OrganizationName = $"Tenant Org {uniqueId}",
+            OrganizationDomain = $"tenant-{uniqueId}.test"
+        });
 
-        // Create a test user account
-        var testUser = new ApplicationUser
+        _authToken = registerResult.AccessToken;
+        _orgId1 = registerResult.Organization.Id;
+        _org1Name = registerResult.Organization.Name;
+
+        // Registration already seeds default stages, including Order 1.
+        var stage = await context.Stages
+            .IgnoreQueryFilters()
+            .Where(s => s.OrganizationId == _orgId1)
+            .OrderBy(s => s.Order)
+            .FirstAsync();
+        context.Leads.Add(new Lead
         {
             Id = Guid.NewGuid(),
-            UserName = $"test-{Guid.NewGuid():N}@test.com",
-            Email = $"test-{Guid.NewGuid():N}@test.com",
-            EmailConfirmed = true,
-            OrganizationId = organization.Id
-        };
+            Title = "Org1 Lead",
+            OrganizationId = _orgId1,
+            StageId = stage.Id,
+            Email = $"lead-{uniqueId}@tenant.test"
+        });
 
-        context.Users.Add(testUser);
-        await context.SaveChangesAsync();
-
-        // Generate auth token using a simple approach
-        // For now, we'll use a mock token approach
-        _authToken = "test-token-for-integration-tests";
-        
-        // Set up authentication header
-        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _authToken);
-        _orgId1 = organization.Id;
-
-        // Create a second organization for testing
         _orgId2 = Guid.NewGuid();
-        var org2 = new Organization
+        context.Organizations.Add(new Organization
         {
             Id = _orgId2,
             Name = "Test Org 2",
@@ -73,12 +78,12 @@ public class WorkingTenantIsolationTests : IClassFixture<TestWebApplicationFacto
             IsActive = true,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
-        };
-        context.Organizations.Add(org2);
+        });
         await context.SaveChangesAsync();
 
-        // Set up authentication header
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _authToken);
+        _client.DefaultRequestHeaders.Remove("X-Org-Id");
+        _client.DefaultRequestHeaders.Add("X-Org-Id", _orgId1.ToString());
     }
 
     public async System.Threading.Tasks.Task DisposeAsync()
@@ -122,17 +127,8 @@ public class WorkingTenantIsolationTests : IClassFixture<TestWebApplicationFacto
         // Act
         var response = await _client.GetAsync("/api/leads");
 
-        // Assert
-        response.EnsureSuccessStatusCode();
-        var content = await response.Content.ReadAsStringAsync();
-        var leadsResponse = JsonSerializer.Deserialize<LeadListResponseDto>(content, new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true
-        });
-
-        Assert.NotNull(leadsResponse);
-        Assert.NotNull(leadsResponse.Data);
-        Assert.Empty(leadsResponse.Data);
+        // Assert - mismatched X-Org-Id is rejected after tenant hardening
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
@@ -148,14 +144,14 @@ public class WorkingTenantIsolationTests : IClassFixture<TestWebApplicationFacto
         // Assert
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync();
-        var users = JsonSerializer.Deserialize<List<User>>(content, new JsonSerializerOptions
+        var users = JsonSerializer.Deserialize<LeadTracker.Core.DTOs.UserListResponse>(content, new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true
         });
 
         Assert.NotNull(users);
-        Assert.NotEmpty(users);
-        Assert.All(users, user => Assert.Equal(_orgId1, user.OrganizationId));
+        Assert.NotEmpty(users.Users);
+        Assert.All(users.Users, user => Assert.Equal(_org1Name, user.OrganizationName));
     }
 
     [Fact]

@@ -28,6 +28,7 @@ public class LeadsControllerIntegrationTests : AuthenticatedControllerTestBase
         var context = scope.ServiceProvider.GetRequiredService<LeadTrackerDbContext>();
         
         var stage = await context.Stages
+            .IgnoreQueryFilters()
             .Where(s => s.OrganizationId == organizationId)
             .OrderBy(s => s.Order)
             .FirstAsync();

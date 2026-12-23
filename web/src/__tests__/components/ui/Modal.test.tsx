@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@/__tests__/utils/test-utils'
 import userEvent from '@testing-library/user-event'
-import { Modal } from '@/components/ui/modal'
+import { Modal, ModalHeader, ModalBody, ModalFooter } from '@/components/ui/modal'
 
 describe('Modal Component', () => {
   const mockOnClose = jest.fn()
@@ -180,8 +180,6 @@ describe('Modal Component', () => {
 
   describe('Compound Components', () => {
     it('should render ModalHeader, ModalBody, and ModalFooter', () => {
-      const { ModalHeader, ModalBody, ModalFooter } = require('@/components/ui/modal')
-      
       render(
         <Modal isOpen={true} onClose={mockOnClose}>
           <ModalHeader>Header</ModalHeader>

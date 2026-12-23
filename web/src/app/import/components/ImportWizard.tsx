@@ -1,17 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  CloudArrowUpIcon,
-  TableCellsIcon,
-  EyeIcon,
-  ArrowDownTrayIcon,
-  CheckCircleIcon,
-  ArrowPathIcon
-} from '@heroicons/react/24/outline';
+import { CloudArrowUpIcon, TableCellsIcon, EyeIcon, ArrowDownTrayIcon, CheckCircleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 
@@ -36,10 +27,10 @@ const leadFields = [
 
 export default function ImportWizard() {
   const [currentStep, setCurrentStep] = useState(1);
-  const [file, setFile] = useState<File | null>(null);
+  const [, setFile] = useState<File | null>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<any[]>([]);
-  const [importStatus, setImportStatus] = useState<'idle' | 'importing' | 'completed'>('idle');
+  const [, setImportStatus] = useState<'idle' | 'importing' | 'completed'>('idle');
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -189,7 +180,7 @@ export default function ImportWizard() {
             <div className="flex justify-end">
               <Button onClick={handlePreview} className="flex items-center gap-2">
                 <EyeIcon className="h-4 w-4" />
-                Générer l'aperçu
+                Générer l&apos;aperçu
               </Button>
             </div>
           </div>
@@ -202,7 +193,7 @@ export default function ImportWizard() {
           <h3 className="text-lg font-medium text-gray-900 mb-4">3. Aperçu des données</h3>
           <div className="space-y-4">
             <p className="text-sm text-gray-600">
-              Vérifiez que les données sont correctement mappées avant l'import.
+              Vérifiez que les données sont correctement mappées avant l&apos;import.
             </p>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">

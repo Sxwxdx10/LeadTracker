@@ -8,26 +8,8 @@ import { motion } from 'framer-motion';
 import { KanbanLead } from '@/types/kanban';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
-import { 
-  getInitials, 
-  getPriorityColor, 
-  getStatusColor, 
-  getCardColor,
-  getTaskProgress,
-  isLeadOverdue,
-  getPriorityBadgeVariant
-} from '@/utils/cardUtils';
-import { 
-  UserIcon,
-  CalendarIcon,
-  CurrencyDollarIcon,
-  ExclamationTriangleIcon,
-  CheckCircleIcon,
-  ClockIcon,
-  BuildingOfficeIcon,
-  ChatBubbleLeftRightIcon,
-  HashtagIcon
-} from '@heroicons/react/24/outline';
+import { getInitials, getCardColor, getTaskProgress, isLeadOverdue, getPriorityBadgeVariant } from '@/utils/cardUtils';
+import { UserIcon, CalendarIcon, CurrencyDollarIcon, ExclamationTriangleIcon, CheckCircleIcon, BuildingOfficeIcon, ChatBubbleLeftRightIcon, HashtagIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -38,9 +20,9 @@ interface KanbanCardProps {
   cardLayout?: 'compact' | 'detailed';
   colorScheme?: 'default' | 'colorful' | 'minimal';
   columnColor?: string;
-  onDoubleClick?: (lead: KanbanLead) => void;
-  onSelect?: (leadId: string, selected: boolean) => void;
-  showSelectCheckbox?: boolean;
+  onDoubleClick?: ((lead: KanbanLead) => void) | undefined;
+  onSelect?: ((leadId: string, selected: boolean) => void) | undefined;
+  showSelectCheckbox?: boolean | undefined;
 }
 
 export function KanbanCard({ 
@@ -86,12 +68,6 @@ export function KanbanCard({
     small: 'p-2 text-xs',
     medium: 'p-3 text-sm',
     large: 'p-4 text-base'
-  };
-
-  const iconSizeClasses = {
-    small: 'h-3 w-3',
-    medium: 'h-4 w-4',
-    large: 'h-5 w-5'
   };
 
   const handleDoubleClick = () => {
@@ -148,7 +124,7 @@ export function KanbanCard({
         <div 
           className="absolute left-0 top-0 bottom-0 w-1"
           style={{ 
-            backgroundColor: columnColor || (colorScheme === 'colorful' ? cardColor : (colorScheme === 'minimal' ? 'transparent' : cardColor))
+            backgroundColor: columnColor || cardColor
           }}
         />
       )}

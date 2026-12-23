@@ -1,15 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  DocumentArrowDownIcon, 
-  TableCellsIcon,
-  CheckCircleIcon,
-  ArrowDownTrayIcon,
-  DocumentTextIcon,
-  PlusIcon,
-  XMarkIcon
-} from '@heroicons/react/24/outline';
+import { DocumentArrowDownIcon, TableCellsIcon, ArrowDownTrayIcon, PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -126,7 +118,7 @@ export default function ExportPage() {
           <div className="lg:col-span-2">
             <div className="bg-white rounded-lg shadow-sm">
               <div className="p-6 border-b border-gray-200">
-                <h2 className="text-lg font-medium text-gray-900">Configuration de l'export</h2>
+                <h2 className="text-lg font-medium text-gray-900">Configuration de l&apos;export</h2>
                 <p className="text-sm text-gray-600 mt-1">
                   Configurez les paramètres de votre export
                 </p>
@@ -154,7 +146,7 @@ export default function ExportPage() {
                 {/* Filtres */}
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-md font-medium text-gray-900">Filtres d'export</h3>
+                    <h3 className="text-md font-medium text-gray-900">Filtres d&apos;export</h3>
                     <Button
                       onClick={addFilter}
                       size="sm"
@@ -250,7 +242,7 @@ export default function ExportPage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Format d'export
+                    Format d&apos;export
                   </label>
                   <Select
                     value={selectedFormat}
@@ -298,7 +290,7 @@ export default function ExportPage() {
 
             {/* Résumé */}
             <div className="bg-brand-50 rounded-lg p-4">
-              <h4 className="text-sm font-medium text-brand-800 mb-2">Résumé de l'export</h4>
+              <h4 className="text-sm font-medium text-brand-800 mb-2">Résumé de l&apos;export</h4>
               <ul className="text-sm text-brand-700 space-y-1">
                 <li>• Format : {selectedFormat.toUpperCase()}</li>
                 <li>• Champs : {selectedFieldsCount}</li>
@@ -318,14 +310,14 @@ export default function ExportPage() {
               </div>
             </div>
             <div className="ml-3">
-              <h3 className="text-lg font-medium text-green-800 mb-3">✅ Tâche 9.1 - Page d'export complétée !</h3>
+              <h3 className="text-lg font-medium text-green-800 mb-3">✅ Tâche 9.1 - Page d&apos;export complétée !</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <h4 className="font-medium text-green-800 mb-2">Fonctionnalités selon FRONTEND_TASKS.md :</h4>
                   <ul className="space-y-1 text-sm text-green-700">
-                    <li>• ✅ <strong>Configuration de l'export</strong> : Format, options</li>
+                    <li>• ✅ <strong>Configuration de l&apos;export</strong> : Format, options</li>
                     <li>• ✅ <strong>Sélection des colonnes</strong> : Interface de sélection</li>
-                    <li>• ✅ <strong>Filtres d'export</strong> : Période et filtres personnalisés</li>
+                    <li>• ✅ <strong>Filtres d&apos;export</strong> : Période et filtres personnalisés</li>
                     <li>• ✅ <strong>Téléchargement</strong> : Génération et téléchargement automatique</li>
                   </ul>
                 </div>

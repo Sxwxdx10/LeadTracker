@@ -9,6 +9,8 @@ export const testUsers = {
     firstName: 'Admin',
     lastName: 'User',
     role: 'Admin',
+    organizationName: 'E2E Admin Org',
+    organizationDomain: 'e2e-admin-org',
   },
   user: {
     email: 'user@test.com',
@@ -16,6 +18,8 @@ export const testUsers = {
     firstName: 'Regular',
     lastName: 'User',
     role: 'User',
+    organizationName: 'E2E User Org',
+    organizationDomain: 'e2e-user-org',
   },
   newUser: {
     email: `test-${Date.now()}@example.com`,
@@ -59,12 +63,12 @@ export const testTasks = {
   valid: {
     title: 'Follow up call',
     description: 'Call the lead to discuss requirements',
-    dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days from now
+    dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
   },
   urgent: {
     title: 'Urgent: Send proposal',
     description: 'Send the proposal document before EOD',
-    dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // Tomorrow
+    dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
     priority: 'High',
   },
 };
@@ -90,4 +94,3 @@ export const testStages = [
   { name: 'Won', order: 5, color: '#059669' },
   { name: 'Lost', order: 6, color: '#EF4444' },
 ];
-

@@ -2,13 +2,8 @@
 
 import React, { useState } from 'react';
 import { Lead } from '@/types/lead';
-import { formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
-import { 
-  CalendarIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon
-} from '@heroicons/react/24/outline';
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 
 interface CalendarViewProps {
   leads: Lead[];
@@ -135,6 +130,9 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
             {calendarMode === 'week' && (() => {
               const firstDay = weekDays[0];
               const lastDay = weekDays[6];
+              if (!firstDay || !lastDay) {
+                return '';
+              }
               if (firstDay.getMonth() === lastDay.getMonth()) {
                 return `${firstDay.getDate()}-${lastDay.getDate()} ${monthNames[firstDay.getMonth()]} ${firstDay.getFullYear()}`;
               } else {
@@ -177,7 +175,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
             onClick={goToToday}
             className="px-3 py-1 rounded-md bg-brand-600 text-white text-sm hover:bg-brand-700 transition-colors"
           >
-            Aujourd'hui
+            Aujourd&apos;hui
           </button>
           
           <button
@@ -391,7 +389,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                 <CalendarIcon className="h-16 w-16 mb-4" />
                 <p className="text-lg font-medium">Aucun lead pour ce jour</p>
                 <p className="text-sm text-gray-400">
-                  Aucun lead n'a de date de clôture prévue pour cette date
+                  Aucun lead n&apos;a de date de clôture prévue pour cette date
                 </p>
               </div>
             ) : (

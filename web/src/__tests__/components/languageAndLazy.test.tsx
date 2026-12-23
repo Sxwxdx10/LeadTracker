@@ -97,7 +97,11 @@ describe('LanguageSelector', () => {
     if (firstEnglish) {
       await user.click(firstEnglish)
     }
-    expect(screen.getAllByRole('button', { name: 'Switch to English' })[0]).toHaveAttribute(
+    const englishSwitch = screen.getAllByRole('button', { name: 'Switch to English' })[0]
+    if (!englishSwitch) {
+      throw new Error('Expected an English language switch')
+    }
+    expect(englishSwitch).toHaveAttribute(
       'aria-current',
       'true'
     )
@@ -204,19 +208,19 @@ describe('ErrorBoundaryDemo', () => {
   const originalEnv = process.env.NODE_ENV
 
   afterEach(() => {
-    process.env.NODE_ENV = originalEnv
+    Object.defineProperty(process.env, 'NODE_ENV', { configurable: true, value: originalEnv })
     jest.useRealTimers()
   })
 
   it('stays hidden outside development', () => {
-    process.env.NODE_ENV = 'test'
+    Object.defineProperty(process.env, 'NODE_ENV', { configurable: true, value: 'test' })
     const { container } = render(<ErrorBoundaryDemo />)
     expect(container).toBeEmptyDOMElement()
   })
 
   it('renders demo actions in development and increments the conditional counter', async () => {
     const user = userEvent.setup()
-    process.env.NODE_ENV = 'development'
+    Object.defineProperty(process.env, 'NODE_ENV', { configurable: true, value: 'development' })
 
     render(<ErrorBoundaryDemo />)
 
@@ -264,7 +268,7 @@ describe('OptimizedImports', () => {
         return []
       }
       unobserve() {}
-    } as typeof IntersectionObserver
+    } as unknown as typeof IntersectionObserver
 
     render(
       <LazyLoadWrapper fallback={<p>En attente</p>}>

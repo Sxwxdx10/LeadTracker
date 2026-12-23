@@ -74,7 +74,7 @@ test.describe('Performance - API Response Times', () => {
     await page.goto('/leads');
     
     const response = await responsePromise;
-    const timing = response.timing();
+    const timing = response.request().timing();
     
     console.log(`Leads API response time: ${timing.responseEnd}ms`);
     expect(timing.responseEnd).toBeLessThan(1000);
@@ -259,7 +259,7 @@ test.describe('Performance - Core Web Vitals', () => {
     await page.waitForLoadState('networkidle');
     
     const vitals = await page.evaluate(() => {
-      return new Promise((resolve) => {
+      return new Promise<{ lcp: number; fid: number; cls: number }>((resolve) => {
         let lcp = 0;
         let fid = 0;
         let cls = 0;
@@ -267,8 +267,13 @@ test.describe('Performance - Core Web Vitals', () => {
         // Largest Contentful Paint
         new PerformanceObserver((list) => {
           const entries = list.getEntries();
-          const lastEntry = entries[entries.length - 1];
-          lcp = lastEntry.renderTime || lastEntry.loadTime;
+          const lastEntry = entries[entries.length - 1] as PerformanceEntry & {
+            renderTime?: number;
+            loadTime?: number;
+          };
+          if (lastEntry) {
+            lcp = lastEntry.renderTime || lastEntry.loadTime || lastEntry.startTime;
+          }
         }).observe({ entryTypes: ['largest-contentful-paint'] });
         
         // Cumulative Layout Shift

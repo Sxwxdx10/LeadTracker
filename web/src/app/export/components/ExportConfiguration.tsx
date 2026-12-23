@@ -1,15 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  DocumentArrowDownIcon,
-  TableCellsIcon,
-  CheckCircleIcon,
-  ArrowDownTrayIcon,
-  DocumentTextIcon,
-  PlusIcon,
-  XMarkIcon
-} from '@heroicons/react/24/outline';
+import { ArrowDownTrayIcon, PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +9,6 @@ import { Select } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 
 const exportFields = [
   { id: 'firstName', name: 'Prénom', selected: true },
@@ -101,7 +92,7 @@ export default function ExportConfiguration() {
         
         <div className="space-y-4">
           <div>
-            <Label className="text-sm font-medium text-gray-700">Format d'export</Label>
+            <Label className="text-sm font-medium text-gray-700">Format d&apos;export</Label>
             <Select
               value={selectedFormat}
               onChange={handleFormatChange}
@@ -214,7 +205,7 @@ export default function ExportConfiguration() {
             
             {selectedFilter !== 'custom' && (
               <div className="text-center py-8">
-                <p className="text-gray-500">Sélectionnez "Filtre personnalisé" pour ajouter des filtres avancés</p>
+                <p className="text-gray-500">Sélectionnez &quot;Filtre personnalisé&quot; pour ajouter des filtres avancés</p>
               </div>
             )}
           </div>

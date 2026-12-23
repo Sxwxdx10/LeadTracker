@@ -2,15 +2,7 @@
 
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
 import { authApi, tokenUtils } from '@/lib/auth';
-import { 
-  AuthState, 
-  AuthContextType, 
-  LoginRequest, 
-  RegisterRequest,
-  RegisterWithInvitationRequest, 
-  UserInfo, 
-  OrganizationInfo 
-} from '@/types/auth';
+import { AuthState, AuthContextType, LoginRequest, RegisterRequest, RegisterWithInvitationRequest, UserInfo, OrganizationInfo } from '@/types/auth';
 // Import removed - will use direct toast calls
 
 // État initial
@@ -119,7 +111,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Initialiser l'authentification au chargement
   useEffect(() => {
     let isMounted = true;
-    let timeoutId: NodeJS.Timeout;
+    const timeoutId = setTimeout(() => {
+      if (isMounted) {
+        console.warn('Auth initialization timeout - setting isLoading to false');
+        dispatch({ type: 'AUTH_SET_LOADING', payload: false });
+      }
+    }, 5000); // 5 secondes max
 
     const initializeAuth = async () => {
       try {
@@ -196,14 +193,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
       }
     };
-
-    // Timeout de sécurité pour s'assurer que isLoading est toujours mis à false
-    timeoutId = setTimeout(() => {
-      if (isMounted) {
-        console.warn('Auth initialization timeout - setting isLoading to false');
-        dispatch({ type: 'AUTH_SET_LOADING', payload: false });
-      }
-    }, 5000); // 5 secondes max
 
     // Délai pour éviter les problèmes d'hydratation
     const timer = setTimeout(initializeAuth, 100);

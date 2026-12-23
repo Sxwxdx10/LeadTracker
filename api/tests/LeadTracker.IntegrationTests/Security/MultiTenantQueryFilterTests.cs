@@ -54,6 +54,15 @@ public class MultiTenantQueryFilterTests : IClassFixture<WebApplicationFactory<P
         await _context.Database.EnsureCreatedAsync();
     }
 
+    private void SetTenant(Guid organizationId)
+    {
+        var tenantContext = _scope.ServiceProvider.GetRequiredService<ITenantContext>();
+        if (tenantContext is TenantContext mutableContext)
+        {
+            mutableContext.OrganizationId = organizationId;
+        }
+    }
+
     public async System.Threading.Tasks.Task DisposeAsync()
     {
         await _context.Database.EnsureDeletedAsync();
@@ -101,14 +110,14 @@ public class MultiTenantQueryFilterTests : IClassFixture<WebApplicationFactory<P
         await _context.Leads.AddRangeAsync(org2Leads);
         await _context.SaveChangesAsync();
 
-        // Act - Query leads without explicit organization filter (simulating QueryFilter behavior)
+        SetTenant(org1.Id);
+
+        // Act - Query leads without explicit organization filter (QueryFilter should apply)
         var allLeads = await _context.Leads.ToListAsync();
 
-        // Assert - Without QueryFilters, this returns all leads (demonstrates the gap)
-        // With proper QueryFilters, this should only return leads for the current tenant
-        allLeads.Should().HaveCount(4);
-        allLeads.Should().Contain(l => l.OrganizationId == org1.Id);
-        allLeads.Should().Contain(l => l.OrganizationId == org2.Id);
+        // Assert - Query filters return only the current tenant's leads
+        allLeads.Should().HaveCount(2);
+        allLeads.Should().OnlyContain(l => l.OrganizationId == org1.Id);
     }
 
     [Fact]
@@ -151,13 +160,14 @@ public class MultiTenantQueryFilterTests : IClassFixture<WebApplicationFactory<P
         await _context.BusinessUsers.AddRangeAsync(org2Users);
         await _context.SaveChangesAsync();
 
+        SetTenant(org1.Id);
+
         // Act - Query users without explicit organization filter
         var allUsers = await _context.BusinessUsers.ToListAsync();
 
-        // Assert - Without QueryFilters, this returns all users (demonstrates the gap)
-        allUsers.Should().HaveCount(4);
-        allUsers.Should().Contain(u => u.OrganizationId == org1.Id);
-        allUsers.Should().Contain(u => u.OrganizationId == org2.Id);
+        // Assert
+        allUsers.Should().HaveCount(2);
+        allUsers.Should().OnlyContain(u => u.OrganizationId == org1.Id);
     }
 
     [Fact]
@@ -200,13 +210,14 @@ public class MultiTenantQueryFilterTests : IClassFixture<WebApplicationFactory<P
         await _context.Stages.AddRangeAsync(org2Stages);
         await _context.SaveChangesAsync();
 
+        SetTenant(org1.Id);
+
         // Act - Query stages without explicit organization filter
         var allStages = await _context.Stages.ToListAsync();
 
-        // Assert - Without QueryFilters, this returns all stages (demonstrates the gap)
-        allStages.Should().HaveCount(4);
-        allStages.Should().Contain(s => s.OrganizationId == org1.Id);
-        allStages.Should().Contain(s => s.OrganizationId == org2.Id);
+        // Assert
+        allStages.Should().HaveCount(2);
+        allStages.Should().OnlyContain(s => s.OrganizationId == org1.Id);
     }
 
     [Fact]
@@ -249,13 +260,14 @@ public class MultiTenantQueryFilterTests : IClassFixture<WebApplicationFactory<P
         await _context.Tasks.AddRangeAsync(org2Tasks);
         await _context.SaveChangesAsync();
 
+        SetTenant(org1.Id);
+
         // Act - Query tasks without explicit organization filter
         var allTasks = await _context.Tasks.ToListAsync();
 
-        // Assert - Without QueryFilters, this returns all tasks (demonstrates the gap)
-        allTasks.Should().HaveCount(4);
-        allTasks.Should().Contain(t => t.OrganizationId == org1.Id);
-        allTasks.Should().Contain(t => t.OrganizationId == org2.Id);
+        // Assert
+        allTasks.Should().HaveCount(2);
+        allTasks.Should().OnlyContain(t => t.OrganizationId == org1.Id);
     }
 
     [Fact]
@@ -306,12 +318,13 @@ public class MultiTenantQueryFilterTests : IClassFixture<WebApplicationFactory<P
         await _context.Leads.AddRangeAsync(org2Leads);
         await _context.SaveChangesAsync();
 
+        SetTenant(org1.Id);
+
         // Act - Count leads without explicit organization filter
         var totalCount = await _context.Leads.CountAsync();
 
-        // Assert - Without QueryFilters, this returns total count (demonstrates the gap)
-        // With proper QueryFilters, this should only count leads for the current tenant
-        totalCount.Should().Be(8);
+        // Assert - Query filters count only the current tenant's leads
+        totalCount.Should().Be(5);
     }
 
     [Fact]
@@ -379,15 +392,16 @@ public class MultiTenantQueryFilterTests : IClassFixture<WebApplicationFactory<P
         await _context.Leads.AddRangeAsync(org1Lead, org2Lead);
         await _context.SaveChangesAsync();
 
+        SetTenant(org1.Id);
+
         // Act - Query leads with includes without explicit organization filter
         var allLeadsWithStages = await _context.Leads
             .Include(l => l.Stage)
             .ToListAsync();
 
-        // Assert - Without QueryFilters, this returns all leads (demonstrates the gap)
-        allLeadsWithStages.Should().HaveCount(2);
-        allLeadsWithStages.Should().Contain(l => l.OrganizationId == org1.Id);
-        allLeadsWithStages.Should().Contain(l => l.OrganizationId == org2.Id);
+        // Assert
+        allLeadsWithStages.Should().HaveCount(1);
+        allLeadsWithStages.Should().OnlyContain(l => l.OrganizationId == org1.Id);
     }
 
     [Fact]

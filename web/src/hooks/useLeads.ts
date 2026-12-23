@@ -1,15 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
-import { 
-  leadsApi, 
-  stagesApi 
-} from '@/lib/api';
-import { 
-  LeadQueryParams, 
-  CreateLeadDto, 
-  UpdateLeadDto,
-  Lead
-} from '@/types/lead';
+import { leadsApi, stagesApi } from '@/lib/api';
+import { LeadQueryParams, CreateLeadDto, UpdateLeadDto, Lead } from '@/types/lead';
 
 // Query keys
 export const leadKeys = {
@@ -74,7 +66,7 @@ export function useCreateLead() {
 
   return useMutation({
     mutationFn: (data: CreateLeadDto) => leadsApi.createLead(data),
-    onSuccess: (newLead) => {
+    onSuccess: (_newLead) => {
       // Invalider et refetch les listes de leads
       queryClient.invalidateQueries({ queryKey: leadKeys.lists() });
       queryClient.invalidateQueries({ queryKey: leadKeys.stats() });
@@ -95,7 +87,7 @@ export function useUpdateLead() {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateLeadDto }) => 
       leadsApi.updateLead(id, data),
-    onSuccess: (updatedLead, { id }, variables) => {
+    onSuccess: (updatedLead, { id }, _variables) => {
       // Mettre à jour le cache pour ce lead spécifique
       queryClient.setQueryData(leadKeys.detail(id), updatedLead);
       

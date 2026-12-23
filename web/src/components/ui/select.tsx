@@ -31,7 +31,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         : (typeof value === 'string' ? [value] : [])
     );
 
-    const dropdownRef = React.useRef<HTMLDivElement>(null);
+    const dropdownRef = React.useRef<HTMLDivElement | null>(null);
     const generatedId = React.useId();
     const selectId = id || generatedId;
     const listboxId = `${selectId}-listbox`;

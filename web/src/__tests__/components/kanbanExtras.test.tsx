@@ -140,7 +140,16 @@ describe('SwimLaneHeader', () => {
   it('renders a fallback avatar when no icon or color is set', () => {
     render(
       <SwimLaneHeader
-        group={{ ...group, icon: undefined, color: undefined, label: 'Ada Lovelace' }}
+        group={{
+          id: group.id,
+          name: group.name,
+          label: 'Ada Lovelace',
+          count: group.count,
+          totalValue: group.totalValue,
+          potentialValue: group.potentialValue,
+          averageProbability: group.averageProbability,
+          isCollapsed: group.isCollapsed,
+        }}
         metrics={{ ...metrics, totalValue: 0, potentialValue: 0, averageProbability: 0 }}
         isCollapsed
         onToggleCollapse={jest.fn()}
@@ -246,7 +255,11 @@ describe('KanbanFilters', () => {
     expect(screen.getByText('Valeur estimée')).toBeInTheDocument()
     expect(screen.getByText('Probabilité (%)')).toBeInTheDocument()
     const minInputs = screen.getAllByPlaceholderText('Min')
-    await user.type(minInputs[0], '5000')
+    const minInput = minInputs[0]
+    if (!minInput) {
+      throw new Error('Expected a minimum value input')
+    }
+    await user.type(minInput, '5000')
     expect(onFilterChange).toHaveBeenLastCalledWith([kanbanLead])
     await user.click(screen.getByRole('button', { name: 'Réduire' }))
     expect(screen.queryByText('Valeur estimée')).not.toBeInTheDocument()

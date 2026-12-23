@@ -7,12 +7,12 @@ import { ArrowLeftIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLead, useUpdateLead, useStages } from '@/hooks/useLeads';
-import { UpdateLeadDto, LeadStatus } from '@/types/lead';
+import { UpdateLeadDto, LeadStatusOption } from '@/types/lead';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface EditLeadFormData extends UpdateLeadDto {}
 
-const LEAD_STATUSES: { value: LeadStatus; label: string }[] = [
+const LEAD_STATUSES: { value: LeadStatusOption; label: string }[] = [
   { value: 'Open', label: 'Ouvert' },
   { value: 'InProgress', label: 'En cours' },
   { value: 'Qualified', label: 'Qualifié' },

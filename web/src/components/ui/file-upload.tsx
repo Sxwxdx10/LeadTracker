@@ -31,7 +31,7 @@ const FileUpload = React.forwardRef<HTMLInputElement, FileUploadProps>(
     error = false,
     className,
     placeholder = "Glissez-déposez vos fichiers ici ou cliquez pour sélectionner"
-  }, ref) => {
+  }, _ref) => {
     const [files, setFiles] = React.useState<UploadedFile[]>([]);
     const [dragActive, setDragActive] = React.useState(false);
     const fileInputRef = React.useRef<HTMLInputElement>(null);

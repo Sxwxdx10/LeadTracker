@@ -498,7 +498,7 @@ describe('useSignalR', () => {
 
     unmount()
     expect(mockConnection.stop).toHaveBeenCalled()
-    expect(result.current.connection === null || result.current.connection === mockConnection).toBe(true)
+    expect(result.current.connection === null || result.current.connection?.stop === mockConnection.stop).toBe(true)
   })
 
   it('leaves board cache unchanged when LeadMoved fires with empty cache', async () => {

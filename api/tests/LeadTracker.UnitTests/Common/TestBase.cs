@@ -1,31 +1,37 @@
-using Microsoft.EntityFrameworkCore;
 using LeadTracker.Infrastructure;
-using System.IO;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace LeadTracker.UnitTests.Common;
 
 /// <summary>
-/// Base class for unit tests with proper data cleanup
+/// Base class for unit tests with an isolated database per test instance.
+/// Relational constraint tests can opt into PostgreSQL; other tests use EF InMemory.
 /// </summary>
 public abstract class TestBase : IDisposable
 {
     protected readonly DbContextOptions<LeadTrackerDbContext> DbContextOptions;
     protected readonly LeadTrackerDbContext Context;
     protected readonly string DatabaseName;
+    private readonly bool _usePostgreSql;
 
-    protected TestBase()
+    protected TestBase(bool usePostgreSql = false, bool disableTenantFiltering = true)
     {
-        // Generate unique database name for each test class
-        DatabaseName = "TestDb_" + Guid.NewGuid().ToString();
-        
-        var connectionString = $"Host=localhost;Port=5433;Database={DatabaseName};Username=test;Password=test";
-        DbContextOptions = new DbContextOptionsBuilder<LeadTrackerDbContext>()
-            .UseNpgsql(connectionString)
-            .Options;
+        _usePostgreSql = usePostgreSql;
+        DatabaseName = "testdb_" + Guid.NewGuid().ToString("N");
 
-        Context = new LeadTrackerDbContext(DbContextOptions);
-        
-        // Ensure database is created with schema
+        var optionsBuilder = new DbContextOptionsBuilder<LeadTrackerDbContext>();
+        if (usePostgreSql)
+        {
+            optionsBuilder.UseNpgsql(CreatePostgresDatabase(DatabaseName));
+        }
+        else
+        {
+            optionsBuilder.UseInMemoryDatabase(DatabaseName);
+        }
+
+        DbContextOptions = optionsBuilder.Options;
+        Context = new LeadTrackerDbContext(DbContextOptions, disableTenantFiltering);
         Context.Database.EnsureCreated();
     }
 
@@ -36,7 +42,6 @@ public abstract class TestBase : IDisposable
     {
         try
         {
-            // Remove all test data in correct order (respecting foreign key constraints)
             Context.RefreshTokens.RemoveRange(Context.RefreshTokens);
             Context.BusinessUsers.RemoveRange(Context.BusinessUsers);
             Context.Users.RemoveRange(Context.Users);
@@ -44,8 +49,7 @@ public abstract class TestBase : IDisposable
             Context.Leads.RemoveRange(Context.Leads);
             Context.Stages.RemoveRange(Context.Stages);
             Context.Tasks.RemoveRange(Context.Tasks);
-            
-            // Clear Identity tables
+
             Context.UserRoles.RemoveRange(Context.UserRoles);
             Context.UserClaims.RemoveRange(Context.UserClaims);
             Context.UserLogins.RemoveRange(Context.UserLogins);
@@ -53,7 +57,7 @@ public abstract class TestBase : IDisposable
             Context.RoleClaims.RemoveRange(Context.RoleClaims);
             Context.Roles.RemoveRange(Context.Roles);
             Context.Users.RemoveRange(Context.Users);
-            
+
             await Context.SaveChangesAsync();
         }
         catch (Exception)
@@ -83,21 +87,80 @@ public abstract class TestBase : IDisposable
         finally
         {
             Context.Dispose();
-            
-            // Drop the test database to clean up
-            try
+
+            if (_usePostgreSql)
             {
-                var connectionString = $"Host=localhost;Port=5433;Database=postgres;Username=test;Password=test";
-                using var masterContext = new LeadTrackerDbContext(new DbContextOptionsBuilder<LeadTrackerDbContext>()
-                    .UseNpgsql(connectionString)
-                    .Options);
-                
-                masterContext.Database.ExecuteSqlRaw($"DROP DATABASE IF EXISTS \"{DatabaseName}\"");
-            }
-            catch (Exception)
-            {
-                // Ignore database drop errors
+                TryDropPostgresDatabase(DatabaseName);
             }
         }
+    }
+
+    private static string CreatePostgresDatabase(string databaseName)
+    {
+        var adminConnectionString = ResolveAdminConnectionString();
+        using var connection = new NpgsqlConnection(adminConnectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"CREATE DATABASE \"{databaseName}\"";
+        command.ExecuteNonQuery();
+
+        var builder = new NpgsqlConnectionStringBuilder(adminConnectionString)
+        {
+            Database = databaseName
+        };
+        return builder.ConnectionString;
+    }
+
+    private static void TryDropPostgresDatabase(string databaseName)
+    {
+        try
+        {
+            var adminConnectionString = ResolveAdminConnectionString();
+            using var connection = new NpgsqlConnection(adminConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = $"DROP DATABASE IF EXISTS \"{databaseName}\" WITH (FORCE)";
+            command.ExecuteNonQuery();
+        }
+        catch (Exception)
+        {
+            // Ignore database drop errors
+        }
+    }
+
+    private static string ResolveAdminConnectionString()
+    {
+        foreach (var candidate in CandidateConnectionStrings())
+        {
+            try
+            {
+                var builder = new NpgsqlConnectionStringBuilder(candidate)
+                {
+                    Database = "postgres"
+                };
+                using var connection = new NpgsqlConnection(builder.ConnectionString);
+                connection.Open();
+                return builder.ConnectionString;
+            }
+            catch
+            {
+                // Try the next candidate.
+            }
+        }
+
+        throw new InvalidOperationException(
+            "PostgreSQL is required for relational unit tests. Set ConnectionStrings__DefaultConnection or start local Postgres.");
+    }
+
+    private static IEnumerable<string> CandidateConnectionStrings()
+    {
+        var configured = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection");
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            yield return configured;
+        }
+
+        yield return "Host=localhost;Port=5432;Database=leadtracker_test;Username=postgres;Password=postgres";
+        yield return "Host=localhost;Port=5433;Database=leadtracker_test;Username=test;Password=test";
     }
 }

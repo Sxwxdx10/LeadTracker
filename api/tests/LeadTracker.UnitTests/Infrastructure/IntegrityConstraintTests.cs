@@ -13,7 +13,7 @@ namespace LeadTracker.UnitTests.Infrastructure;
 /// </summary>
 public class IntegrityConstraintTests : TestBase
 {
-    public IntegrityConstraintTests() : base()
+    public IntegrityConstraintTests() : base(usePostgreSql: true)
     {
         // Clean up before each test
         CleanupAsync().Wait();
@@ -201,18 +201,30 @@ public class IntegrityConstraintTests : TestBase
             StageId = stage.Id
         };
 
+        var assignedUser = new User
+        {
+            Id = Guid.NewGuid(),
+            FirstName = "Assigned",
+            LastName = "User",
+            Email = "assigned@example.com",
+            OrganizationId = orgId,
+            IsActive = true
+        };
+
         var task = new TaskEntity
         {
             Id = Guid.NewGuid(),
             Title = "Test Task",
             Description = "Test Description",
             OrganizationId = orgId,
-            LeadId = lead.Id
+            LeadId = lead.Id,
+            AssignedUserId = assignedUser.Id
         };
 
         // Act
         await Context.Organizations.AddAsync(org);
         await Context.Stages.AddAsync(stage);
+        await Context.BusinessUsers.AddAsync(assignedUser);
         await Context.Leads.AddAsync(lead);
         await Context.Tasks.AddAsync(task);
         await Context.SaveChangesAsync();
@@ -220,16 +232,14 @@ public class IntegrityConstraintTests : TestBase
         // Verify task exists and is linked to lead
         var taskCount = await Context.Tasks.CountAsync(t => t.LeadId == lead.Id);
         Assert.Equal(1, taskCount);
-        
-        // Try to delete lead (should succeed in multi-tenant architecture)
+
+        // LeadId is optional; deleting the lead should detach remaining tasks
         Context.Leads.Remove(lead);
         await Context.SaveChangesAsync();
-        
-        // Assert - Lead should be deleted successfully
+
         var remainingLeads = await Context.Leads.CountAsync();
         Assert.Equal(0, remainingLeads);
-        
-        // Task should still exist but with null LeadId
+
         var remainingTasks = await Context.Tasks.CountAsync();
         Assert.Equal(1, remainingTasks);
     }

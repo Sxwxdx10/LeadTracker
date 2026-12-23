@@ -17,7 +17,7 @@ export default function UsersTestPage() {
           <div className="mt-6">
             <h3 className="text-lg font-medium mb-2">Prochaines étapes :</h3>
             <ul className="list-disc list-inside text-gray-700">
-              <li>Vérifier l'authentification</li>
+              <li>Vérifier l&apos;authentification</li>
               <li>Tester les appels API</li>
               <li>Déboguer les erreurs JavaScript</li>
             </ul>
@@ -26,7 +26,7 @@ export default function UsersTestPage() {
           <div className="mt-6 p-4 bg-brand-50 rounded-md">
             <p className="text-brand-800">
               Si vous voyez cette page, cela signifie que Next.js fonctionne correctement.
-              Le problème de la page /users vient probablement des appels API ou de l'authentification.
+              Le problème de la page /users vient probablement des appels API ou de l&apos;authentification.
             </p>
           </div>
         </div>

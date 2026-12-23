@@ -35,6 +35,7 @@ export class UndoRedoManager {
     if (!this.canUndo()) return false;
 
     const action = this.history[this.currentIndex];
+    if (!action) return false;
     await action.undo();
     this.currentIndex--;
     return true;
@@ -46,6 +47,7 @@ export class UndoRedoManager {
 
     this.currentIndex++;
     const action = this.history[this.currentIndex];
+    if (!action) return false;
     await action.redo();
     return true;
   }
@@ -68,19 +70,21 @@ export class UndoRedoManager {
 
   // Get current action description
   getCurrentAction(): HistoryAction | null {
-    return this.currentIndex >= 0 ? this.history[this.currentIndex] : null;
+    return this.currentIndex >= 0 ? this.history[this.currentIndex] ?? null : null;
   }
 
   // Get undo description
   getUndoDescription(): string | null {
     if (!this.canUndo()) return null;
-    return `Annuler: ${this.history[this.currentIndex].description}`;
+    const action = this.history[this.currentIndex];
+    return action ? `Annuler: ${action.description}` : null;
   }
 
   // Get redo description
   getRedoDescription(): string | null {
     if (!this.canRedo()) return null;
-    return `Refaire: ${this.history[this.currentIndex + 1].description}`;
+    const action = this.history[this.currentIndex + 1];
+    return action ? `Refaire: ${action.description}` : null;
   }
 }
 

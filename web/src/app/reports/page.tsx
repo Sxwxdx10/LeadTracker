@@ -1,38 +1,12 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { 
-  ChartBarIcon, 
-  ArrowDownTrayIcon,
-  CalendarIcon,
-  FunnelIcon,
-  EyeIcon,
-  DocumentArrowDownIcon,
-  PrinterIcon,
-  ShareIcon
-} from '@heroicons/react/24/outline';
+import React, { useState } from 'react';
+import { ChartBarIcon, ArrowDownTrayIcon, CalendarIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Select } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { 
-  LineChart, 
-  Line, 
-  AreaChart, 
-  Area, 
-  BarChart, 
-  Bar, 
-  PieChart, 
-  Pie, 
-  Cell,
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  Legend, 
-  ResponsiveContainer 
-} from 'recharts';
+import { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 // Types pour les données de rapports
 interface ReportData {
@@ -64,10 +38,6 @@ interface PerformanceMetrics {
 export default function ReportsPage() {
   const [selectedPeriod, setSelectedPeriod] = useState('30d');
   const [selectedView, setSelectedView] = useState('overview');
-  const [dateRange, setDateRange] = useState({
-    start: '2024-01-01',
-    end: '2024-12-31'
-  });
 
   // Données simulées pour les graphiques
   const reportData: ReportData[] = [
@@ -618,7 +588,7 @@ export default function ReportsPage() {
                 <div>
                   <h4 className="font-medium text-green-800 mb-2">Fonctionnalités avancées :</h4>
                   <ul className="space-y-1 text-sm text-green-700">
-                    <li>• Onglets de navigation (Vue d'ensemble, Conversion, Performance, Revenus)</li>
+                    <li>• Onglets de navigation (Vue d&apos;ensemble, Conversion, Performance, Revenus)</li>
                     <li>• Graphiques interactifs avec Recharts</li>
                     <li>• Métriques en temps réel simulées</li>
                     <li>• Interface responsive et moderne</li>

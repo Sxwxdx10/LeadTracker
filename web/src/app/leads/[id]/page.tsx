@@ -2,24 +2,11 @@
 
 import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { 
-  ArrowLeftIcon, 
-  PencilIcon, 
-  TrashIcon, 
-  EnvelopeIcon,
-  PhoneIcon,
-  BuildingOfficeIcon,
-  CurrencyDollarIcon,
-  CalendarIcon,
-  UserIcon,
-  ClockIcon,
-  DocumentTextIcon,
-  CheckCircleIcon
-} from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, PencilIcon, TrashIcon, EnvelopeIcon, PhoneIcon, BuildingOfficeIcon, CurrencyDollarIcon, CalendarIcon, UserIcon, ClockIcon, DocumentTextIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Skeleton, SkeletonCard, SkeletonProfile } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonCard } from '@/components/ui/skeleton';
 import { useLead, useDeleteLead } from '@/hooks/useLeads';
 import { LeadStatus } from '@/types/lead';
 import { useToast } from '@/hooks/useToast';
@@ -71,7 +58,7 @@ export default function LeadDetailPage() {
   const deleteLeadMutation = useDeleteLead();
   
   // Hooks for tasks - using our custom hook
-  const { tasks, loading: tasksLoading, error: tasksError, refreshTasks } = useTasksByLead(leadId);
+  const { tasks, loading: tasksLoading, refreshTasks } = useTasksByLead(leadId);
 
   const handleEdit = () => {
     router.push(`/leads/${leadId}/edit`);
@@ -117,7 +104,7 @@ export default function LeadDetailPage() {
       const { tasksApi } = await import('@/lib/tasksApi');
       
       // Create task via API
-      const newTask = await tasksApi.createTask(taskData);
+      await tasksApi.createTask(taskData);
       
       // Refresh tasks list
       await refreshTasks();
@@ -169,18 +156,6 @@ export default function LeadDetailPage() {
       console.error('Error deleting task:', error);
       toast.error('Erreur', error.message || 'Impossible de supprimer la tâche');
     }
-  };
-
-  const handleCreateComment = async (content: string) => {
-    console.log('Create comment:', content);
-    toast.info('Fonctionnalité en cours', 'Les commentaires seront bientôt disponibles');
-    // TODO: Implement with API
-  };
-
-  const handleUploadAttachment = async (file: File) => {
-    console.log('Upload attachment:', file.name);
-    toast.info('Fonctionnalité en cours', 'Les pièces jointes seront bientôt disponibles');
-    // TODO: Implement with API
   };
 
   if (isLoading) {

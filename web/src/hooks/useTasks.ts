@@ -2,15 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { tasksApi } from '@/lib/tasksApi';
-import {
-  Task,
-  CreateTaskDto,
-  UpdateTaskDto,
-  TaskQueryParams,
-  PaginatedTasksResponse,
-  TaskStatus,
-  TaskPriority,
-} from '@/types/task';
+import { Task, CreateTaskDto, UpdateTaskDto, TaskQueryParams, PaginatedTasksResponse } from '@/types/task';
 import { useAuth } from '@/contexts/AuthContext';
 
 export interface TaskStats {
@@ -120,7 +112,9 @@ export function useTasks(options: UseTasksOptions = {}): UseTasksReturn {
         ...params,
       };
 
-      const { page: _ignoredPage, pageSize: _ignoredPageSize, ...queryFilters } = mergedFilters;
+      const queryFilters = { ...mergedFilters };
+      delete queryFilters.page;
+      delete queryFilters.pageSize;
       const requestedPageSize = params?.pageSize ?? pagination.pageSize ?? 100;
       const safePageSize = Math.min(requestedPageSize, MAX_TASK_PAGE_SIZE);
 

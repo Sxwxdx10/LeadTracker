@@ -241,7 +241,7 @@ function VerifyEmailForm() {
             <div className="mt-8 space-y-6">
               <div>
                 <h3 className="text-lg font-medium text-gray-900 text-center mb-4">
-                  Renvoyer l'email de vérification
+                  Renvoyer l&apos;email de vérification
                 </h3>
                 
                 <div className="space-y-4">
@@ -266,7 +266,7 @@ function VerifyEmailForm() {
                   
                   <div>
                     <label htmlFor="organizationDomain" className="block text-sm font-medium text-gray-700">
-                      Identifiant de l'organisation *
+                      Identifiant de l&apos;organisation *
                     </label>
                     <Input
                       id="organizationDomain"
@@ -280,7 +280,7 @@ function VerifyEmailForm() {
                       required
                     />
                     <p className="mt-1 text-xs text-gray-500">
-                      L'identifiant de votre organisation (ex: demo-corp)
+                      L&apos;identifiant de votre organisation (ex: demo-corp)
                     </p>
                   </div>
                 </div>

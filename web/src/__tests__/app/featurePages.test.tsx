@@ -211,7 +211,11 @@ describe('export components', () => {
     await user.click(screen.getByRole('tab', { name: 'Filtres' }))
     expect(screen.getByText('Sélectionnez "Filtre personnalisé" pour ajouter des filtres avancés')).toBeInTheDocument()
     const filterComboboxes = screen.getAllByRole('combobox')
-    await user.click(filterComboboxes[1])
+    const customFilter = filterComboboxes[1]
+    if (!customFilter) {
+      throw new Error('Expected a custom filter combobox')
+    }
+    await user.click(customFilter)
     await user.click(screen.getByRole('option', { name: 'Filtre personnalisé' }))
     await user.click(screen.getByRole('tab', { name: 'Filtres' }))
     await user.click(screen.getByRole('button', { name: 'Ajouter un filtre' }))

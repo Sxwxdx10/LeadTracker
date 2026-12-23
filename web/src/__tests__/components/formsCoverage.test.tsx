@@ -124,7 +124,7 @@ describe('TaskCreationForm', () => {
   })
 
   it('submits a complete task for a non-admin user and resets the form', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onSubmit = jest.fn().mockResolvedValue(undefined)
     renderWithToast(
       <TaskCreationForm leadId="lead-9" onSubmit={onSubmit} onCancel={jest.fn()} />
@@ -163,7 +163,7 @@ describe('TaskCreationForm', () => {
   })
 
   it('includes recurrence settings when a repeating task is submitted', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onSubmit = jest.fn().mockResolvedValue(undefined)
     renderWithToast(
       <TaskCreationForm onSubmit={onSubmit} onCancel={jest.fn()} />
@@ -315,7 +315,7 @@ describe('TaskCreationForm', () => {
   })
 
   it('updates duration and reminder delay from the select menus', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null, pointerEventsCheck: 0 })
     renderWithToast(
       <TaskCreationForm onSubmit={jest.fn()} onCancel={jest.fn()} />
     )
@@ -326,19 +326,18 @@ describe('TaskCreationForm', () => {
 
     const durationSelect = comboboxes[0]
     const reminderSelect = comboboxes[1]
-    expect(durationSelect).toBeDefined()
-    expect(reminderSelect).toBeDefined()
-    if (durationSelect) {
-      await user.click(durationSelect)
-      await user.click(await screen.findByRole('option', { name: '1 heure' }))
-    }
-    if (reminderSelect) {
-      await user.click(reminderSelect)
-      await user.click(await screen.findByRole('option', { name: '15 minutes avant' }))
+    if (!durationSelect || !reminderSelect) {
+      throw new Error('Expected duration and reminder selects')
     }
 
-    expect(screen.getByText('Durée estimée (minutes)')).toBeInTheDocument()
-  })
+    await user.click(durationSelect)
+    await user.click(await screen.findByRole('option', { name: '1 heure', exact: true }))
+    expect(durationSelect).toHaveTextContent('1 heure')
+
+    await user.click(reminderSelect)
+    await user.click(await screen.findByRole('option', { name: '15 minutes avant', exact: true }))
+    expect(reminderSelect).toHaveTextContent('15 minutes avant')
+  }, 20000)
 
   it('lets an admin pick an assignee from the loaded user list', async () => {
     const user = userEvent.setup()
@@ -438,7 +437,10 @@ describe('TaskEditForm', () => {
     const onSubmit = jest.fn().mockResolvedValue(undefined)
     renderWithToast(
       <TaskEditForm
-        task={{ ...sampleTask, dueDate: '2026-08-12T00:00:00.000Z', description: undefined, notes: undefined }}
+        task={(() => {
+          const { description: _description, notes: _notes, ...taskWithoutOptionalText } = sampleTask
+          return { ...taskWithoutOptionalText, dueDate: '2026-08-12T00:00:00.000Z' }
+        })()}
         onSubmit={onSubmit}
         onCancel={jest.fn()}
       />
@@ -493,7 +495,10 @@ describe('TaskEditForm', () => {
     const onSubmit = jest.fn()
     renderWithToast(
       <TaskEditForm
-        task={{ ...sampleTask, dueDate: '', assignedUserId: '', durationMinutes: undefined }}
+        task={(() => {
+          const { durationMinutes: _durationMinutes, ...taskWithoutDuration } = sampleTask
+          return { ...taskWithoutDuration, dueDate: '', assignedUserId: '' }
+        })()}
         onSubmit={onSubmit}
         onCancel={jest.fn()}
       />

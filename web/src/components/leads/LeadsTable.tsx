@@ -2,35 +2,15 @@
 
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  ChevronUpIcon, 
-  ChevronDownIcon, 
-  EyeIcon, 
-  PencilIcon, 
-  TrashIcon,
-  UserIcon,
-  BuildingOfficeIcon,
-  EnvelopeIcon,
-  PhoneIcon,
-  CurrencyDollarIcon
-} from '@heroicons/react/24/outline';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { ChevronUpIcon, ChevronDownIcon, EyeIcon, PencilIcon, TrashIcon, UserIcon, BuildingOfficeIcon, EnvelopeIcon, PhoneIcon, CurrencyDollarIcon } from '@heroicons/react/24/outline';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import Loading from '@/components/ui/loading';
 import ErrorDisplay from '@/components/ui/error';
 import EmptyState from '@/components/ui/empty-state';
 import { SkeletonTable } from '@/components/ui/skeleton';
-import { useLeads, useDeleteLead } from '@/hooks/useLeads';
+import { useDeleteLead } from '@/hooks/useLeads';
 import { Lead, LeadQueryParams, LeadStatus } from '@/types/lead';
-import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
 
 interface LeadsTableProps {

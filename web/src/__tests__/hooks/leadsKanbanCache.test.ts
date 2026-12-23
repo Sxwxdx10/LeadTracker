@@ -288,14 +288,17 @@ describe('kanban helpers', () => {
   })
 
   it('transforms sparse leads and stats, and formats durations', () => {
+    const {
+      company: _company,
+      phoneNumber: _phoneNumber,
+      estimatedValue: _estimatedValue,
+      probability: _probability,
+      expectedCloseDate: _expectedCloseDate,
+      ...sparseLead
+    } = lead
     const sparse = transformLeadToKanbanLead({
-      ...lead,
-      company: undefined,
+      ...sparseLead,
       email: '',
-      phoneNumber: undefined,
-      estimatedValue: undefined,
-      probability: undefined,
-      expectedCloseDate: undefined,
       stage: { id: 's1', name: 'New', order: 1, organizationId: 'org' },
     })
     expect(sparse.company).toBe('')

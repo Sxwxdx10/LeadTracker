@@ -2,24 +2,19 @@ import { createRequire } from 'module'
 import { setImmediate as nodeSetImmediate } from 'timers'
 import { TextDecoder, TextEncoder } from 'util'
 
-const globalWithWebApis = globalThis as typeof globalThis & {
-  TextDecoder?: typeof TextDecoder
-  TextEncoder?: typeof TextEncoder
-  setImmediate?: typeof setImmediate
-  Headers?: typeof Headers
-  Request?: typeof Request
-  Response?: typeof Response
+function assignGlobal(name: string, value: unknown) {
+  if (!(name in globalThis) || Reflect.get(globalThis, name) === undefined) {
+    Object.defineProperty(globalThis, name, {
+      value,
+      configurable: true,
+      writable: true,
+    })
+  }
 }
 
-if (typeof globalWithWebApis.TextDecoder === 'undefined') {
-  globalWithWebApis.TextDecoder = TextDecoder as typeof globalThis.TextDecoder
-}
-if (typeof globalWithWebApis.TextEncoder === 'undefined') {
-  globalWithWebApis.TextEncoder = TextEncoder as typeof globalThis.TextEncoder
-}
-if (typeof globalWithWebApis.setImmediate === 'undefined') {
-  globalWithWebApis.setImmediate = nodeSetImmediate as typeof setImmediate
-}
+assignGlobal('TextDecoder', TextDecoder)
+assignGlobal('TextEncoder', TextEncoder)
+assignGlobal('setImmediate', nodeSetImmediate)
 
 const requireModule = createRequire(__filename)
 const edgePrimitives = requireModule('next/dist/compiled/@edge-runtime/primitives') as {
@@ -28,10 +23,10 @@ const edgePrimitives = requireModule('next/dist/compiled/@edge-runtime/primitive
   Response: typeof Response
 }
 
-if (typeof globalWithWebApis.Request === 'undefined') {
-  globalWithWebApis.Headers = edgePrimitives.Headers
-  globalWithWebApis.Request = edgePrimitives.Request
-  globalWithWebApis.Response = edgePrimitives.Response
+if (typeof Request === 'undefined') {
+  assignGlobal('Headers', edgePrimitives.Headers)
+  assignGlobal('Request', edgePrimitives.Request)
+  assignGlobal('Response', edgePrimitives.Response)
 }
 
 const { GET } = requireModule('../../app/api/health/route') as {

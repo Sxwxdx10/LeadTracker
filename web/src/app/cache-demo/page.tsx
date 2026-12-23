@@ -1,21 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useCache, useCacheStats, useCachedQuery, useCachedMutation } from '@/hooks/useCache';
+import { useCachedQuery, useCachedMutation } from '@/hooks/useCache';
 import { useCacheContext } from '@/contexts/CacheContext';
-import { useLeadsApi, useAnalyticsApi, useTasksApi, cacheInvalidation } from '@/lib/cacheApi';
+import { cacheInvalidation } from '@/lib/cacheApi';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { 
-  ArrowPathIcon, 
-  TrashIcon, 
-  ChartBarIcon, 
-  ListBulletIcon,
-  CheckCircleIcon,
-  ExclamationTriangleIcon,
-  ClockIcon,
-  CircleStackIcon
-} from '@heroicons/react/24/outline';
+import { ArrowPathIcon, TrashIcon, ChartBarIcon, CheckCircleIcon, ExclamationTriangleIcon, ClockIcon, CircleStackIcon } from '@heroicons/react/24/outline';
 
 // Données simulées pour la démonstration
 const mockLeads = [
@@ -40,7 +31,6 @@ const mockTasks = [
 export default function CacheDemoPage() {
   const [selectedDemo, setSelectedDemo] = useState('stats');
   const { stats, clearCache, invalidateByTag, isOnline, syncStatus } = useCacheContext();
-  const cacheStats = useCacheStats();
 
   // Démonstration des hooks de cache
   const { data: leadsData, loading: leadsLoading, refresh: refreshLeads } = useCachedQuery(

@@ -1,14 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CalendarIcon, ClockIcon, UserIcon, TagIcon } from '@heroicons/react/24/outline';
+import { CalendarIcon, ClockIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select-radix';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Task, TaskType, TaskPriority } from '@/types/task';
@@ -59,7 +58,7 @@ export function TaskEditForm({
   onSubmit,
   onCancel,
   isLoading = false,
-  assignedUsers = []
+  assignedUsers: _assignedUsers = []
 }: TaskEditFormProps) {
   
   const [selectedType, setSelectedType] = useState<TaskType>(task.type);
@@ -71,8 +70,6 @@ export function TaskEditForm({
     handleSubmit,
     formState: { errors },
     setValue,
-    watch,
-    reset
   } = useForm<TaskEditFormData>({
     resolver: zodResolver(taskEditSchema),
     defaultValues: {
@@ -87,15 +84,6 @@ export function TaskEditForm({
       durationMinutes: task.durationMinutes || 30,
     } as TaskEditFormData
   });
-
-  const watchedTitle = watch('title');
-  const watchedDescription = watch('description');
-  const watchedDueDate = watch('dueDate');
-  const watchedDueTime = watch('dueTime');
-
-  // Get current task type info
-  const currentTypeInfo = taskTypeOptions.find(option => option.value === selectedType);
-  const currentPriorityInfo = priorityOptions.find(option => option.value === selectedPriority);
 
   const handleFormSubmit = async (data: TaskEditFormData) => {
     try {
@@ -271,7 +259,7 @@ export function TaskEditForm({
         {/* Due Date and Time */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <Label htmlFor="dueDate">Date d'échéance *</Label>
+            <Label htmlFor="dueDate">Date d&apos;échéance *</Label>
             <div className="relative">
               <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input

@@ -18,15 +18,15 @@ test.describe('Regression - Critical Flows', () => {
     };
     
     await register(page, newUser);
-    await expect(page).toHaveURL(/^\/(leads|kanban|dashboard)/);
+    await expect(page).toHaveURL(/\/(leads|kanban|dashboard)/);
     
     // Step 2: Logout
     await logout(page);
     await expect(page).toHaveURL('/login');
     
     // Step 3: Login again
-    await login(page, newUser.email, newUser.password);
-    await expect(page).toHaveURL(/^\/(leads|kanban|dashboard)/);
+    await login(page, newUser.email, newUser.password, newUser.organizationDomain);
+    await expect(page).toHaveURL(/\/(leads|kanban|dashboard)/);
     
     // Step 4: Create Lead
     const leadName = `${testLeads.valid.firstName} ${testLeads.valid.lastName}`;

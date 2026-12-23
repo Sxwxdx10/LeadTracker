@@ -1,9 +1,5 @@
-import { renderHook, act, waitFor } from '@testing-library/react'
-import { 
-  useLoadingState, 
-  useButtonLoadingStates, 
-  useLoadingWithTimeout 
-} from '@/hooks/useLoadingState'
+import { renderHook, act } from '@testing-library/react'
+import { useLoadingState, useButtonLoadingStates, useLoadingWithTimeout } from '@/hooks/useLoadingState'
 
 describe('useLoadingState', () => {
   it('should initialize with default values', () => {
@@ -251,8 +247,9 @@ describe('useLoadingWithTimeout', () => {
     unmount()
     
     if (cleanup) {
+      const stopLoading = cleanup
       act(() => {
-        cleanup()
+        stopLoading()
       })
     }
     

@@ -131,15 +131,16 @@ function extractNames(text: string): { firstName: string; lastName: string } | n
     const nameRegex = /^([A-ZÀ-Ý][a-zà-ÿ]+(?:\s+[A-ZÀ-Ý][a-zà-ÿ]+)?)\s+([A-ZÀ-Ý][a-zà-ÿ]+)/;
     const match = line.match(nameRegex);
     
-    if (match) {
+    if (match?.[1] && match[2]) {
       // If first part has multiple words, use first as firstName, rest as lastName
       const firstPart = match[1].trim();
       const secondPart = match[2].trim();
       
       const firstWords = firstPart.split(/\s+/);
-      if (firstWords.length > 1) {
+      const firstName = firstWords[0];
+      if (firstWords.length > 1 && firstName) {
         return {
-          firstName: firstWords[0],
+          firstName,
           lastName: firstWords.slice(1).join(' ') + ' ' + secondPart,
         };
       }
@@ -152,12 +153,20 @@ function extractNames(text: string): { firstName: string; lastName: string } | n
     
     // Try simple 2-word pattern
     const words = line.split(/\s+/).filter(w => w.length > 1);
-    if (words.length >= 2 && words[0][0] === words[0][0].toUpperCase() && words[1][0] === words[1][0].toUpperCase()) {
+    const firstWord = words[0];
+    const secondWord = words[1];
+    if (
+      words.length >= 2 &&
+      firstWord &&
+      secondWord &&
+      firstWord[0] === firstWord[0]?.toUpperCase() &&
+      secondWord[0] === secondWord[0]?.toUpperCase()
+    ) {
       // Check if it's not all caps (which would be a company name)
-      if (words[0] !== words[0].toUpperCase() || words[1] !== words[1].toUpperCase()) {
+      if (firstWord !== firstWord.toUpperCase() || secondWord !== secondWord.toUpperCase()) {
         return {
-          firstName: words[0],
-          lastName: words[1],
+          firstName: firstWord,
+          lastName: secondWord,
         };
       }
     }
@@ -323,13 +332,13 @@ export async function extractLeadFromImage(
     // Build extracted lead data
     const extracted: Partial<ExtractedLead> = {
       rawText: text,
-      email: emails[0] || undefined,
-      phoneNumber: normalizedPhone || undefined,
-      firstName: names?.firstName,
-      lastName: names?.lastName,
-      company,
-      jobTitle,
-      website: websites[0],
+      ...(emails[0] ? { email: emails[0] } : {}),
+      ...(normalizedPhone ? { phoneNumber: normalizedPhone } : {}),
+      ...(names?.firstName ? { firstName: names.firstName } : {}),
+      ...(names?.lastName ? { lastName: names.lastName } : {}),
+      ...(company ? { company } : {}),
+      ...(jobTitle ? { jobTitle } : {}),
+      ...(websites[0] ? { website: websites[0] } : {}),
       fieldConfidence: {
         email: emails.length > 0 ? 0.9 : 0,
         phoneNumber: phones.length > 0 ? 0.8 : 0,

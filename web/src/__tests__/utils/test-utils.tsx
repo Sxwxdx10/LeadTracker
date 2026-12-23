@@ -10,7 +10,7 @@ const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
     defaultOptions: {
       queries: {
         retry: false,
-        cacheTime: 0,
+        gcTime: 0,
       },
       mutations: {
         retry: false,
@@ -37,7 +37,7 @@ export { customRender as render }
 // Additional test utilities
 export const createMockFile = (
   name = 'test.csv',
-  size = 1024,
+  _size = 1024,
   type = 'text/csv'
 ): File => {
   const blob = new Blob(['test content'], { type })
@@ -46,5 +46,13 @@ export const createMockFile = (
 
 export const waitForLoadingToFinish = () => {
   return new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+export function requireItem<T>(items: readonly T[], index: number): T {
+  const item = items[index]
+  if (item === undefined) {
+    throw new Error(`Expected item at index ${index}`)
+  }
+  return item
 }
 

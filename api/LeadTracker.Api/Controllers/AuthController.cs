@@ -23,19 +23,25 @@ public class AuthController : ControllerBase
     private readonly ILogger<AuthController> _logger;
     private readonly IHostEnvironment _environment;
     private readonly IConfiguration _configuration;
+    private readonly IValidator<RegisterRequest> _registerValidator;
+    private readonly IValidator<LoginRequest> _loginValidator;
 
     public AuthController(
         IAuthService authService, 
         IUserInvitationService invitationService,
         ILogger<AuthController> logger,
         IHostEnvironment environment,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IValidator<RegisterRequest> registerValidator,
+        IValidator<LoginRequest> loginValidator)
     {
         _authService = authService;
         _invitationService = invitationService;
         _logger = logger;
         _environment = environment;
         _configuration = configuration;
+        _registerValidator = registerValidator;
+        _loginValidator = loginValidator;
     }
 
     /// <summary>
@@ -68,6 +74,12 @@ public class AuthController : ControllerBase
             _logger.LogWarning("ModelState errors: {Errors}", 
                 string.Join("; ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)));
             return BadRequest(ModelState);
+        }
+
+        var registrationValidation = await _registerValidator.ValidateAsync(request!);
+        if (!registrationValidation.IsValid)
+        {
+            return BadRequest(new { message = string.Join("; ", registrationValidation.Errors.Select(e => e.ErrorMessage)) });
         }
         
         try
@@ -150,6 +162,12 @@ public class AuthController : ControllerBase
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
+            }
+
+            var loginValidation = await _loginValidator.ValidateAsync(request);
+            if (!loginValidation.IsValid)
+            {
+                return BadRequest(new { message = string.Join("; ", loginValidation.Errors.Select(e => e.ErrorMessage)) });
             }
 
             var response = await _authService.LoginAsync(request);

@@ -99,6 +99,7 @@ public class AuthSecurityTests : TestBase
             LastName = "Doe",
             Email = "john.doe@example.com",
             OrganizationId = org.Id,
+            DomainUserId = Guid.NewGuid(),
             LockoutEnd = DateTimeOffset.UtcNow.AddMinutes(5) // User is locked out
         };
 
@@ -113,7 +114,7 @@ public class AuthSecurityTests : TestBase
             OrganizationDomain = "test-corp"
         };
 
-        _userManagerMock.Setup(x => x.FindByNameAsync(request.Email))
+        _userManagerMock.Setup(x => x.FindByEmailAsync(request.Email))
             .ReturnsAsync(user);
 
         _userManagerMock.Setup(x => x.IsLockedOutAsync(user))
@@ -149,6 +150,7 @@ public class AuthSecurityTests : TestBase
             LastName = "Doe",
             Email = "john.doe@example.com",
             OrganizationId = org.Id,
+            DomainUserId = Guid.NewGuid(),
             AccessFailedCount = 2 // Already 2 failed attempts
         };
 
@@ -211,6 +213,7 @@ public class AuthSecurityTests : TestBase
             LastName = "Doe",
             Email = "john.doe@example.com",
             OrganizationId = org.Id,
+            DomainUserId = Guid.NewGuid(),
             AccessFailedCount = 3 // Previous failed attempts
         };
 
@@ -291,6 +294,7 @@ public class AuthSecurityTests : TestBase
             LastName = "Doe",
             Email = "john.doe@example.com",
             OrganizationId = org.Id,
+            DomainUserId = Guid.NewGuid(),
             AccessFailedCount = 4 // High number of failed attempts
         };
 

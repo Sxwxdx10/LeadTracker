@@ -1,17 +1,5 @@
 import axios, { AxiosResponse } from 'axios';
-import { 
-  LoginRequest, 
-  RegisterRequest, 
-  ResetPasswordRequest, 
-  ConfirmResetPasswordRequest,
-  RefreshTokenRequest,
-  VerifyEmailRequest,
-  ResendVerificationRequest,
-  RegisterWithInvitationRequest,
-  InvitationValidationResponse,
-  AuthResponse, 
-  RefreshTokenResponse 
-} from '@/types/auth';
+import { LoginRequest, RegisterRequest, ResetPasswordRequest, ConfirmResetPasswordRequest, RegisterWithInvitationRequest, InvitationValidationResponse, AuthResponse, RefreshTokenResponse } from '@/types/auth';
 
 // Configuration de l'API d'authentification
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';

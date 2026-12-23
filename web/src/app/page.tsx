@@ -5,17 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import {
-  ChartBarIcon,
-  UserGroupIcon,
-  ClipboardDocumentCheckIcon,
-  ArrowTrendingUpIcon,
-  ShieldCheckIcon,
-  ClockIcon,
-  FunnelIcon,
-  DocumentArrowUpIcon,
-  SparklesIcon,
-} from '@heroicons/react/24/outline';
+import { ChartBarIcon, UserGroupIcon, ClipboardDocumentCheckIcon, ArrowTrendingUpIcon, ShieldCheckIcon, ClockIcon, FunnelIcon, DocumentArrowUpIcon, SparklesIcon } from '@heroicons/react/24/outline';
 
 export default function HomePage() {
   const router = useRouter();

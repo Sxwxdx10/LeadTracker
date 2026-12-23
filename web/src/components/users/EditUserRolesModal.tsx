@@ -19,8 +19,8 @@ export const EditUserRolesModal: React.FC<EditUserRolesModalProps> = ({
   onClose,
   user,
   onUpdateRoles,
-  roles,
-  isLoading = false
+  roles: _roles,
+  isLoading: _isLoading = false
 }) => {
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -168,7 +168,7 @@ export const EditUserRolesModal: React.FC<EditUserRolesModalProps> = ({
           )}
 
           {/* Avertissement si changements importants */}
-          {hasChanges && selectedRoles.includes(USER_ROLES.ADMIN) && !originalRoles.includes(USER_ROLES.ADMIN) && (
+          { hasChanges && selectedRoles.includes(USER_ROLES.ADMIN) && !originalRoles.includes(USER_ROLES.ADMIN) && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3">
               <div className="flex">
                 <div className="flex-shrink-0">
@@ -182,14 +182,14 @@ export const EditUserRolesModal: React.FC<EditUserRolesModalProps> = ({
                   </h3>
                   <div className="mt-2 text-sm text-yellow-700">
                     <p>
-                      Vous êtes sur le point d'accorder des privilèges administrateur à cet utilisateur. 
-                      Il aura accès à toutes les fonctionnalités de l'application.
+                      Vous êtes sur le point d&apos;accorder des privilèges administrateur à cet utilisateur. 
+                      Il aura accès à toutes les fonctionnalités de l&apos;application.
                     </p>
                   </div>
                 </div>
               </div>
             </div>
-          )}
+          ) }
 
           {/* Actions */}
           <div className="flex justify-end space-x-3 pt-4">

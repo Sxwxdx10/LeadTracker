@@ -5,29 +5,8 @@ import { useOrganization } from '@/hooks/useOrganization';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/contexts/AuthContext';
 import { usersApi } from '@/lib/users-api';
-import { UserInvitation, InviteUserDto, USER_ROLES, ROLE_DISPLAY_NAMES } from '@/types/user';
-import { 
-  Building2, 
-  Globe, 
-  CreditCard, 
-  Plug, 
-  Settings,
-  Save,
-  Upload,
-  Check,
-  AlertCircle,
-  Mail,
-  Phone,
-  MapPin,
-  Palette,
-  Shield,
-  Users,
-  UserPlus,
-  X,
-  RefreshCw,
-  Copy,
-  Clock
-} from 'lucide-react';
+import { User, UserInvitation, InviteUserDto, USER_ROLES, ROLE_DISPLAY_NAMES } from '@/types/user';
+import { Building2, Globe, CreditCard, Plug, Settings, Save, Upload, Check, AlertCircle, Mail, Phone, MapPin, Shield, Users, UserPlus, X, RefreshCw, Copy, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -206,12 +185,12 @@ export default function OrganizationSettingsPage() {
         website: organization.website || '',
         timeZone: organization.timeZone || 'UTC',
         currency: organization.currency || 'USD',
-        address: organization.address || {
-          street: organization.addressStreet || '',
-          city: organization.addressCity || '',
-          state: organization.addressState || '',
-          postalCode: organization.addressPostalCode || '',
-          country: organization.addressCountry || ''
+        address: {
+          street: organization.address?.street || organization.addressStreet || '',
+          city: organization.address?.city || organization.addressCity || '',
+          state: organization.address?.state || organization.addressState || '',
+          postalCode: organization.address?.postalCode || organization.addressPostalCode || '',
+          country: organization.address?.country || organization.addressCountry || ''
         },
         primaryColor: organization.primaryColor || '',
         secondaryColor: organization.secondaryColor || ''
@@ -272,12 +251,12 @@ export default function OrganizationSettingsPage() {
         website: organization.website || '',
         timeZone: organization.timeZone || 'UTC',
         currency: organization.currency || 'USD',
-        address: organization.address || {
-          street: organization.addressStreet || '',
-          city: organization.addressCity || '',
-          state: organization.addressState || '',
-          postalCode: organization.addressPostalCode || '',
-          country: organization.addressCountry || ''
+        address: {
+          street: organization.address?.street || organization.addressStreet || '',
+          city: organization.address?.city || organization.addressCity || '',
+          state: organization.address?.state || organization.addressState || '',
+          postalCode: organization.address?.postalCode || organization.addressPostalCode || '',
+          country: organization.address?.country || organization.addressCountry || ''
         },
         primaryColor: organization.primaryColor || '',
         secondaryColor: organization.secondaryColor || ''
@@ -372,7 +351,7 @@ export default function OrganizationSettingsPage() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">
-                Paramètres de l'organisation
+                Paramètres de l&apos;organisation
               </h1>
               <p className="text-gray-600 mt-1">
                 Gérez les informations et paramètres de votre organisation
@@ -419,7 +398,7 @@ export default function OrganizationSettingsPage() {
               <div className="space-y-8">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl font-semibold text-gray-900">
-                    Informations de l'organisation
+                    Informations de l&apos;organisation
                   </h2>
                   {canEditOrganization ? (
                     !isEditing ? (
@@ -479,7 +458,7 @@ export default function OrganizationSettingsPage() {
                     )}
                   </div>
                   <div>
-                    <h3 className="text-lg font-medium text-gray-900">Logo de l'organisation</h3>
+                    <h3 className="text-lg font-medium text-gray-900">Logo de l&apos;organisation</h3>
                     <p className="text-sm text-gray-500">
                       Format recommandé : PNG ou JPG, taille maximale 2MB
                     </p>
@@ -490,7 +469,7 @@ export default function OrganizationSettingsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Nom de l'organisation *
+                      Nom de l&apos;organisation *
                     </label>
                     {isEditing ? (
                       <Input
@@ -783,7 +762,7 @@ export default function OrganizationSettingsPage() {
                 <div className="text-center py-8">
                   <Plug className="mx-auto h-12 w-12 text-gray-400" />
                   <h3 className="mt-2 text-sm font-medium text-gray-900">
-                    Catalogue d'intégrations
+                    Catalogue d&apos;intégrations
                   </h3>
                   <p className="mt-1 text-sm text-gray-500">
                     Connectez Lead Tracker avec vos outils préférés (Mailchimp, Slack, Zapier, etc.)
@@ -897,7 +876,7 @@ export default function OrganizationSettingsPage() {
                       ) : (
                         <>
                           <UserPlus className="h-4 w-4 mr-2" />
-                          Envoyer l'invitation
+                          Envoyer l&apos;invitation
                         </>
                       )}
                     </Button>
@@ -989,7 +968,7 @@ export default function OrganizationSettingsPage() {
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-lg font-medium text-gray-900 flex items-center">
                       <Users className="h-5 w-5 mr-2" />
-                      Membres de l'organisation ({members.length})
+                      Membres de l&apos;organisation ({members.length})
                     </h3>
                     <Button
                       variant="outline"
@@ -1010,7 +989,7 @@ export default function OrganizationSettingsPage() {
                   ) : members.length === 0 ? (
                     <div className="text-center py-8">
                       <Users className="h-12 w-12 text-gray-400 mx-auto" />
-                      <p className="mt-2 text-sm text-gray-500">Aucun membre dans l'organisation</p>
+                      <p className="mt-2 text-sm text-gray-500">Aucun membre dans l&apos;organisation</p>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -1058,7 +1037,7 @@ export default function OrganizationSettingsPage() {
                           <div className="flex items-center space-x-2">
                             {member.roles.length > 0 && (
                               <div className="flex flex-wrap gap-1">
-                                {member.roles.map((role) => (
+                                {member.roles.map((role: string) => (
                                   <Badge 
                                     key={role} 
                                     variant={role === 'Admin' || role === 'admin' ? 'default' : 'secondary'}

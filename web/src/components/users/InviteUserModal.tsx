@@ -45,6 +45,7 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isBusy = isSubmitting || isLoading;
 
   // Réinitialiser le formulaire quand la modal s'ouvre/ferme
   React.useEffect(() => {
@@ -96,12 +97,19 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
     setIsSubmitting(true);
 
     try {
+      const selectedRole = formData.roles[0];
+      if (!selectedRole) {
+        setErrors(prev => ({ ...prev, roles: 'Au moins un rôle doit être sélectionné' }));
+        setIsSubmitting(false);
+        return;
+      }
+
       const inviteData: InviteUserDto = {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         email: formData.email.trim().toLowerCase(),
         ...(formData.jobTitle.trim() && { jobTitle: formData.jobTitle.trim() }),
-        roles: formData.roles
+        role: selectedRole
       };
 
       await onInvite(inviteData);
@@ -129,10 +137,12 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
   };
 
   // Préparer les options de rôles pour le Select
-  const roleOptions = Object.values(USER_ROLES).map(role => ({
-    value: role,
-    label: ROLE_DISPLAY_NAMES[role]
-  }));
+  const roleOptions = (roles.length > 0
+    ? roles.map(role => ({ value: role.name, label: role.displayName }))
+    : Object.values(USER_ROLES).map(role => ({
+        value: role,
+        label: ROLE_DISPLAY_NAMES[role]
+      })));
 
   return (
     <Modal
@@ -227,13 +237,13 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
             placeholder="Sélectionner les rôles"
             multiple
             error={!!errors.roles}
-            disabled={isSubmitting}
+            disabled={isBusy}
           />
           {errors.roles && (
             <p className="text-sm text-red-600 mt-1">{errors.roles}</p>
           )}
           <p className="text-sm text-gray-500 mt-1">
-            L'utilisateur recevra un email d'invitation avec un lien pour créer son mot de passe.
+            L&apos;utilisateur recevra un email d&apos;invitation avec un lien pour créer son mot de passe.
           </p>
         </div>
 
@@ -252,7 +262,7 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
             loading={isSubmitting}
             loadingText="Invitation en cours..."
           >
-            Envoyer l'invitation
+            Envoyer l&apos;invitation
           </Button>
         </div>
       </form>

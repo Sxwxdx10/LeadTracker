@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event'
-import { render, screen } from '@/__tests__/utils/test-utils'
+import { render, screen, requireItem } from '@/__tests__/utils/test-utils'
 import { TimelineView } from '@/components/views/TimelineView'
 import { ViewSelector, ViewSwitcher } from '@/components/views/ViewSelector'
 import { CalendarView } from '@/components/views/CalendarView'
@@ -29,12 +29,14 @@ const lead: Lead = {
   updatedAt: '2024-01-01T00:00:00Z',
 }
 
-const leadWithoutDate: Lead = {
-  ...lead,
-  id: 'lead-2',
-  title: 'No close date',
-  expectedCloseDate: undefined,
-}
+const leadWithoutDate: Lead = (() => {
+  const { expectedCloseDate: _expectedCloseDate, ...leadWithoutCloseDate } = lead
+  return {
+    ...leadWithoutCloseDate,
+    id: 'lead-2',
+    title: 'No close date',
+  }
+})()
 
 const secondLead: Lead = {
   ...lead,
@@ -113,7 +115,7 @@ describe('CalendarView', () => {
     await user.click(screen.getByRole('button', { name: 'Semaine' }))
     expect(screen.getAllByText('Enterprise deal').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Acme').length).toBeGreaterThan(0)
-    await user.click(screen.getAllByTitle('Enterprise deal')[0])
+    await user.click(requireItem(screen.getAllByTitle('Enterprise deal'), 0))
     expect(onLeadClick).toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: 'Jour' }))
@@ -121,7 +123,7 @@ describe('CalendarView', () => {
     expect(screen.getAllByText('Email:').length).toBeGreaterThan(0)
     expect(screen.getAllByText('ada@example.com').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Call after demo').length).toBeGreaterThan(0)
-    await user.click(screen.getAllByText('Enterprise deal')[0])
+    await user.click(requireItem(screen.getAllByText('Enterprise deal'), 0))
     expect(onLeadClick).toHaveBeenCalledWith(lead)
 
     await user.click(screen.getByRole('button', { name: 'Date précédente' }))
@@ -170,9 +172,9 @@ describe('MondayTableView', () => {
     expect(screen.getByText('Enterprise deal')).toBeInTheDocument()
 
     await user.selectOptions(screen.getByDisplayValue('Grouper par Statut'), '')
-    await user.click(screen.getAllByRole('button', { name: 'Voir' })[0])
+    await user.click(requireItem(screen.getAllByRole('button', { name: 'Voir' }), 0))
     expect(onLeadClick).toHaveBeenCalled()
-    await user.click(screen.getAllByRole('button', { name: 'Supprimer' })[0])
+    await user.click(requireItem(screen.getAllByRole('button', { name: 'Supprimer' }), 0))
     expect(onLeadDelete).toHaveBeenCalled()
   })
 

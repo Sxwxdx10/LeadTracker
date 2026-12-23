@@ -82,7 +82,7 @@ export default function ToastTestPage() {
 
             <section>
               <h2 className="text-xl font-semibold text-gray-900 mb-4">
-                Simulation d'Actions
+                Simulation d&apos;Actions
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Button

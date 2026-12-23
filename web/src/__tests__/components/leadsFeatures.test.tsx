@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
-import { render, screen, waitFor, within } from '@/__tests__/utils/test-utils'
+import { render, screen, waitFor, within, requireItem } from '@/__tests__/utils/test-utils'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ToastProvider } from '@/components/ui/toast'
 import { LeadStats } from '@/components/leads/LeadStats'
@@ -266,9 +266,9 @@ describe('LeadsTable', () => {
       throw new Error('Expected a table row')
     }
     const actionButtons = within(row).getAllByRole('button')
-    await user.click(actionButtons[0])
+    await user.click(requireItem(actionButtons, 0))
     expect(mockPush).toHaveBeenCalledWith('/leads/lead-1')
-    await user.click(actionButtons[1])
+    await user.click(requireItem(actionButtons, 1))
     expect(mockPush).toHaveBeenCalledWith('/leads/lead-1/edit')
   })
 
@@ -301,14 +301,14 @@ describe('LeadsTable', () => {
       throw new Error('Expected a table row')
     }
     const actionButtons = within(row).getAllByRole('button')
-    await user.click(actionButtons[2])
+    await user.click(requireItem(actionButtons, 2))
     await waitFor(() => {
       expect(mockDeleteLead).toHaveBeenCalledWith('lead-1')
     })
     expect(await screen.findByText('Lead supprimé')).toBeInTheDocument()
 
     mockDeleteLead.mockRejectedValueOnce(new Error('nope'))
-    await user.click(actionButtons[2])
+    await user.click(requireItem(actionButtons, 2))
     expect(await screen.findByText('Erreur de suppression')).toBeInTheDocument()
     confirmSpy.mockRestore()
   })
@@ -325,7 +325,7 @@ describe('LeadsTable', () => {
     if (!row) {
       throw new Error('Expected a table row')
     }
-    await user.click(within(row).getAllByRole('button')[2])
+    await user.click(requireItem(within(row).getAllByRole('button'), 2))
     expect(mockDeleteLead).not.toHaveBeenCalled()
     confirmSpy.mockRestore()
   })
@@ -408,7 +408,7 @@ describe('LeadFiltersPanel', () => {
     await user.type(screen.getByPlaceholderText('Nom du filtre...'), 'Mes qualifiés')
     await user.click(screen.getByLabelText('Définir comme favori'))
     const saveButtons = screen.getAllByRole('button', { name: 'Sauvegarder' })
-    await user.click(saveButtons[saveButtons.length - 1])
+    await user.click(requireItem(saveButtons, saveButtons.length - 1))
     expect(onSaveFilter).toHaveBeenCalledWith('Mes qualifiés', true)
   })
 })

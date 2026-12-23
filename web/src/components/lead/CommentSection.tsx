@@ -1,14 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  ChatBubbleLeftIcon,
-  PaperAirplaneIcon,
-  PencilIcon,
-  TrashIcon,
-  UserIcon,
-  ClockIcon
-} from '@heroicons/react/24/outline';
+import { ChatBubbleLeftIcon, PaperAirplaneIcon, PencilIcon, TrashIcon, UserIcon, ClockIcon } from '@heroicons/react/24/outline';
 import { Comment } from '@/types/task';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -25,7 +18,7 @@ interface CommentSectionProps {
 
 export function CommentSection({ 
   comments, 
-  leadId, 
+  leadId: _leadId, 
   isLoading, 
   onCreateComment, 
   onUpdateComment, 

@@ -1,14 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { KanbanCustomization as KanbanCustomizationType } from '@/types/kanban';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useKanbanStore } from '@/stores/kanbanStore';
-import { 
-  AdjustmentsHorizontalIcon,
-  XMarkIcon
-} from '@heroicons/react/24/outline';
+import { AdjustmentsHorizontalIcon, XMarkIcon } from '@heroicons/react/24/outline';
 
 interface KanbanCustomizationProps {
   onCustomizationChange?: (customization: KanbanCustomizationType) => void;

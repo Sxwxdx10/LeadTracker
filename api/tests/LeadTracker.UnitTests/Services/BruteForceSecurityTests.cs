@@ -98,6 +98,7 @@ public class BruteForceSecurityTests : TestBase
             LastName = "Doe",
             Email = "john.doe@security-test.com",
             OrganizationId = org.Id,
+            DomainUserId = Guid.NewGuid(),
             AccessFailedCount = 0
         };
 
@@ -175,6 +176,7 @@ public class BruteForceSecurityTests : TestBase
             LastName = "Doe",
             Email = "john.doe@lockout-test.com",
             OrganizationId = org.Id,
+            DomainUserId = Guid.NewGuid(),
             LockoutEnd = DateTimeOffset.UtcNow.AddMinutes(15) // Account is locked
         };
 
@@ -231,6 +233,7 @@ public class BruteForceSecurityTests : TestBase
             LastName = "Doe",
             Email = "john.doe@reset-test.com",
             OrganizationId = org.Id,
+            DomainUserId = Guid.NewGuid(),
             AccessFailedCount = 3 // Previous failed attempts
         };
 
@@ -312,6 +315,7 @@ public class BruteForceSecurityTests : TestBase
             LastName = "Doe",
             Email = "john.doe@rate-limit-test.com",
             OrganizationId = org.Id,
+            DomainUserId = Guid.NewGuid(),
         };
 
         await Context.Users.AddAsync(user);
@@ -396,6 +400,7 @@ public class BruteForceSecurityTests : TestBase
             LastName = "Doe",
             Email = "john.doe@logging-test.com",
             OrganizationId = org.Id,
+            DomainUserId = Guid.NewGuid(),
             AccessFailedCount = 4 // High number of failed attempts
         };
 
@@ -464,6 +469,7 @@ public class BruteForceSecurityTests : TestBase
             LastName = "Doe",
             Email = "john.doe@lockout-logging-test.com",
             OrganizationId = org.Id,
+            DomainUserId = Guid.NewGuid(),
             LockoutEnd = DateTimeOffset.UtcNow.AddMinutes(15) // Account is locked
         };
 

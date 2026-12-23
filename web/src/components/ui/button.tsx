@@ -36,6 +36,7 @@ export interface ButtonProps
   loading?: boolean;
   loadingText?: string;
   loadingSpinnerSize?: 'sm' | 'md' | 'lg';
+  ariaLabel?: string;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -43,15 +44,16 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     className, 
     variant, 
     size, 
-    asChild = false, 
+    asChild: _asChild = false, 
     loading = false, 
     loadingText, 
     loadingSpinnerSize = 'sm',
+    ariaLabel,
     children, 
     disabled, 
     ...props 
   }, ref) => {
-    const isDisabled = disabled || loading;
+    const isDisabled = Boolean(disabled || loading);
     
     return (
       <button
@@ -61,6 +63,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         )}
         ref={ref}
         disabled={isDisabled}
+        aria-disabled={isDisabled ? true : undefined}
+        aria-busy={loading ? true : undefined}
+        aria-label={ariaLabel}
         {...props}
       >
         {loading && (

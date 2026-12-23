@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
 import { MoreHorizontal, Edit, Trash2, UserX, UserCheck, Mail } from 'lucide-react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { User, ROLE_DISPLAY_NAMES } from '@/types/user';
@@ -131,7 +124,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
                 className="flex w-full items-center px-3 py-2 text-sm text-brand-600 hover:bg-gray-100"
               >
                 <Mail className="mr-2 h-4 w-4" />
-                Renvoyer l'invitation
+                Renvoyer l&apos;invitation
               </button>
             )}
 
@@ -242,7 +235,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
     const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
 
     if (diffInHours < 1) {
-      return <span className="text-green-600 text-sm">À l'instant</span>;
+      return <span className="text-green-600 text-sm">À l&apos;instant</span>;
     } else if (diffInHours < 24) {
       return <span className="text-green-600 text-sm">Il y a {diffInHours}h</span>;
     } else {

@@ -14,6 +14,7 @@ namespace LeadTracker.IntegrationTests.Controllers;
 /// Performance comparison tests to benchmark the application with and without Hangfire
 /// This helps validate that disabling Hangfire doesn't negatively impact performance
 /// </summary>
+[Collection("HangfirePerformance")]
 public class HangfirePerformanceComparisonTests : IClassFixture<TestWebApplicationFactory>
 {
     private readonly TestWebApplicationFactory _factory;
@@ -143,8 +144,18 @@ public class HangfirePerformanceComparisonTests : IClassFixture<TestWebApplicati
     [Fact]
     public async Task MemoryUsage_ShouldRemainStable_UnderLoad_WithoutHangfire()
     {
-        // Arrange
-        var initialMemory = GC.GetTotalMemory(false);
+        // Arrange - warm up the host so JIT and first-request allocations are excluded
+        for (int i = 0; i < 10; i++)
+        {
+            var warmup = await _client.GetAsync("/health");
+            Assert.True(warmup.IsSuccessStatusCode);
+        }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        var initialMemory = GC.GetTotalMemory(true);
         var memoryMeasurements = new List<long>();
         const int iterations = 100;
         
@@ -156,7 +167,7 @@ public class HangfirePerformanceComparisonTests : IClassFixture<TestWebApplicati
             
             if (i % 10 == 0)
             {
-                memoryMeasurements.Add(GC.GetTotalMemory(false));
+                memoryMeasurements.Add(GC.GetTotalMemory(true));
             }
         }
         

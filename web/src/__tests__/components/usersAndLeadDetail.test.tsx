@@ -42,13 +42,16 @@ const activeUser: User = {
 }
 
 const pendingUser: User = {
-  ...activeUser,
   id: 'u2',
   firstName: 'Grace',
   lastName: 'Hopper',
   email: 'grace@example.com',
+  jobTitle: 'Engineer',
+  isActive: true,
+  organizationId: 'org-1',
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
   fullName: 'Grace Hopper',
-  lastLoginAt: undefined,
   roles: ['sales_rep'],
 }
 
@@ -141,7 +144,22 @@ function Providers({ children }: { children: ReactNode }) {
   )
 }
 
+function requireAt<T>(items: ArrayLike<T>, index: number): T {
+  const item = items[index]
+  if (item === undefined) {
+    throw new Error(`Expected item at index ${index}`)
+  }
+  return item
+}
+
 describe('UsersTable', () => {
+  beforeAll(() => {
+    HTMLElement.prototype.hasPointerCapture = () => false
+    HTMLElement.prototype.setPointerCapture = () => undefined
+    HTMLElement.prototype.releasePointerCapture = () => undefined
+    HTMLElement.prototype.scrollIntoView = () => undefined
+  })
+
   it('shows a loading skeleton', () => {
     render(<UsersTable users={[]} isLoading />)
     expect(screen.getByText('Utilisateur')).toBeInTheDocument()
@@ -156,7 +174,7 @@ describe('UsersTable', () => {
   })
 
   it('renders users, statuses, and action menu items', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onEdit = jest.fn()
     const onDelete = jest.fn()
     const onToggleStatus = jest.fn()
@@ -185,28 +203,28 @@ describe('UsersTable', () => {
     expect(screen.getByText('Lecture seule')).toBeInTheDocument()
 
     const menuButtons = screen.getAllByRole('button')
-    await user.click(menuButtons[0])
+    await user.click(requireAt(menuButtons, 0))
     await user.click(screen.getByRole('button', { name: 'Modifier' }))
     expect(onEdit).toHaveBeenCalledWith(activeUser)
 
-    await user.click(menuButtons[0])
+    await user.click(requireAt(menuButtons, 0))
     await user.click(screen.getByRole('button', { name: 'Gérer les rôles' }))
     expect(onEditRoles).toHaveBeenCalledWith(activeUser)
 
-    await user.click(menuButtons[0])
+    await user.click(requireAt(menuButtons, 0))
     await user.click(screen.getByRole('button', { name: 'Désactiver' }))
     expect(onToggleStatus).toHaveBeenCalledWith(activeUser)
 
-    await user.click(menuButtons[1])
+    await user.click(requireAt(menuButtons, 1))
     expect(screen.getByRole('button', { name: "Renvoyer l'invitation" })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: "Renvoyer l'invitation" }))
     expect(onResendInvitation).toHaveBeenCalledWith(pendingUser)
 
-    await user.click(menuButtons[2])
+    await user.click(requireAt(menuButtons, 2))
     await user.click(screen.getByRole('button', { name: 'Activer' }))
     expect(onToggleStatus).toHaveBeenCalledWith(inactiveUser)
 
-    await user.click(menuButtons[0])
+    await user.click(requireAt(menuButtons, 0))
     await user.click(screen.getByRole('button', { name: 'Supprimer' }))
     expect(onDelete).toHaveBeenCalledWith(activeUser)
   })
@@ -383,18 +401,18 @@ describe('CommentSection', () => {
       throw new Error('Expected comment card')
     }
     const iconButtons = commentCard.querySelectorAll('button')
-    await user.click(iconButtons[0])
+    await user.click(requireAt(iconButtons, 0))
     const editArea = screen.getByDisplayValue('Follow up next week')
     await user.clear(editArea)
     await user.type(editArea, 'Updated note')
     await user.click(screen.getByRole('button', { name: 'Sauvegarder' }))
     expect(onUpdateComment).toHaveBeenCalledWith('c1', 'Updated note')
 
-    await user.click(iconButtons[0])
+    await user.click(requireAt(iconButtons, 0))
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(screen.getByText('Follow up next week')).toBeInTheDocument()
 
-    await user.click(iconButtons[1])
+    await user.click(requireAt(iconButtons, 1))
     expect(onDeleteComment).toHaveBeenCalledWith('c1')
     confirmSpy.mockRestore()
   })
@@ -446,9 +464,9 @@ describe('AttachmentSection', () => {
       throw new Error('Expected attachment card')
     }
     const buttons = card.querySelectorAll('button')
-    await user.click(buttons[0])
+    await user.click(requireAt(buttons, 0))
     expect(clickSpy).toHaveBeenCalled()
-    await user.click(buttons[1])
+    await user.click(requireAt(buttons, 1))
     expect(onDeleteAttachment).toHaveBeenCalledWith('a1')
     confirmSpy.mockRestore()
     clickSpy.mockRestore()
@@ -471,7 +489,7 @@ describe('TaskList', () => {
   })
 
   it('shows the empty task state and opens the create form', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(
       <Providers>
         <TaskList tasks={[]} leadId="lead-1" />
@@ -512,16 +530,16 @@ describe('TaskList', () => {
       throw new Error('Expected task card')
     }
     const buttons = card.querySelectorAll('button')
-    await user.click(buttons[0])
+    await user.click(requireAt(buttons, 0))
     await waitFor(() => {
       expect(tasksApi.completeTask).toHaveBeenCalledWith('task-1')
     })
     expect(onUpdateTask).toHaveBeenCalledWith('task-1', { status: 'Completed' })
 
-    await user.click(buttons[1])
+    await user.click(requireAt(buttons, 1))
     expect(await screen.findByDisplayValue('Call Ada')).toBeInTheDocument()
 
-    await user.click(buttons[2])
+    await user.click(requireAt(buttons, 2))
     expect(onDeleteTask).toHaveBeenCalledWith('task-1')
     confirmSpy.mockRestore()
   })

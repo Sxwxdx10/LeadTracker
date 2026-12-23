@@ -10,8 +10,9 @@ import {
 } from '@/hooks/useTranslation'
 import { LanguageProvider } from '@/contexts/LanguageContext'
 
-const languageWrapper = ({ children }: { children: React.ReactNode }) =>
-  React.createElement(LanguageProvider, { defaultLanguage: 'fr' }, children)
+const languageWrapper = ({ children }: { children: React.ReactNode }) => (
+  <LanguageProvider defaultLanguage="fr">{children}</LanguageProvider>
+)
 
 describe('useErrorBoundary', () => {
   beforeEach(() => {
@@ -139,8 +140,9 @@ describe('useTranslation', () => {
 
   it('returns English copy after the language changes', async () => {
     localStorage.setItem('leadtracker-language', 'en')
-    const Wrapper = ({ children }: { children: React.ReactNode }) =>
-      React.createElement(LanguageProvider, { defaultLanguage: 'en' }, children)
+    const Wrapper = ({ children }: { children: React.ReactNode }) => (
+      <LanguageProvider defaultLanguage="en">{children}</LanguageProvider>
+    )
 
     const { result } = renderHook(() => useTranslation(), { wrapper: Wrapper })
     await waitFor(() => expect(result.current.t('common.save')).toBe('Save'))

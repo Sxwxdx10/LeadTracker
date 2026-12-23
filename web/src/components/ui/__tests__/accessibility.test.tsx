@@ -4,7 +4,6 @@
  */
 
 import { render, screen, fireEvent } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { Button } from '../button';
 import { Input } from '../input';
@@ -169,14 +168,12 @@ describe('Modal Accessibility', () => {
       </Modal>
     );
 
-    const buttons = screen.getAllByRole('button').filter(
-      btn => btn.textContent === 'Button 1' || 
-             btn.textContent === 'Button 2' || 
-             btn.textContent === 'Button 3'
-    );
-    
-    // First button should receive focus
-    expect(buttons[0]).toHaveFocus();
+    const dialog = screen.getByRole('dialog');
+    const focusableButtons = screen.getAllByRole('button');
+
+    // The trap focuses the first focusable control in the dialog (the close button).
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(focusableButtons[0]).toHaveFocus();
   });
 });
 

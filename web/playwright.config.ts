@@ -87,13 +87,19 @@ export default defineConfig({
     // },
   ],
 
-  /* Run your local dev server before starting the tests */
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000,
-  },
+  globalSetup: './e2e/global-setup.ts',
+
+  /* CI already starts the production server; local runs still boot next dev. */
+  ...(process.env.CI
+    ? {}
+    : {
+        webServer: {
+          command: 'npm run dev',
+          url: 'http://localhost:3000',
+          reuseExistingServer: true,
+          timeout: 120 * 1000,
+        },
+      }),
   
   /* Global timeout */
   timeout: 30 * 1000,

@@ -10,12 +10,10 @@ import { Input } from '@/components/ui/input';
 import Loading from '@/components/ui/loading';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import ErrorBoundaryDemo from '@/components/ErrorBoundaryDemo';
-import { useErrorHandler } from '@/hooks/useErrorBoundary';
 
 export default function LoginPage() {
   const router = useRouter();
   const { login, isAuthenticated, isLoading, error, clearError } = useAuth();
-  const { handleError } = useErrorHandler();
   
   const [formData, setFormData] = useState<LoginRequest>({
     email: '',
@@ -153,7 +151,7 @@ export default function LoginPage() {
                 
                 <div>
                   <label htmlFor="organizationDomain" className="block text-sm font-medium text-gray-700">
-                    Identifiant de l'organisation
+                    Identifiant de l&apos;organisation
                   </label>
                   <Input
                     id="organizationDomain"
@@ -166,7 +164,7 @@ export default function LoginPage() {
                     placeholder="demo-corp"
                   />
                   <p className="mt-1 text-xs text-gray-500">
-                    L'identifiant de votre organisation (ex: demo-corp)
+                    L&apos;identifiant de votre organisation (ex: demo-corp)
                   </p>
                 </div>
                 
