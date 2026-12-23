@@ -34,6 +34,12 @@ docs/PLAN_PROJET.md
 docs/LIVRABLES_RECAPITULATIF.md
 docs/MATERIEL_PROMOTIONNEL.md
 
+# Local-only files and secrets
+dockerhub-gitlab-config.txt
+venv/
+.venv/
+.cursor-context/
+
 # BMad local-only output and caches
 _bmad-output/
 _bmad/custom/*.user.toml
@@ -42,4 +48,3 @@ _bmad/render/*
 **/__pycache__/
 *.pyc
 .bmad-help-setup-modules.toml
-
