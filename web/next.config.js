@@ -1,20 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  swcMinify: true,
-  experimental: {
-    // appDir: true, // Not needed in Next.js 14
-  },
   
   // Environment variables
   env: {
     CUSTOM_KEY: 'my-value',
-  },
-  
-  // Public runtime config
-  publicRuntimeConfig: {
-    APP_NAME: process.env.NEXT_PUBLIC_APP_NAME || 'Lead Tracker',
-    APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION || '1.0.0',
   },
   
   // Image optimization
@@ -75,7 +65,7 @@ const nextConfig = {
   },
   
   // Webpack configuration
-  webpack: (config, { buildId, dev, isServer, defaultLoaders, webpack }) => {
+  webpack: (config, { buildId: _buildId, dev: _dev, isServer: _isServer, defaultLoaders: _defaultLoaders, webpack: _webpack }) => {
     // Add custom webpack config here
     config.resolve.fallback = {
       ...config.resolve.fallback,

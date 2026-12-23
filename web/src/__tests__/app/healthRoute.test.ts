@@ -1,37 +1,8 @@
-import { createRequire } from 'module'
-import { setImmediate as nodeSetImmediate } from 'timers'
-import { TextDecoder, TextEncoder } from 'util'
+/**
+ * @jest-environment node
+ */
 
-function assignGlobal(name: string, value: unknown) {
-  if (!(name in globalThis) || Reflect.get(globalThis, name) === undefined) {
-    Object.defineProperty(globalThis, name, {
-      value,
-      configurable: true,
-      writable: true,
-    })
-  }
-}
-
-assignGlobal('TextDecoder', TextDecoder)
-assignGlobal('TextEncoder', TextEncoder)
-assignGlobal('setImmediate', nodeSetImmediate)
-
-const requireModule = createRequire(__filename)
-const edgePrimitives = requireModule('next/dist/compiled/@edge-runtime/primitives') as {
-  Headers: typeof Headers
-  Request: typeof Request
-  Response: typeof Response
-}
-
-if (typeof Request === 'undefined') {
-  assignGlobal('Headers', edgePrimitives.Headers)
-  assignGlobal('Request', edgePrimitives.Request)
-  assignGlobal('Response', edgePrimitives.Response)
-}
-
-const { GET } = requireModule('../../app/api/health/route') as {
-  GET: () => Promise<Response>
-}
+import { GET } from '../../app/api/health/route'
 
 describe('GET /api/health', () => {
   it('returns an ok payload with service name and ISO timestamp', async () => {

@@ -188,7 +188,7 @@ export default function ProfilePage() {
         confirmPassword: '',
       });
       setIsChangingPassword(false);
-    } catch (error) {
+    } catch {
       setPasswordError('Erreur lors du changement de mot de passe');
     } finally {
       setIsLoadingPassword(false);
@@ -203,7 +203,7 @@ export default function ProfilePage() {
       // TODO: Intégrer avec l'API
       await new Promise(resolve => setTimeout(resolve, 1000)); // Simulation
       console.log('Paramètres de notification sauvegardés:', notificationSettings);
-    } catch (error) {
+    } catch {
       console.error('Erreur lors de la sauvegarde des paramètres');
     } finally {
       setIsLoadingNotifications(false);

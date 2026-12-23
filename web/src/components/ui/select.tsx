@@ -165,7 +165,9 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
           onKeyDown={(e) => {
             if (e.key === ' ' || e.key === 'Enter') {
               e.preventDefault();
-              !disabled && setIsOpen(!isOpen);
+              if (!disabled) {
+                setIsOpen(!isOpen);
+              }
             }
           }}
         >

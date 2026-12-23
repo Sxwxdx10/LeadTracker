@@ -10,7 +10,7 @@ import { useLead, useUpdateLead, useStages } from '@/hooks/useLeads';
 import { UpdateLeadDto, LeadStatusOption } from '@/types/lead';
 import { Skeleton } from '@/components/ui/skeleton';
 
-interface EditLeadFormData extends UpdateLeadDto {}
+type EditLeadFormData = UpdateLeadDto;
 
 const LEAD_STATUSES: { value: LeadStatusOption; label: string }[] = [
   { value: 'Open', label: 'Ouvert' },

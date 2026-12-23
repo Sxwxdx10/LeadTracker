@@ -70,3 +70,6 @@ overrides:
   'parse5@7': 8.1.1
   # CVE-2026-12143
   'form-data@4': 4.0.7
+  # Keep React 19 types aligned across Next.js and UI libraries.
+  '@types/react': 19.3.4
+  '@types/react-dom': 19.3.0

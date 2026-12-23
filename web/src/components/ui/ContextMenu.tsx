@@ -22,7 +22,7 @@ export function ContextMenu({ items: _items, className: _className }: ContextMen
 }
 
 interface UseContextMenuReturn {
-  menuRef: React.RefObject<HTMLDivElement>;
+  menuRef: React.RefObject<HTMLDivElement | null>;
   isOpen: boolean;
   position: { x: number; y: number };
   openMenu: (event: React.MouseEvent, items: ContextMenuItem[]) => void;
