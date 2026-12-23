@@ -31,7 +31,7 @@ e2e/
 
 ### Prérequis
 
-- Node.js >= 18
+- Node.js >= 20.19
 - pnpm >= 12
 - Application web en cours d'exécution sur `http://localhost:3000`
 

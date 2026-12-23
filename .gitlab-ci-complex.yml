@@ -10,7 +10,7 @@ stages:
 
 variables:
   DOTNET_VERSION: "8.0.x"
-  NODE_VERSION: "18.x"
+  NODE_VERSION: "20.x"
   # Docker Hub au lieu d'Azure Container Registry
   REGISTRY: "docker.io"
   API_IMAGE_NAME: "franckmbd/leadtracker-api"
@@ -84,7 +84,7 @@ test-api:
 # Tests Web
 test-web:
   stage: test
-  image: node:18-alpine
+  image: node:20-alpine
   tags:
     - docker
   cache: *node_cache

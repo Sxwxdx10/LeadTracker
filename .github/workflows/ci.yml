@@ -8,7 +8,7 @@ on:
 
 env:
   DOTNET_VERSION: '8.0.x'
-  NODE_VERSION: '18.x'
+  NODE_VERSION: '20.x'
   REGISTRY: leadtracker.azurecr.io
   API_IMAGE_NAME: leadtracker-api
   WEB_IMAGE_NAME: leadtracker-web

@@ -103,7 +103,7 @@ src/
 ## Démarrage
 
 ### Prérequis
-- Node.js 18+
+- Node.js 20.19+
 - pnpm 12+ (`corepack enable`)
 
 ### Installation et démarrage

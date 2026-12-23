@@ -65,7 +65,8 @@ overrides:
   'js-yaml@3': 3.15.3
   # CVE-2026-59869, CVE-2026-84375, GHSA-5p4m-2wfm-xmqj, CVE-2025-64718, CVE-2026-53550
   'js-yaml@4': 4.3.3
-  # CVE-2026-133245 has no 7.x fix, so this moves the 7.x line to 8.1.1
+  # CVE-2026-133245 has no 7.x fix, so this moves the 7.x line to 8.1.1.
+  # parse5 8 is ESM-only; jsdom 20 require()s it, which needs Node >=20.19.
   'parse5@7': 8.1.1
   # CVE-2026-12143
   'form-data@4': 4.0.7

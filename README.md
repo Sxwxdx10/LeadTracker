@@ -178,7 +178,7 @@ Installez les outils suivants sur votre machine :
 1. **[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)**
    - Vérifiez l'installation : `dotnet --version` (doit afficher 8.x.x)
 
-2. **[Node.js 18+](https://nodejs.org/)** et **pnpm 12+**
+2. **[Node.js 20.19+](https://nodejs.org/)** et **pnpm 12+**
    - Vérifiez l'installation : `node --version` et `pnpm --version`
    - Activez pnpm via Corepack : `corepack enable`
 

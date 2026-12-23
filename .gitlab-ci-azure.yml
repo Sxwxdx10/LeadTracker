@@ -10,7 +10,7 @@ stages:
 
 variables:
   DOTNET_VERSION: "8.0.x"
-  NODE_VERSION: "18.x"
+  NODE_VERSION: "20.x"
   REGISTRY: "leadtracker.azurecr.io"
   API_IMAGE_NAME: "leadtracker-api"
   WEB_IMAGE_NAME: "leadtracker-web"
@@ -81,7 +81,7 @@ test-api:
 # Tests Web
 test-web:
   stage: test
-  image: node:18-alpine
+  image: node:20-alpine
   cache: *node_cache
   before_script:
     - corepack enable

@@ -25,7 +25,7 @@ Multi-tenant lead management app: .NET 8 API in `api/` and Next.js 14 App Router
 
 ## Running and verifying
 
-Required runtimes from repo declarations: .NET 8 (`net8.0`), Node `>=18.17.0` for `web/` (`web/package.json` engines; CI uses Node 18). BMad setup needs Node 22+, `uv`, and Git.
+Required runtimes from repo declarations: .NET 8 (`net8.0`), Node `>=20.19.0` for `web/` (`web/package.json` engines; CI uses Node 20). Jest loads `parse5@8.1.1` through jsdom, and that ESM package cannot be `require()`d before Node 20.19. BMad setup needs Node 22+, `uv`, and Git.
 
 API (from repo root unless noted):
 
