@@ -216,7 +216,10 @@ test.describe('Leads - Pagination', () => {
     await nextButton.scrollIntoViewIfNeeded();
     await expect(nextButton).toBeEnabled();
     await nextButton.click();
-    // Desktop exposes numbered page buttons; the mobile control uses previous/next only.
+    const currentPage = page.locator('[aria-current="page"]').filter({ visible: true });
+    await expect(currentPage).toHaveCount(1);
+    await expect(currentPage).toBeVisible();
+    await expect(currentPage).toHaveText(/^(2|Page 2 \/ \d+)$/);
     await expect(page.getByRole('button', { name: 'Page précédente' })).toBeEnabled();
     await expect(page.getByRole('navigation', { name: 'Pagination' })).toBeVisible();
   });
