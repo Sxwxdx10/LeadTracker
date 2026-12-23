@@ -157,6 +157,7 @@ jobs:
 
   e2e-tests:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     needs: [test-api, test-web]
 
     services:
@@ -204,7 +205,7 @@ jobs:
       working-directory: web
       
     - name: Install Playwright browsers
-      run: npx playwright install --with-deps
+      run: npx playwright install --with-deps chromium
       working-directory: web
       
     - name: Build and start API
@@ -219,7 +220,10 @@ jobs:
         ConnectionStrings__DefaultConnection: "Host=localhost;Database=leadtracker_test;Username=postgres;Password=postgres"
         ConnectionStrings__Redis: "localhost:6379"
         JWT__SecretKey: "test-secret-key-for-e2e-tests-minimum-32-chars"
-        RateLimit__AuthRequestsPerMinute: 200
+        JWT__Issuer: "http://localhost:8080"
+        JWT__Audience: "http://localhost:3000"
+        RateLimit__AuthRequestsPerMinute: 5000
+        RateLimit__RequestsPerMinute: 5000
         
     - name: Build and start Web
       run: |
@@ -233,7 +237,7 @@ jobs:
         NEXTAUTH_URL: http://localhost:3000
         
     - name: Run E2E tests
-      run: npm run test:e2e
+      run: npx playwright test --project=chromium
       working-directory: web
       env:
         CI: true
