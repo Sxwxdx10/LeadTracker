@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, DragOverEvent, PointerSensor, useSensor, useSensors, closestCorners } from '@dnd-kit/core';
+import React, { useState, useEffect, useRef } from 'react';
+import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, DragOverEvent, PointerSensor, useSensor, useSensors, closestCorners, pointerWithin, type CollisionDetection } from '@dnd-kit/core';
 import { useMoveLead, transformLeadToKanbanLead, createVirtualColumns, transformStatsToKanbanMetrics } from '@/hooks/useKanban';
 import { useSignalR } from '@/hooks/useSignalR';
 import { useLeadStats } from '@/hooks/useLeads';
@@ -28,6 +28,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeIds, setActiveIds] = useState<string[]>([]); // Multiple selected cards
   const [overId, setOverId] = useState<string | null>(null);
+  const lastOverIdRef = useRef<string | null>(null);
   const [showCustomization, setShowCustomization] = useState(false);
   const [hasAutoCalculatedLimit, setHasAutoCalculatedLimit] = useState(false);
 
@@ -195,6 +196,16 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
     })
   );
 
+  // Prefer the column under the pointer so a drop lands in the destination
+  // even when closest-corners still reports the source card.
+  const collisionDetection: CollisionDetection = (args) => {
+    const pointerCollisions = pointerWithin(args);
+    if (pointerCollisions.length > 0) {
+      return pointerCollisions;
+    }
+    return closestCorners(args);
+  };
+
   const handleDragStart = (event: DragStartEvent) => {
     const draggedId = event.active.id as string;
     
@@ -211,20 +222,29 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
   const handleDragOver = (event: DragOverEvent) => {
     const { over } = event;
     const newOverId = over?.id as string | null;
+    lastOverIdRef.current = newOverId;
     setOverId(newOverId);
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
+    const activeLeadId = active.id as string;
+    // Pointer drops can report the dragged card as `over`, or clear `over`
+    // entirely, even after drag-over already identified the destination.
+    const droppedOverId = (over?.id as string | undefined) ?? lastOverIdRef.current;
+    const resolvedOverId = droppedOverId === activeLeadId
+      ? lastOverIdRef.current
+      : droppedOverId;
     
-    if (!over || !board) {
+    if (!resolvedOverId || resolvedOverId === activeLeadId || !board) {
       setActiveId(null);
       setActiveIds([]);
       setOverId(null);
+      lastOverIdRef.current = null;
       return;
     }
 
-    const overId = over.id as string;
+    const overId = resolvedOverId;
 
     // Determine target stage
     const isOverColumn = board.columns.some(col => col.id === overId);
@@ -241,8 +261,8 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
       }
     } else {
       const targetColumn = board.columns.find(col => {
-        return overId.includes(col.id) || col.id.includes(overId) || 
-               over.data.current?.column?.id === col.id;
+        return overId.includes(col.id) || col.id.includes(overId) ||
+               over?.data.current?.column?.id === col.id;
       });
       if (targetColumn) {
         targetStageId = targetColumn.id;
@@ -253,6 +273,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
       setActiveId(null);
       setActiveIds([]);
       setOverId(null);
+      lastOverIdRef.current = null;
       return;
     }
 
@@ -278,6 +299,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
       setActiveId(null);
       setActiveIds([]);
       setOverId(null);
+      lastOverIdRef.current = null;
       return;
     }
 
@@ -341,12 +363,14 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
     setActiveId(null);
     setActiveIds([]);
     setOverId(null);
+    lastOverIdRef.current = null;
   };
 
   const handleDragCancel = () => {
     setActiveId(null);
     setActiveIds([]);
     setOverId(null);
+    lastOverIdRef.current = null;
   };
 
   // Keyboard shortcuts for undo/redo
@@ -539,7 +563,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
       <div className="w-full overflow-x-auto">
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={collisionDetection}
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}

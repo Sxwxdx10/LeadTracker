@@ -137,6 +137,36 @@ describe('authApi', () => {
       expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/refresh', {})
       expect(result).toEqual(mockResponse.data)
     })
+
+    it('reuses one refresh request when several callers refresh at the same time', async () => {
+      let resolveRefresh: (value: { data: { accessToken: string; refreshToken: string; expiresAt: string } }) => void = () => undefined
+      mockAxiosInstance.post.mockImplementation(() => new Promise((resolve) => {
+        resolveRefresh = resolve
+      }))
+
+      const first = authApi.refreshToken()
+      const second = authApi.refreshToken()
+
+      resolveRefresh({
+        data: {
+          accessToken: 'shared-access-token',
+          refreshToken: 'shared-refresh-token',
+          expiresAt: '2024-12-31T23:59:59Z',
+        },
+      })
+
+      await expect(first).resolves.toEqual({
+        accessToken: 'shared-access-token',
+        refreshToken: 'shared-refresh-token',
+        expiresAt: '2024-12-31T23:59:59Z',
+      })
+      await expect(second).resolves.toEqual({
+        accessToken: 'shared-access-token',
+        refreshToken: 'shared-refresh-token',
+        expiresAt: '2024-12-31T23:59:59Z',
+      })
+      expect(mockAxiosInstance.post).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('requestPasswordReset', () => {

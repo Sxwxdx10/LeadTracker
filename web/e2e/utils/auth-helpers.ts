@@ -24,12 +24,23 @@ export async function login(
   organizationDomain?: string
 ) {
   await page.goto('/login');
+  const emailInput = page.locator('input[name="email"]');
+  const userMenu = page.locator('[data-testid="user-menu"]');
+  await Promise.race([
+    emailInput.waitFor({ state: 'visible', timeout: 10000 }),
+    userMenu.waitFor({ state: 'visible', timeout: 10000 }),
+  ]);
+  if (await userMenu.isVisible()) {
+    return;
+  }
+  await emailInput.waitFor({ state: 'visible', timeout: 10000 });
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', password);
   await page.fill('input[name="organizationDomain"]', organizationDomainFor(email, organizationDomain));
   await page.click('button[type="submit"]');
 
   await page.waitForURL(/\/(leads|kanban|dashboard)/, { timeout: 10000 });
+  await page.locator('[data-testid="user-menu"]').waitFor({ state: 'visible', timeout: 10000 });
 }
 
 /**

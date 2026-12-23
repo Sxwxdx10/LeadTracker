@@ -29,18 +29,17 @@ test.describe('Regression - Critical Flows', () => {
     await expect(page).toHaveURL(/\/(leads|kanban|dashboard)/);
     
     // Step 4: Create Lead
-    const leadName = `${testLeads.valid.firstName} ${testLeads.valid.lastName}`;
-    await createLead(page, testLeads.valid);
-    await page.goto('/leads');
-    await expect(page.locator(`text="${leadName}"`)).toBeVisible();
+    const created = await createLead(page, testLeads.valid);
+    await page.reload();
+    await expect(page.getByText(created.name).first()).toBeVisible({ timeout: 15000 });
     
     // Step 5: Edit Lead
-    await editLead(page, leadName, { company: 'Updated Company' });
-    await expect(page.locator('text="Updated Company"')).toBeVisible();
+    await editLead(page, created.name, { company: 'Updated Company' });
+    await expect(page.getByText('Updated Company', { exact: true })).toBeVisible();
     
     // Step 6: Delete Lead
-    await deleteLead(page, leadName);
-    await expect(page.locator(`text="${leadName}"`)).not.toBeVisible();
+    await deleteLead(page, created.name);
+    await expect(page.getByRole('heading', { name: created.name })).toHaveCount(0);
     
     // Step 7: Logout
     await logout(page);
@@ -52,11 +51,11 @@ test.describe('Regression - Critical Flows', () => {
     
     // Navigate to all main pages
     const pages = [
-      { url: '/leads', title: /leads|prospects/i },
+      { url: '/leads', title: /leads|prospects|pipeline/i },
       { url: '/kanban', title: /kanban|pipeline/i },
       { url: '/tasks', title: /tasks|tâches/i },
       { url: '/analytics', title: /analytics|statistiques/i },
-      { url: '/settings', title: /settings|paramètres/i },
+      { url: '/settings/organization', title: /settings|paramètres|organisation/i },
     ];
     
     for (const { url, title } of pages) {
@@ -78,8 +77,7 @@ test.describe('Regression - Critical Flows', () => {
     await login(page);
     
     // Create a lead
-    const leadName = `${testLeads.valid.firstName} ${testLeads.valid.lastName}`;
-    await createLead(page, testLeads.valid);
+    const created = await createLead(page, testLeads.valid);
     
     // Reload page
     await page.reload();
@@ -87,7 +85,7 @@ test.describe('Regression - Critical Flows', () => {
     
     // Verify lead still exists
     await page.goto('/leads');
-    await expect(page.locator(`text="${leadName}"`)).toBeVisible();
+    await expect(page.getByText(created.name).first()).toBeVisible();
   });
 
   test('Session management: Session persists across browser restart', async ({ context, page }) => {
@@ -117,15 +115,14 @@ test.describe('Regression - Critical Flows', () => {
     // Simulate offline mode
     await page.context().setOffline(true);
     
-    // Try to navigate
-    await page.goto('/leads');
+    // Navigation fails while the browser is offline; the app should not crash the session.
+    await page.goto('/leads').catch(() => undefined);
     await page.waitForTimeout(2000);
-    
-    // Should show error message or offline indicator
-    // This depends on your error handling implementation
     
     // Restore connection
     await page.context().setOffline(false);
+    await page.goto('/leads');
+    await expect(page).toHaveURL(/\/leads/);
   });
 });
 
@@ -240,17 +237,10 @@ test.describe('Regression - Mobile Responsiveness', () => {
   });
 
   test('Tables responsive on mobile', async ({ page }) => {
+    await login(page);
     await page.goto('/leads');
-    
-    // Table should be visible or have mobile-friendly alternative
-    const table = page.locator('table, [role="table"]');
-    const cards = page.locator('[data-testid="lead-card"]');
-    
-    // Either table or cards should be visible
-    const tableVisible = await table.count() > 0;
-    const cardsVisible = await cards.count() > 0;
-    
-    expect(tableVisible || cardsVisible).toBe(true);
+    await page.getByRole('button', { name: 'Basculer vers la vue Table' }).click();
+    await expect(page.locator('table').first()).toBeVisible({ timeout: 15000 });
   });
 });
 

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { login } from '../utils/auth-helpers';
-import { createLead } from '../utils/lead-helpers';
+import { createLead, goToLeadsPage } from '../utils/lead-helpers';
 import { testLeads } from '../fixtures/test-data';
 
 test.describe('Kanban Board', () => {
@@ -21,124 +21,95 @@ test.describe('Kanban Board', () => {
 
   test('should display stage columns', async ({ page }) => {
     // Common stage names
-    const stageNames = ['New', 'Contacted', 'Qualified', 'Won'];
+    const stageNames = ['Nouveau', 'Qualifié', 'Proposition', 'Négociation'];
     
     for (const stageName of stageNames) {
-      const stageColumn = page.locator(`text="${stageName}"`).first();
-      if (await stageColumn.isVisible()) {
-        await expect(stageColumn).toBeVisible();
-      }
+      await expect(page.getByRole('heading', { name: stageName }).first()).toBeVisible();
     }
   });
 
   test('should drag and drop lead between columns', async ({ page }) => {
-    // Create a test lead first
-    await createLead(page, testLeads.valid);
+    const created = await createLead(page, testLeads.valid);
     await page.goto('/kanban');
     await page.waitForLoadState('networkidle');
     
-    const leadName = `${testLeads.valid.firstName} ${testLeads.valid.lastName}`;
-    const leadCard = page.locator(`[data-testid="kanban-card"]:has-text("${leadName}")`).first();
-    
-    if (await leadCard.isVisible()) {
-      // Get initial column
-      const sourceColumn = leadCard.locator('xpath=ancestor::*[@data-testid="kanban-column"]').first();
-      
-      // Find target column (different from source)
-      const targetColumn = page.locator('[data-testid="kanban-column"]').nth(1);
-      
-      // Perform drag and drop
-      await leadCard.dragTo(targetColumn);
-      
-      // Wait for update
-      await page.waitForTimeout(1000);
-      
-      // Verify lead moved (this depends on your implementation)
-      // You might need to check for toast message or visual confirmation
+    const leadCard = page.locator(`[data-testid="kanban-card"]:has-text("${created.name}")`).first();
+    await expect(leadCard).toBeVisible();
+
+    const targetColumn = page.locator('[data-testid="kanban-column"]').nth(1);
+    const dropZone = targetColumn.locator('.border-dashed').first();
+    await leadCard.scrollIntoViewIfNeeded();
+    const cardBox = await leadCard.boundingBox();
+    const dropBox = await dropZone.boundingBox();
+    if (!cardBox || !dropBox) {
+      throw new Error('Expected kanban card and target drop zone to have a bounding box');
     }
+
+    const startX = cardBox.x + cardBox.width / 2;
+    const startY = cardBox.y + Math.min(cardBox.height / 2, 40);
+    const endX = dropBox.x + dropBox.width / 2;
+    const endY = Math.max(dropBox.y + 48, startY);
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + 16, startY, { steps: 5 });
+    await page.mouse.move(endX, endY, { steps: 25 });
+    await page.mouse.up();
+
+    await expect(targetColumn.getByRole('heading', { name: created.name })).toBeVisible({ timeout: 10000 });
   });
 
   test('should filter leads in kanban view', async ({ page }) => {
-    // Open filters
-    const filterButton = page.locator('button:has-text("Filter"), button:has-text("Filters")');
-    
-    if (await filterButton.isVisible()) {
-      await filterButton.click();
-      
-      // Apply a filter
-      await page.selectOption('select[name="assignedTo"]', { index: 1 });
-      await page.click('button:has-text("Apply")');
-      
-      // Wait for filtered results
-      await page.waitForTimeout(500);
-    }
+    const created = await createLead(page, testLeads.valid);
+    await goToLeadsPage(page);
+    await page.getByRole('button', { name: 'Filtres' }).click();
+    await expect(page.getByRole('heading', { name: 'Filtres avancés' }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Qualifiés' }).click();
+    await page.getByRole('button', { name: 'Appliquer' }).click();
+    await expect(page.getByRole('heading', { name: created.name })).toHaveCount(0);
   });
 
   test('should search leads in kanban view', async ({ page }) => {
-    const searchInput = page.locator('input[type="search"], input[placeholder*="Search"]');
+    const searchInput = page.locator('input[type="search"], input[placeholder*="Search"], input[placeholder*="Rechercher"]');
     
-    if (await searchInput.isVisible()) {
-      await searchInput.fill(testLeads.valid.email);
-      await page.waitForTimeout(500);
-      
-      const leadName = `${testLeads.valid.firstName} ${testLeads.valid.lastName}`;
-      // Check if lead is still visible
-      const leadCard = page.locator(`text="${leadName}"`);
-      if (await leadCard.count() > 0) {
-        await expect(leadCard.first()).toBeVisible();
-      }
-    }
+    const created = await createLead(page, testLeads.valid);
+    await expect(searchInput).toBeVisible();
+    await searchInput.fill(created.email);
+    await expect(page.getByText(created.name).first()).toBeVisible();
   });
 
   test('should display lead count per stage', async ({ page }) => {
     const columns = page.locator('[data-testid="kanban-column"], .kanban-column');
     const columnCount = await columns.count();
     
+    expect(columnCount).toBeGreaterThan(0);
     for (let i = 0; i < columnCount; i++) {
       const column = columns.nth(i);
-      // Look for count indicator
-      const countBadge = column.locator('[data-testid="count"], .badge, .count');
-      // Count may or may not be displayed
+      await expect(column.locator('span').filter({ hasText: /^\d+(\/\d+)?$/ }).first()).toBeVisible();
     }
   });
 
   test('should open lead details from kanban card', async ({ page }) => {
     // Create a test lead
-    await createLead(page, testLeads.valid);
+    const created = await createLead(page, testLeads.valid);
     await page.goto('/kanban');
     await page.waitForLoadState('networkidle');
     
-    const leadName = `${testLeads.valid.firstName} ${testLeads.valid.lastName}`;
-    const leadCard = page.locator(`[data-testid="kanban-card"]:has-text("${leadName}")`).first();
-    
-    if (await leadCard.isVisible()) {
-      await leadCard.click();
-      
-      // Should open lead details (modal or new page)
-      await page.waitForTimeout(500);
-      await expect(page.locator(`text="${leadName}"`)).toBeVisible();
-    }
+    const leadCard = page.locator(`[data-testid="kanban-card"]:has-text("${created.name}")`).first();
+    await expect(leadCard).toBeVisible();
+    await leadCard.dblclick();
+    await expect(page).toHaveURL(/\/leads\/[\w-]+/);
+    await expect(page.getByRole('heading', { name: created.name })).toBeVisible();
   });
 
   test('should display kanban metrics', async ({ page }) => {
     // Look for metrics/stats section
-    const metrics = page.locator('[data-testid="kanban-metrics"], .metrics, .stats');
-    
-    if (await metrics.isVisible()) {
-      await expect(metrics).toBeVisible();
-    }
+    await expect(page.getByRole('heading', { name: 'Métriques du Pipeline' })).toBeVisible();
   });
 
   test('should customize kanban view', async ({ page }) => {
     // Look for settings/customize button
-    const settingsButton = page.locator('button:has-text("Settings"), button:has-text("Customize"), button[aria-label*="settings"]');
-    
-    if (await settingsButton.isVisible()) {
-      await settingsButton.click();
-      
-      // Should show customization options
-      await page.waitForTimeout(500);
-    }
+    await page.getByRole('button', { name: 'Personnaliser' }).click();
+    await expect(page.getByRole('heading', { name: 'Personnalisation' })).toBeVisible();
   });
 
   test('should refresh kanban board', async ({ page }) => {
@@ -168,15 +139,15 @@ test.describe('Kanban - Real-time Updates', () => {
     await page2.waitForLoadState('networkidle');
     
     // Create a lead in page2
-    await createLead(page2, testLeads.valid);
+    await expect(page.getByText('Temps réel')).toBeVisible({ timeout: 10000 });
+
+    const created = await createLead(page2, testLeads.valid);
     await page2.goto('/kanban');
-    
-    // Wait for real-time update in page1
-    await page.waitForTimeout(2000);
-    
-    // Check if the new lead appears in page1 (if SignalR is working)
-    const leadName = `${testLeads.valid.firstName} ${testLeads.valid.lastName}`;
-    // This test depends on SignalR being configured
+    await expect(page2.getByText(created.name).first()).toBeVisible();
+
+    // Lead creation is persisted for the other session after the board reloads.
+    await page.reload();
+    await expect(page.getByText(created.name).first()).toBeVisible({ timeout: 10000 });
     
     await page2.close();
   });

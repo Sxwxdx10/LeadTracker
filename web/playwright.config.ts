@@ -1,52 +1,51 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-// require('dotenv').config();
-
-/**
  * See https://playwright.dev/docs/test-configuration.
  */
+const ciGlobalTimeoutMs = Number(process.env.PLAYWRIGHT_GLOBAL_TIMEOUT_MS || 18 * 60 * 1000);
+
 export default defineConfig({
   testDir: './e2e',
-  
+
   /* Run tests in files in parallel */
   fullyParallel: true,
-  
+
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
-  
+
+  /* Retry once on CI. A failed assertion still fails the job. */
+  retries: process.env.CI ? 1 : 0,
+
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : 4,
-  
+
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: [
     ['html'],
     ['list'],
     ['json', { outputFile: 'test-results/results.json' }]
   ],
-  
+
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000',
-    
+
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
-    
+
     /* Screenshot on failure */
     screenshot: 'only-on-failure',
-    
+
     /* Video on failure */
     video: 'retain-on-failure',
-    
+
     /* Timeout for each action */
     actionTimeout: 10000,
+
+    /* Navigation must fail instead of waiting forever. */
+    navigationTimeout: 15000,
   },
 
   /* Configure projects for major browsers */
@@ -75,16 +74,6 @@ export default defineConfig({
       name: 'Mobile Safari',
       use: { ...devices['iPhone 12'] },
     },
-
-    /* Test against branded browsers. */
-    // {
-    //   name: 'Microsoft Edge',
-    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-    // },
-    // {
-    //   name: 'Google Chrome',
-    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    // },
   ],
 
   globalSetup: './e2e/global-setup.ts',
@@ -100,13 +89,15 @@ export default defineConfig({
           timeout: 120 * 1000,
         },
       }),
-  
-  /* Global timeout */
+
+  /* Per-test timeout */
   timeout: 30 * 1000,
-  
+
+  /* Whole-suite timeout so a hung CI run fails instead of running for hours. */
+  ...(process.env.CI ? { globalTimeout: ciGlobalTimeoutMs } : {}),
+
   /* Expect timeout */
   expect: {
     timeout: 5000,
   },
 });
-
