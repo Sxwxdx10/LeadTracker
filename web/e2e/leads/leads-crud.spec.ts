@@ -166,7 +166,7 @@ test.describe('Leads - Filtering and Sorting', () => {
 
     await page.getByRole('button', { name: 'Filtres' }).click();
     await expect(page.getByRole('heading', { name: 'Filtres avancés' }).first()).toBeVisible();
-    await page.getByRole('button', { name: 'Qualifiés' }).click();
+    await page.getByRole('button', { name: 'Qualifiés', exact: true }).click();
     await page.getByRole('button', { name: 'Appliquer' }).click();
 
     await expect(page.getByText(created.name)).toHaveCount(0);
@@ -187,7 +187,7 @@ test.describe('Leads - Filtering and Sorting', () => {
     await goToLeadsPage(page);
 
     await page.getByRole('button', { name: 'Filtres' }).click();
-    await page.getByRole('button', { name: 'Qualifiés' }).click();
+    await page.getByRole('button', { name: 'Qualifiés', exact: true }).click();
     await page.getByRole('button', { name: 'Appliquer' }).click();
     await expect(page.getByText(created.name)).toHaveCount(0);
 

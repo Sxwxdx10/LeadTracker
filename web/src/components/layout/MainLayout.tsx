@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { AppHeader } from './AppHeader';
 import { usePathname } from 'next/navigation';
+
+// The header pulls notifications, date-fns, and icon packs that login does not use.
+const AppHeader = lazy(() => import('./AppHeader').then((mod) => ({ default: mod.AppHeader })));
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -17,25 +19,20 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   // Ne pas afficher le header sur les pages d'authentification
   const authPages = ['/login', '/register', '/forgot-password'];
   const isAuthPage = authPages.some(page => pathname?.startsWith(page));
+  const showHeader = isMounted && !isAuthPage && isAuthenticated;
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  // Pendant l'hydratation, ne rien afficher de dynamique
-  if (!isMounted) {
-    return <>{children}</>;
-  }
-
-  if (isAuthPage || !isAuthenticated) {
-    return <>{children}</>;
-  }
-
   return (
     <>
-      <AppHeader />
+      {showHeader ? (
+        <Suspense fallback={null}>
+          <AppHeader />
+        </Suspense>
+      ) : null}
       {children}
     </>
   );
 };
-

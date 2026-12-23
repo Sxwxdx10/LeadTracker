@@ -4,69 +4,11 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { CheckCircleIcon, XCircleIcon, ExclamationTriangleIcon, InformationCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { removeToast, useSimpleToast, type SimpleToast, type ToastType } from '@/components/ui/simple-toast-state';
 
-export type ToastType = 'success' | 'error' | 'warning' | 'info';
+export type { SimpleToast, ToastType };
+export { useSimpleToast };
 
-export interface SimpleToast {
-  id: string;
-  type: ToastType;
-  title: string;
-  description?: string | undefined;
-  duration?: number;
-}
-
-// Toast global state (simple)
-let toasts: SimpleToast[] = [];
-let listeners: (() => void)[] = [];
-
-function emitChange() {
-  listeners.forEach(listener => listener());
-}
-
-function addToast(toast: Omit<SimpleToast, 'id'>): string {
-  const id = Math.random().toString(36).substr(2, 9);
-  const newToast: SimpleToast = {
-    id,
-    duration: 5000,
-    ...toast,
-  };
-  toasts = [...toasts, newToast];
-  emitChange();
-  return id;
-}
-
-function removeToast(id: string) {
-  toasts = toasts.filter(toast => toast.id !== id);
-  emitChange();
-}
-
-// Hook simple pour les toasts
-export function useSimpleToast() {
-  const [, forceUpdate] = useState({});
-
-  useEffect(() => {
-    const listener = () => forceUpdate({});
-    listeners.push(listener);
-    return () => {
-      listeners = listeners.filter(l => l !== listener);
-    };
-  }, []);
-
-  return {
-    toasts,
-    success: (title: string, description?: string, duration?: number) =>
-      addToast({ type: 'success', title, ...(description && { description }), ...(duration && { duration }) }),
-    error: (title: string, description?: string, duration?: number) =>
-      addToast({ type: 'error', title, ...(description && { description }), duration: duration || 7000 }),
-    warning: (title: string, description?: string, duration?: number) =>
-      addToast({ type: 'warning', title, ...(description && { description }), duration: duration || 6000 }),
-    info: (title: string, description?: string, duration?: number) =>
-      addToast({ type: 'info', title, ...(description && { description }), ...(duration && { duration }) }),
-    dismiss: removeToast,
-  };
-}
-
-// Composant Toast simple
 interface SimpleToastItemProps {
   toast: SimpleToast;
   onRemove: (id: string) => void;
@@ -99,6 +41,10 @@ function SimpleToastItem({ toast, onRemove }: SimpleToastItemProps) {
         return <ExclamationTriangleIcon className={cn(iconClass, "text-yellow-500")} />;
       case 'info':
         return <InformationCircleIcon className={cn(iconClass, "text-brand-500")} />;
+      default: {
+        const exhaustive: never = toast.type;
+        return exhaustive;
+      }
     }
   };
 
@@ -112,6 +58,10 @@ function SimpleToastItem({ toast, onRemove }: SimpleToastItemProps) {
         return 'bg-yellow-50 border-yellow-200';
       case 'info':
         return 'bg-brand-50 border-brand-200';
+      default: {
+        const exhaustive: never = toast.type;
+        return exhaustive;
+      }
     }
   };
 
@@ -125,6 +75,10 @@ function SimpleToastItem({ toast, onRemove }: SimpleToastItemProps) {
         return 'text-yellow-800';
       case 'info':
         return 'text-brand-800';
+      default: {
+        const exhaustive: never = toast.type;
+        return exhaustive;
+      }
     }
   };
 
@@ -171,7 +125,6 @@ function SimpleToastItem({ toast, onRemove }: SimpleToastItemProps) {
   );
 }
 
-// Container simple des toasts
 export function SimpleToastContainer() {
   const { toasts } = useSimpleToast();
   const [isMounted, setIsMounted] = useState(false);
