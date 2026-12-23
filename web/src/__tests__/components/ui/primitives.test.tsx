@@ -77,6 +77,7 @@ describe('UI primitives', () => {
     )
     await user.click(screen.getByRole('button', { name: /3/ }))
     expect(onPageChange).toHaveBeenCalledWith(3)
+    expect(screen.getByRole('button', { name: '2' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('exposes previous and next page controls with consistent accessible names', async () => {
@@ -99,6 +100,6 @@ describe('UI primitives', () => {
     await user.click(firstNext!)
     expect(onPageChange).toHaveBeenCalledWith(2)
     expect(screen.getAllByRole('button', { name: 'Page précédente' }).length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText('Page 1 / 3')).toBeInTheDocument()
+    expect(screen.getByText('Page 1 / 3')).toHaveAttribute('aria-current', 'page')
   })
 })
