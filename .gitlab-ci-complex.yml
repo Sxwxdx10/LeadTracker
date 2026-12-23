@@ -30,7 +30,7 @@ variables:
 .node_cache: &node_cache
   key:
     files:
-      - web/package-lock.json
+      - web/pnpm-lock.yaml
   paths:
     - web/node_modules
   policy: pull-push
@@ -89,11 +89,13 @@ test-web:
     - docker
   cache: *node_cache
   before_script:
+    - corepack enable
     - cd web
-    - npm ci
+    - corepack prepare --activate
+    - pnpm install --frozen-lockfile
   script:
-    - npm run build
-    - npm run test:ci
+    - pnpm run build
+    - pnpm run test:ci
   artifacts:
     when: always
     reports:
@@ -120,10 +122,12 @@ e2e-tests:
     CYPRESS_baseUrl: "http://web:3000"
     CYPRESS_apiUrl: "http://api:8080"
   script:
+    - corepack enable
     - cd web
-    - npm ci
-    - npm run build
-    - npm run test:e2e:ci
+    - corepack prepare --activate
+    - pnpm install --frozen-lockfile
+    - pnpm run build
+    - pnpm run test:e2e:ci
   artifacts:
     when: always
     paths:

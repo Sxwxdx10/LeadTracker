@@ -2,28 +2,29 @@
 FROM node:20-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
+RUN corepack enable
 
-# Copy package files
-COPY package.json package-lock.json* ./
-RUN npm ci --only=production
+# Fetch packages from the lockfile before copying the rest of the source
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN corepack prepare --activate && pnpm fetch
+
+COPY . .
+RUN pnpm install --offline --frozen-lockfile
 
 # Build stage
 FROM node:20-alpine AS builder
 WORKDIR /app
+RUN corepack enable
 
-# Copy package files and install all dependencies
-COPY package.json package-lock.json* ./
-RUN npm ci
-
-# Copy source code
-COPY . .
+COPY --from=deps /app ./
+RUN corepack prepare --activate
 
 # Set environment variables for build
 ENV NEXT_TELEMETRY_DISABLED 1
 ENV NODE_ENV production
 
 # Build the application
-RUN npm run build
+RUN pnpm run build
 
 # Production stage
 FROM node:20-alpine AS runner

@@ -32,7 +32,7 @@ e2e/
 ### Prérequis
 
 - Node.js >= 18
-- npm >= 8
+- pnpm >= 12
 - Application web en cours d'exécution sur `http://localhost:3000`
 
 ### Installation
@@ -40,7 +40,7 @@ e2e/
 Playwright est déjà installé dans le projet. Pour installer les navigateurs :
 
 ```bash
-npx playwright install
+pnpm exec playwright install
 ```
 
 ### Configuration
@@ -59,63 +59,63 @@ La configuration se trouve dans `playwright.config.ts`. Points clés :
 ### Tous les tests
 
 ```bash
-npm run test:e2e
+pnpm run test:e2e
 ```
 
 ### Tests spécifiques
 
 ```bash
 # Tests d'authentification uniquement
-npx playwright test e2e/auth
+pnpm exec playwright test e2e/auth
 
 # Tests de leads uniquement
-npx playwright test e2e/leads
+pnpm exec playwright test e2e/leads
 
 # Tests Kanban uniquement
-npx playwright test e2e/kanban
+pnpm exec playwright test e2e/kanban
 
 # Tests de régression uniquement
-npx playwright test e2e/regression
+pnpm exec playwright test e2e/regression
 
 # Tests de performance uniquement
-npx playwright test e2e/performance
+pnpm exec playwright test e2e/performance
 
 # Un fichier spécifique
-npx playwright test e2e/auth/login.spec.ts
+pnpm exec playwright test e2e/auth/login.spec.ts
 ```
 
 ### Mode UI interactif
 
 ```bash
-npm run test:e2e:ui
+pnpm run test:e2e:ui
 ```
 
 ### Navigateur spécifique
 
 ```bash
 # Chrome uniquement
-npx playwright test --project=chromium
+pnpm exec playwright test --project=chromium
 
 # Firefox uniquement
-npx playwright test --project=firefox
+pnpm exec playwright test --project=firefox
 
 # Safari uniquement
-npx playwright test --project=webkit
+pnpm exec playwright test --project=webkit
 
 # Mobile Chrome
-npx playwright test --project="Mobile Chrome"
+pnpm exec playwright test --project="Mobile Chrome"
 ```
 
 ### Mode debug
 
 ```bash
-npx playwright test --debug
+pnpm exec playwright test --debug
 ```
 
 ### Mode headed (voir le navigateur)
 
 ```bash
-npx playwright test --headed
+pnpm exec playwright test --headed
 ```
 
 ## 📊 Rapports
@@ -125,7 +125,7 @@ npx playwright test --headed
 Après l'exécution des tests, ouvrez le rapport :
 
 ```bash
-npx playwright show-report
+pnpm exec playwright show-report
 ```
 
 ### Traces
@@ -133,7 +133,7 @@ npx playwright show-report
 Pour voir les traces d'un test échoué :
 
 ```bash
-npx playwright show-trace test-results/<test-name>/trace.zip
+pnpm exec playwright show-trace test-results/<test-name>/trace.zip
 ```
 
 ## 🧪 Types de tests
@@ -346,13 +346,13 @@ Nettoyer les données de test après exécution si nécessaire.
 ### Voir le navigateur pendant les tests
 
 ```bash
-npx playwright test --headed --project=chromium
+pnpm exec playwright test --headed --project=chromium
 ```
 
 ### Mode debug pas à pas
 
 ```bash
-npx playwright test --debug e2e/auth/login.spec.ts
+pnpm exec playwright test --debug e2e/auth/login.spec.ts
 ```
 
 ### Capturer des screenshots
@@ -379,10 +379,10 @@ await page.pause();
 
 ```yaml
 - name: Install Playwright
-  run: npx playwright install --with-deps
+  run: pnpm exec playwright install --with-deps
 
 - name: Run E2E tests
-  run: npm run test:e2e
+  run: pnpm run test:e2e
   env:
     PLAYWRIGHT_BASE_URL: ${{ secrets.STAGING_URL }}
 
@@ -400,9 +400,9 @@ await page.pause();
 e2e-tests:
   stage: test
   script:
-    - npm ci
-    - npx playwright install --with-deps
-    - npm run test:e2e
+    - pnpm install --frozen-lockfile
+    - pnpm exec playwright install --with-deps
+    - pnpm run test:e2e
   artifacts:
     when: always
     paths:

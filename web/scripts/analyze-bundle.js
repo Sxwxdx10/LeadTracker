@@ -159,8 +159,8 @@ function main() {
   
   console.log('✅ Analyse terminée !');
   console.log('\n📝 Pour analyser visuellement les bundles, exécutez:');
-  console.log('   ANALYZE=true npm run build');
-  console.log('   npm run analyze');
+  console.log('   ANALYZE=true pnpm run build');
+  console.log('   pnpm run analyze');
 }
 
 // Exécuter l'analyse

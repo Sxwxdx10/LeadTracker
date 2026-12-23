@@ -1,0 +1,8 @@
+# pnpm 12 requires an explicit allowBuilds decision for packages with install scripts.
+# @prisma/client generates its client on postinstall (peer of @next-auth/prisma-adapter).
+# unrs-resolver checks/installs its native binding used by Next.js and ESLint.
+# tesseract.js postinstall only prints a funding notice and is not required.
+allowBuilds:
+  '@prisma/client': true
+  unrs-resolver: true
+  tesseract.js: false

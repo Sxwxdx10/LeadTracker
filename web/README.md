@@ -104,32 +104,33 @@ src/
 
 ### Prérequis
 - Node.js 18+
-- npm 8+
+- pnpm 12+ (`corepack enable`)
 
 ### Installation et démarrage
 ```bash
 # Installation des dépendances
-npm install
+corepack enable
+pnpm install
 
 # Démarrage en développement
-npm run dev
+pnpm run dev
 
 # Build de production
-npm run build
-npm start
+pnpm run build
+pnpm start
 ```
 
 ### Scripts disponibles
 ```bash
-npm run dev          # Serveur de développement
-npm run build        # Build de production
-npm run start        # Serveur de production
-npm run lint         # Linting
-npm run lint:fix     # Correction automatique du linting
-npm run type-check   # Vérification des types
-npm run test         # Tests unitaires
-npm run test:e2e     # Tests end-to-end
-npm run format       # Formatage du code
+pnpm run dev          # Serveur de développement
+pnpm run build        # Build de production
+pnpm run start        # Serveur de production
+pnpm run lint         # Linting
+pnpm run lint:fix     # Correction automatique du linting
+pnpm run type-check   # Vérification des types
+pnpm run test         # Tests unitaires
+pnpm run test:e2e     # Tests end-to-end
+pnpm run format       # Formatage du code
 ```
 
 ## API Integration

@@ -110,27 +110,27 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: ${{ env.NODE_VERSION }}
-        cache: 'npm'
-        cache-dependency-path: web/package-lock.json
+        cache: 'pnpm'
+        cache-dependency-path: web/pnpm-lock.yaml
         
     - name: Install dependencies
-      run: npm ci
+      run: pnpm install --frozen-lockfile
       working-directory: web
       
     - name: Run linting
-      run: npm run lint
+      run: pnpm run lint
       working-directory: web
       
     - name: Run type checking
-      run: npm run type-check
+      run: pnpm run type-check
       working-directory: web
       
     - name: Run unit tests
-      run: npm run test:ci
+      run: pnpm run test:ci
       working-directory: web
       
     - name: Run E2E tests
-      run: npm run test:e2e
+      run: pnpm run test:e2e
       working-directory: web
       
     - name: Upload test results
@@ -375,22 +375,25 @@ ENTRYPOINT ["dotnet", "LeadTracker.Api.dll"]
 # web/Dockerfile
 FROM node:18-alpine AS deps
 WORKDIR /app
+RUN corepack enable
 
 # Copy package files
-COPY package*.json ./
-RUN npm ci --only=production && npm cache clean --force
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN corepack prepare --activate && pnpm fetch --prod
 
 FROM node:18-alpine AS build
 WORKDIR /app
+RUN corepack enable
 
 # Copy package files and install all dependencies
-COPY package*.json ./
-RUN npm ci
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN corepack prepare --activate && pnpm fetch
+COPY . .
+RUN pnpm install --offline --frozen-lockfile
 
 # Copy source code and build
-COPY . .
 ENV NEXT_TELEMETRY_DISABLED 1
-RUN npm run build
+RUN pnpm run build
 
 # Production image
 FROM node:18-alpine AS runner
