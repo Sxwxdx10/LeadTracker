@@ -61,24 +61,29 @@ export default function Pagination({
 
   return (
     <div className={cn('flex items-center justify-between px-4 py-3 bg-white border-t border-gray-200', className)}>
-      <div className="flex flex-1 justify-between sm:hidden">
+      <nav className="flex flex-1 items-center justify-between gap-2 sm:hidden" aria-label="Pagination">
         <Button
           variant="outline"
           size="sm"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
+          aria-label="Page précédente"
         >
           Précédent
         </Button>
+        <p className="text-sm text-gray-700">
+          Page {currentPage} / {totalPages}
+        </p>
         <Button
           variant="outline"
           size="sm"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
+          aria-label="Page suivante"
         >
           Suivant
         </Button>
-      </div>
+      </nav>
       
       <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
         <div>

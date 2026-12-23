@@ -148,8 +148,8 @@ export default function EditLeadPage() {
       {/* Header */}
       <div className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-4">
+          <div className="flex flex-col gap-3 py-3 sm:h-16 sm:flex-row sm:items-center sm:justify-between sm:py-0">
+            <div className="flex min-w-0 items-center gap-3 sm:space-x-4">
               <Button
                 variant="ghost"
                 size="sm"
@@ -160,10 +160,10 @@ export default function EditLeadPage() {
                 Retour
               </Button>
               
-              <div className="h-6 w-px bg-gray-300" />
+              <div className="hidden h-6 w-px bg-gray-300 sm:block" />
               
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">Modifier le lead</h1>
+              <div className="min-w-0">
+                <h1 className="truncate text-xl font-bold text-gray-900 sm:text-2xl">Modifier le lead</h1>
                 <p className="text-sm text-gray-600">
                   {lead.firstName} {lead.lastName}
                   {lead.company && ` • ${lead.company}`}

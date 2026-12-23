@@ -168,12 +168,12 @@ function LeadsPageContent() {
   };
 
   return (
-    <div className="flex flex-col min-h-[calc(100vh-64px)] bg-gray-50">
+    <div className="flex flex-col min-h-[calc(100vh-64px)] w-full min-w-0 bg-gray-50">
       {/* Barre d'outils spécifique à la page */}
       <div className="flex-shrink-0 bg-white border-b border-gray-200">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12">
-          <div className="flex items-center justify-between h-12">
-            <div className="flex items-center space-x-4">
+          <div className="flex flex-col gap-3 py-3 sm:h-12 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-0">
+            <div className="flex min-w-0 items-center">
               {/* Sélecteur de vue Monday.com style */}
               <ViewSelector 
                 currentView={viewMode} 
@@ -181,7 +181,7 @@ function LeadsPageContent() {
               />
             </div>
 
-            <div className="flex items-center space-x-4">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
               {/* Bouton Filtres avec badge */}
               <Button
                 variant="outline"
@@ -218,7 +218,7 @@ function LeadsPageContent() {
       </div>
 
       {/* Contenu principal - structure flex optimisée */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex min-w-0 flex-col">
         {/* Section en-tête - prend seulement l'espace nécessaire */}
         <div className="flex-shrink-0 px-4 sm:px-6 lg:px-8 xl:px-12 pt-3 pb-2">
           {/* Statistiques */}
@@ -250,9 +250,9 @@ function LeadsPageContent() {
         </div>
 
         {/* Zone de contenu principal - prend TOUT l'espace restant */}
-        <div className="flex flex-col px-4 sm:px-6 lg:px-8 xl:px-12 pb-3">
+        <div className="flex min-w-0 flex-col px-4 sm:px-6 lg:px-8 xl:px-12 pb-3">
           {viewMode === 'table' ? (
-            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden flex-1 min-h-0">
+            <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto overflow-y-hidden flex-1 min-h-0 min-w-0">
               <MondayTableView
                 leads={leadsData?.data ? filterPanel.applyClientSideFilters(leadsData.data, stagesData || [], filterPanel.filters) : []}
                 {...(leadsData?.totalCount !== undefined && { totalCount: leadsData.totalCount })}
@@ -323,7 +323,7 @@ function LeadsPageContent() {
             />
             </div>
           ) : viewMode === 'kanban' ? (
-            <div className="bg-white rounded-lg border border-gray-200 flex flex-col">
+            <div className="bg-white rounded-lg border border-gray-200 flex min-w-0 flex-col">
               <KanbanBoard 
                 className="w-full" 
                 // Passer TOUS les leads filtrés au Kanban (pas seulement les 25 de la pagination)
