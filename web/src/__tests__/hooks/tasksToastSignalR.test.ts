@@ -119,29 +119,37 @@ describe('useTasks', () => {
   })
 
   it('loads tasks and computes pending, overdue, today, and completed stats', async () => {
-    const now = new Date()
-    const todayDue = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18, 0, 0).toISOString()
-    const overdueDue = new Date(now.getTime() - 86_400_000).toISOString()
-    const futureDue = new Date(now.getTime() + 7 * 86_400_000).toISOString()
+    jest.useFakeTimers()
+    // Freeze at local noon so the 18:00 fixture is later today on every wall clock.
+    jest.setSystemTime(new Date(2026, 5, 15, 12, 0, 0))
 
-    mockedTasksApi.getTasks.mockResolvedValue(
-      pageResponse([
-        makeTask({ id: 'c', status: 'Completed', dueDate: futureDue }),
-        makeTask({ id: 't', status: 'Pending', dueDate: todayDue }),
-        makeTask({ id: 'o', status: 'Pending', dueDate: overdueDue }),
-        makeTask({ id: 'f', status: 'Pending', dueDate: futureDue }),
-      ])
-    )
+    try {
+      const now = new Date()
+      const todayDue = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18, 0, 0).toISOString()
+      const overdueDue = new Date(now.getTime() - 86_400_000).toISOString()
+      const futureDue = new Date(now.getTime() + 7 * 86_400_000).toISOString()
 
-    const { result } = renderHook(() => useTasks())
-    await waitFor(() => expect(result.current.tasks).toHaveLength(4))
-    expect(result.current.stats).toEqual({
-      total: 4,
-      completed: 1,
-      inProgress: 1,
-      overdue: 1,
-      today: 1,
-    })
+      mockedTasksApi.getTasks.mockResolvedValue(
+        pageResponse([
+          makeTask({ id: 'c', status: 'Completed', dueDate: futureDue }),
+          makeTask({ id: 't', status: 'Pending', dueDate: todayDue }),
+          makeTask({ id: 'o', status: 'Pending', dueDate: overdueDue }),
+          makeTask({ id: 'f', status: 'Pending', dueDate: futureDue }),
+        ])
+      )
+
+      const { result } = renderHook(() => useTasks())
+      await waitFor(() => expect(result.current.tasks).toHaveLength(4))
+      expect(result.current.stats).toEqual({
+        total: 4,
+        completed: 1,
+        inProgress: 1,
+        overdue: 1,
+        today: 1,
+      })
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('aggregates every page of tasks', async () => {
