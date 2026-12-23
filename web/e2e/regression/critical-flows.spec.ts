@@ -175,12 +175,8 @@ test.describe('Regression - UI Consistency', () => {
     const pages = ['/leads', '/kanban', '/tasks'];
     
     for (const url of pages) {
-      await page.goto(url);
-      
-      const userMenu = page.locator('[data-testid="user-menu"], [aria-label*="menu"]');
-      if (await userMenu.count() > 0) {
-        await expect(userMenu.first()).toBeVisible();
-      }
+      await page.goto(url, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('[data-testid="user-menu"]')).toBeVisible();
     }
   });
 

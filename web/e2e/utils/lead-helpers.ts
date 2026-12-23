@@ -1,5 +1,7 @@
 import { Page, expect } from '@playwright/test';
-import { testLeads } from '../fixtures/test-data';
+import { testLeads, testUsers } from '../fixtures/test-data';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || process.env.E2E_API_URL || 'http://localhost:5000';
 
 /**
  * Helper functions for lead management in E2E tests
@@ -212,6 +214,52 @@ export async function verifyLeadExists(page: Page, leadName: string) {
 export async function verifyLeadNotExists(page: Page, leadName: string) {
   await goToLeadsPage(page);
   await expect(page.getByRole('heading', { name: leadName })).toHaveCount(0);
+}
+
+/**
+ * Pagination is hidden until the list has more than one page. A fresh CI
+ * database starts with too few leads, so seed through the API first.
+ */
+export async function ensureLeadsExceedPageSize(page: Page, pageSize = 25) {
+  const loginResponse = await page.request.post(`${API_URL}/api/auth/login`, {
+    data: {
+      email: testUsers.user.email,
+      password: testUsers.user.password,
+      organizationDomain: testUsers.user.organizationDomain,
+    },
+  });
+  expect(loginResponse.ok()).toBeTruthy();
+  const { accessToken } = await loginResponse.json();
+  const headers = { Authorization: `Bearer ${accessToken}` };
+
+  const listResponse = await page.request.get(`${API_URL}/api/leads?page=1&pageSize=1`, { headers });
+  expect(listResponse.ok()).toBeTruthy();
+  const list = await listResponse.json();
+  const needed = pageSize + 1 - Number(list.totalCount);
+  if (needed <= 0) {
+    return;
+  }
+
+  const stagesResponse = await page.request.get(`${API_URL}/api/stages`, { headers });
+  expect(stagesResponse.ok()).toBeTruthy();
+  const stages = await stagesResponse.json();
+  const stage = stages.find((item: { isActive: boolean; id: string }) => item.isActive) ?? stages[0];
+  expect(stage?.id).toBeTruthy();
+
+  for (let index = 0; index < needed; index++) {
+    const suffix = `${Date.now()}${index}${Math.floor(Math.random() * 1000)}`;
+    const createResponse = await page.request.post(`${API_URL}/api/leads`, {
+      headers,
+      data: {
+        title: `Pagination Lead ${suffix}`,
+        firstName: 'Page',
+        lastName: `Lead${suffix}`,
+        email: `pagination+${suffix}@example.com`,
+        stageId: stage.id,
+      },
+    });
+    expect(createResponse.ok()).toBeTruthy();
+  }
 }
 
 /**

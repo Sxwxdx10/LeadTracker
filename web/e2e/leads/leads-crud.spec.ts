@@ -9,6 +9,7 @@ import {
   verifyLeadExists,
   verifyLeadNotExists,
   goToLeadsPage,
+  ensureLeadsExceedPageSize,
   CreatedLead,
 } from '../utils/lead-helpers';
 import { testLeads } from '../fixtures/test-data';
@@ -206,10 +207,12 @@ test.describe('Leads - Pagination', () => {
   });
 
   test('should navigate between pages', async ({ page }) => {
+    await ensureLeadsExceedPageSize(page);
     await goToLeadsPage(page);
     await page.getByRole('button', { name: 'Basculer vers la vue Table' }).click();
 
     const nextButton = page.getByRole('button', { name: 'Page suivante' });
+    await expect(nextButton).toBeVisible();
     await nextButton.scrollIntoViewIfNeeded();
     await expect(nextButton).toBeEnabled();
     await nextButton.click();
