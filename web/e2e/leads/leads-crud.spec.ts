@@ -216,7 +216,9 @@ test.describe('Leads - Pagination', () => {
     await nextButton.scrollIntoViewIfNeeded();
     await expect(nextButton).toBeEnabled();
     await nextButton.click();
-    await expect(page.getByRole('navigation', { name: 'Pagination' }).getByRole('button', { name: '2' })).toBeVisible();
+    // Desktop exposes numbered page buttons; the mobile control uses previous/next only.
+    await expect(page.getByRole('button', { name: 'Page précédente' })).toBeEnabled();
+    await expect(page.getByRole('navigation', { name: 'Pagination' })).toBeVisible();
   });
 
   test('should change page size', async ({ page }) => {

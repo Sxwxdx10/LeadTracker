@@ -139,7 +139,7 @@ test.describe('Kanban - Real-time Updates', () => {
     await page2.waitForLoadState('networkidle');
     
     // Create a lead in page2
-    await expect(page.getByText('Temps réel')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Temps réel', { exact: true })).toBeVisible({ timeout: 10000 });
 
     const created = await createLead(page2, testLeads.valid);
     await page2.goto('/kanban');
