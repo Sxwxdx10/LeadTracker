@@ -163,7 +163,8 @@ jobs:
       postgres:
         image: postgres:15
         env:
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_USER: postgres
           POSTGRES_DB: leadtracker_test
         options: >-
           --health-cmd pg_isready
