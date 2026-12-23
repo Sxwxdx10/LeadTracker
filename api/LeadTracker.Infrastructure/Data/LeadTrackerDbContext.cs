@@ -226,6 +226,7 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.Property(e => e.RecurrencePattern).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Ignore(e => e.Clock);
             
             // Relationships
             entity.HasOne(e => e.Organization)
