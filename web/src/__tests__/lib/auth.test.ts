@@ -118,7 +118,7 @@ describe('authApi', () => {
       
       const result = await authApi.refreshToken(refreshToken)
       
-      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/refresh', { refreshToken })
+      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/refresh', {})
       expect(result).toEqual(mockResponse.data)
     })
   })
@@ -145,7 +145,7 @@ describe('authApi', () => {
       
       await authApi.confirmPasswordReset(data)
       
-      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/reset-password', data)
+      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/confirm-reset-password', data)
     })
   })
 
@@ -156,7 +156,7 @@ describe('authApi', () => {
       
       await authApi.logout(refreshToken)
       
-      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/logout', { refreshToken })
+      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/logout', {})
     })
 
     it('should handle logout errors gracefully', async () => {
@@ -176,10 +176,11 @@ describe('authApi', () => {
 describe('tokenUtils', () => {
   beforeEach(() => {
     localStorageMock.clear()
+    tokenUtils.clearTokens()
   })
 
   describe('saveTokens', () => {
-    it('should save auth response to localStorage', () => {
+    it('should keep the access token in memory and not persist tokens in localStorage', () => {
       const authResponse = {
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
@@ -190,32 +191,34 @@ describe('tokenUtils', () => {
       
       tokenUtils.saveTokens(authResponse)
       
-      expect(localStorageMock.getItem('accessToken')).toBe('access-token')
-      expect(localStorageMock.getItem('refreshToken')).toBe('refresh-token')
-      expect(localStorageMock.getItem('tokenExpiry')).toBe('2024-12-31T23:59:59Z')
+      expect(tokenUtils.getAccessToken()).toBe('access-token')
+      expect(localStorageMock.getItem('accessToken')).toBe(null)
+      expect(localStorageMock.getItem('refreshToken')).toBe(null)
       expect(localStorageMock.getItem('user')).toBe(JSON.stringify(mockUser))
       expect(localStorageMock.getItem('organization')).toBe(JSON.stringify(mockOrganization))
     })
   })
 
   describe('getAccessToken', () => {
-    it('should retrieve access token', () => {
-      localStorageMock.setItem('accessToken', 'test-token')
+    it('should retrieve access token from memory', () => {
+      tokenUtils.saveTokens({
+        accessToken: 'test-token',
+        refreshToken: 'refresh-token',
+        expiresAt: '2099-12-31T23:59:59Z',
+        user: mockUser,
+        organization: mockOrganization,
+      })
       expect(tokenUtils.getAccessToken()).toBe('test-token')
     })
 
     it('should return null if no token exists', () => {
+      tokenUtils.clearTokens()
       expect(tokenUtils.getAccessToken()).toBe(null)
     })
   })
 
   describe('getRefreshToken', () => {
-    it('should retrieve refresh token', () => {
-      localStorageMock.setItem('refreshToken', 'refresh-token')
-      expect(tokenUtils.getRefreshToken()).toBe('refresh-token')
-    })
-
-    it('should return null if no token exists', () => {
+    it('should not expose the refresh token to JavaScript', () => {
       expect(tokenUtils.getRefreshToken()).toBe(null)
     })
   })
@@ -247,13 +250,25 @@ describe('tokenUtils', () => {
   describe('isTokenExpired', () => {
     it('should return true if token is expired', () => {
       const pastDate = new Date(Date.now() - 1000 * 60 * 60) // 1 hour ago
-      localStorageMock.setItem('tokenExpiry', pastDate.toISOString())
+      tokenUtils.saveTokens({
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+        expiresAt: pastDate.toISOString(),
+        user: mockUser,
+        organization: mockOrganization,
+      })
       expect(tokenUtils.isTokenExpired()).toBe(true)
     })
 
     it('should return false if token is not expired', () => {
       const futureDate = new Date(Date.now() + 1000 * 60 * 60) // 1 hour from now
-      localStorageMock.setItem('tokenExpiry', futureDate.toISOString())
+      tokenUtils.saveTokens({
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+        expiresAt: futureDate.toISOString(),
+        user: mockUser,
+        organization: mockOrganization,
+      })
       expect(tokenUtils.isTokenExpired()).toBe(false)
     })
 
@@ -263,20 +278,22 @@ describe('tokenUtils', () => {
   })
 
   describe('clearTokens', () => {
-    it('should clear all auth data from localStorage', () => {
-      localStorageMock.setItem('accessToken', 'token')
-      localStorageMock.setItem('refreshToken', 'token')
-      localStorageMock.setItem('user', JSON.stringify(mockUser))
-      localStorageMock.setItem('organization', JSON.stringify(mockOrganization))
-      localStorageMock.setItem('tokenExpiry', '2024-12-31T23:59:59Z')
+    it('should clear in-memory tokens and stored profile data', () => {
+      tokenUtils.saveTokens({
+        accessToken: 'token',
+        refreshToken: 'token',
+        expiresAt: '2024-12-31T23:59:59Z',
+        user: mockUser,
+        organization: mockOrganization,
+      })
       
       tokenUtils.clearTokens()
       
+      expect(tokenUtils.getAccessToken()).toBe(null)
       expect(localStorageMock.getItem('accessToken')).toBe(null)
       expect(localStorageMock.getItem('refreshToken')).toBe(null)
       expect(localStorageMock.getItem('user')).toBe(null)
       expect(localStorageMock.getItem('organization')).toBe(null)
-      expect(localStorageMock.getItem('tokenExpiry')).toBe(null)
     })
   })
 })

@@ -208,7 +208,8 @@ public class RefreshTokenRequestValidator : AbstractValidator<RefreshTokenReques
 {
     public RefreshTokenRequestValidator()
     {
+        // Refresh token may be supplied in the body or via the HttpOnly cookie.
         RuleFor(x => x.RefreshToken)
-            .NotEmpty().WithMessage("Refresh token is required");
+            .MaximumLength(512);
     }
 }

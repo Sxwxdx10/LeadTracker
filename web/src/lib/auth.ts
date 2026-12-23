@@ -18,13 +18,24 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 const authClient = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
+// Access token is kept in memory only (ADR-001). Refresh token lives in an HttpOnly cookie.
+let accessTokenMemory: string | null = null;
+let tokenExpiryMemory: string | null = null;
+
 // Flag pour éviter les redirections multiples
 let isAuthRedirecting = false;
+
+const clearLegacyTokenStorage = () => {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('refreshToken');
+};
 
 // Intercepteur pour gérer les erreurs d'authentification
 authClient.interceptors.response.use(
@@ -44,12 +55,7 @@ authClient.interceptors.response.use(
       const currentPath = window.location.pathname;
       if (!currentPath.includes('/login') && !currentPath.includes('/register')) {
         isAuthRedirecting = true;
-        // Token expiré ou invalide (uniquement côté client)
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('user');
-        localStorage.removeItem('organization');
-        // Utiliser replace au lieu de href pour éviter l'historique
+        tokenUtils.clearTokens();
         window.location.replace('/login');
       }
     }
@@ -83,11 +89,9 @@ export const authApi = {
     return response.data;
   },
 
-  // Rafraîchissement du token
-  refreshToken: async (refreshToken: string): Promise<RefreshTokenResponse> => {
-    const response: AxiosResponse<RefreshTokenResponse> = await authClient.post('/api/auth/refresh', {
-      refreshToken
-    });
+  // Rafraîchissement du token (cookie HttpOnly envoyé automatiquement)
+  refreshToken: async (_refreshToken?: string): Promise<RefreshTokenResponse> => {
+    const response: AxiosResponse<RefreshTokenResponse> = await authClient.post('/api/auth/refresh', {});
     return response.data;
   },
 
@@ -98,7 +102,7 @@ export const authApi = {
 
   // Confirmation de réinitialisation de mot de passe
   confirmPasswordReset: async (data: ConfirmResetPasswordRequest): Promise<void> => {
-    await authClient.post('/api/auth/reset-password', data);
+    await authClient.post('/api/auth/confirm-reset-password', data);
   },
 
   // Vérification d'email
@@ -112,9 +116,9 @@ export const authApi = {
   },
 
   // Déconnexion
-  logout: async (refreshToken: string): Promise<void> => {
+  logout: async (_refreshToken?: string): Promise<void> => {
     try {
-      await authClient.post('/api/auth/logout', { refreshToken });
+      await authClient.post('/api/auth/logout', {});
     } catch (error) {
       // Ignorer les erreurs de déconnexion côté serveur
       console.warn('Logout request failed:', error);
@@ -126,24 +130,28 @@ export const authApi = {
 export const tokenUtils = {
   // Sauvegarder les tokens
   saveTokens: (authResponse: AuthResponse) => {
+    accessTokenMemory = authResponse.accessToken;
+    tokenExpiryMemory = authResponse.expiresAt;
     if (typeof window === 'undefined') return;
-    localStorage.setItem('accessToken', authResponse.accessToken);
-    localStorage.setItem('refreshToken', authResponse.refreshToken);
+    clearLegacyTokenStorage();
     localStorage.setItem('user', JSON.stringify(authResponse.user));
     localStorage.setItem('organization', JSON.stringify(authResponse.organization));
-    localStorage.setItem('tokenExpiry', authResponse.expiresAt);
+  },
+
+  saveRefreshedTokens: (refreshResponse: RefreshTokenResponse) => {
+    accessTokenMemory = refreshResponse.accessToken;
+    tokenExpiryMemory = refreshResponse.expiresAt;
+    clearLegacyTokenStorage();
   },
 
   // Récupérer le token d'accès
   getAccessToken: (): string | null => {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem('accessToken');
+    return accessTokenMemory;
   },
 
-  // Récupérer le token de rafraîchissement
+  // Refresh token is stored in an HttpOnly cookie and is not readable from JS
   getRefreshToken: (): string | null => {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem('refreshToken');
+    return null;
   },
 
   // Récupérer les informations utilisateur
@@ -162,20 +170,19 @@ export const tokenUtils = {
 
   // Vérifier si le token est expiré
   isTokenExpired: (): boolean => {
-    if (typeof window === 'undefined') return true;
-    const expiryStr = localStorage.getItem('tokenExpiry');
-    if (!expiryStr) return true;
+    if (!tokenExpiryMemory) return true;
     
-    const expiry = new Date(expiryStr);
+    const expiry = new Date(tokenExpiryMemory);
     const now = new Date();
     return now >= expiry;
   },
 
   // Nettoyer tous les tokens
   clearTokens: () => {
+    accessTokenMemory = null;
+    tokenExpiryMemory = null;
     if (typeof window === 'undefined') return;
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+    clearLegacyTokenStorage();
     localStorage.removeItem('user');
     localStorage.removeItem('organization');
     localStorage.removeItem('tokenExpiry');

@@ -9,12 +9,14 @@ import {
   Stage,
   SearchSuggestion
 } from '@/types/lead';
+import { tokenUtils } from '@/lib/auth';
 
 // Configuration de l'API
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -24,12 +26,12 @@ const apiClient = axios.create({
 apiClient.interceptors.request.use(
   (config) => {
     if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('accessToken');
+      const token = tokenUtils.getAccessToken();
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
       
-      // Ajouter l'ID de l'organisation pour le multi-tenant
+      // Compatibility header: backend requires it to match the JWT org_id claim
       const organization = localStorage.getItem('organization');
       if (organization) {
         const orgData = JSON.parse(organization);
@@ -63,29 +65,16 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true;
       
       try {
-        const refreshToken = localStorage.getItem('refreshToken');
-        if (refreshToken) {
-          // Importer dynamiquement pour éviter les dépendances circulaires
-          const { authApi } = await import('./auth');
-          const response = await authApi.refreshToken(refreshToken);
-          
-          // Sauvegarder le nouveau token
-          const user = JSON.parse(localStorage.getItem('user') || '{}');
-          const organization = JSON.parse(localStorage.getItem('organization') || '{}');
-          localStorage.setItem('accessToken', response.accessToken);
-          localStorage.setItem('refreshToken', response.refreshToken);
-          localStorage.setItem('tokenExpiry', response.expiresAt);
-          
-          // Retry la requête originale avec le nouveau token
-          originalRequest.headers.Authorization = `Bearer ${response.accessToken}`;
-          return apiClient(originalRequest);
-        }
+        const { authApi, tokenUtils: authTokens } = await import('./auth');
+        const response = await authApi.refreshToken();
+        authTokens.saveRefreshedTokens(response);
+        
+        originalRequest.headers.Authorization = `Bearer ${response.accessToken}`;
+        return apiClient(originalRequest);
       } catch (refreshError) {
-        // Token de rafraîchissement invalide, rediriger vers login seulement si on n'est pas déjà sur /login
         if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
           isRedirecting = true;
-          localStorage.clear();
-          // Utiliser replace au lieu de href pour éviter l'historique
+          tokenUtils.clearTokens();
           window.location.replace('/login');
         }
         return Promise.reject(refreshError);

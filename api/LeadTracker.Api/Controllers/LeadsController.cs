@@ -19,12 +19,14 @@ public class LeadsController : ControllerBase
     private readonly ILeadService _leadService;
     private readonly ILogger<LeadsController> _logger;
     private readonly LeadTrackerDbContext _context;
+    private readonly IHostEnvironment _environment;
 
-    public LeadsController(ILeadService leadService, ILogger<LeadsController> logger, LeadTrackerDbContext context)
+    public LeadsController(ILeadService leadService, ILogger<LeadsController> logger, LeadTrackerDbContext context, IHostEnvironment environment)
     {
         _leadService = leadService;
         _logger = logger;
         _context = context;
+        _environment = environment;
     }
 
 
@@ -409,27 +411,22 @@ public class LeadsController : ControllerBase
     }
 
     /// <summary>
-    /// Test endpoint for seeding
-    /// </summary>
-    /// <returns>Test message</returns>
-    [HttpGet("test-seeding")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public IActionResult SeedTest()
-    {
-        return Ok(new { message = "Seeding test endpoint is working from LeadsController!" });
-    }
-
-    /// <summary>
     /// Seed test leads for the current organization
     /// </summary>
     /// <param name="count">Number of leads to create (default: 20)</param>
     /// <returns>Result of the seeding operation</returns>
     [HttpPost("seed")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> SeedLeads([FromQuery] int count = 20)
     {
+        if (_environment.IsProduction())
+        {
+            return NotFound();
+        }
+
         try
         {
             // Get organization ID from current user context
@@ -490,7 +487,7 @@ public class LeadsController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error occurred while seeding leads");
-            return StatusCode(500, new { message = "An error occurred while seeding leads", error = ex.Message });
+            return StatusCode(500, new { message = "An error occurred while seeding leads" });
         }
     }
 

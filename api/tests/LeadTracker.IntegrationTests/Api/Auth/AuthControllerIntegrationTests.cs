@@ -388,7 +388,7 @@ public class AuthControllerIntegrationTests : IClassFixture<TestWebApplicationFa
         var response = await client.PostAsJsonAsync("/api/auth/refresh", refreshRequest);
 
         // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.NotImplemented); // Not implemented yet
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

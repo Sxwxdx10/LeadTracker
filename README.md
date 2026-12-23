@@ -6,6 +6,12 @@ Système de gestion de leads multi-tenant avec tableaux Kanban, gestion des tâc
 
 Temps estimé : moins de 5 minutes
 
+### Required environment variables
+
+Production and other non-Development environments must set a unique JWT signing key. The API fails to start if `JWT__SecretKey` is missing, shorter than 32 characters, or still a committed placeholder.
+
+See [`.env.example`](.env.example) for the documented variables. Never commit `.env` or other secret files.
+
 ### 📋 Prérequis
 
 Avant de commencer, assurez-vous d'avoir installé :

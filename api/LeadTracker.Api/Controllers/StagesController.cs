@@ -11,6 +11,7 @@ namespace LeadTracker.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class StagesController : ControllerBase
 {
     private readonly LeadTrackerDbContext _context;

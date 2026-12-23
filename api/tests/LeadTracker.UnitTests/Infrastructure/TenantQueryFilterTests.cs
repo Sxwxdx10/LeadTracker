@@ -149,6 +149,91 @@ public class TenantQueryFilterTests : IDisposable
     }
 
     [Fact]
+    public async System.Threading.Tasks.Task QueryFilters_IsolateSavedSearchFiltersAndInvitations()
+    {
+        var orgId1 = Guid.NewGuid();
+        var orgId2 = Guid.NewGuid();
+        _mockTenantFilterService.Setup(x => x.GetCurrentOrganizationId()).Returns(orgId1);
+
+        using var context = new LeadTrackerDbContext(_options, _mockTenantFilterService.Object);
+
+        var user1 = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            OrganizationId = orgId1,
+            FirstName = "A",
+            LastName = "User",
+            Email = "a@org1.com",
+            UserName = "a@org1.com"
+        };
+        var user2 = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            OrganizationId = orgId2,
+            FirstName = "B",
+            LastName = "User",
+            Email = "b@org2.com",
+            UserName = "b@org2.com"
+        };
+
+        context.Organizations.AddRange(
+            new Organization { Id = orgId1, Name = "Org 1", Domain = "org1" },
+            new Organization { Id = orgId2, Name = "Org 2", Domain = "org2" });
+        context.Users.AddRange(user1, user2);
+
+        var filter1 = new SavedSearchFilter
+        {
+            Id = Guid.NewGuid(),
+            OrganizationId = orgId1,
+            Name = "Mine",
+            SearchCriteriaJson = "{}",
+            CreatedByUserId = user1.Id
+        };
+        var filter2 = new SavedSearchFilter
+        {
+            Id = Guid.NewGuid(),
+            OrganizationId = orgId2,
+            Name = "Theirs",
+            SearchCriteriaJson = "{}",
+            CreatedByUserId = user2.Id
+        };
+        var invite1 = new UserInvitation
+        {
+            Id = Guid.NewGuid(),
+            OrganizationId = orgId1,
+            Email = "invite1@org1.com",
+            FirstName = "Inv",
+            LastName = "One",
+            InvitationToken = "token-1",
+            InvitedByUserId = user1.Id,
+            ExpiresAt = DateTime.UtcNow.AddDays(1)
+        };
+        var invite2 = new UserInvitation
+        {
+            Id = Guid.NewGuid(),
+            OrganizationId = orgId2,
+            Email = "invite2@org2.com",
+            FirstName = "Inv",
+            LastName = "Two",
+            InvitationToken = "token-2",
+            InvitedByUserId = user2.Id,
+            ExpiresAt = DateTime.UtcNow.AddDays(1)
+        };
+
+        context.SavedSearchFilters.AddRange(filter1, filter2);
+        context.UserInvitations.AddRange(invite1, invite2);
+        await context.SaveChangesAsync();
+
+        var filters = await context.SavedSearchFilters.ToListAsync();
+        var invitations = await context.UserInvitations.ToListAsync();
+
+        Assert.Single(filters);
+        Assert.Equal(filter1.Id, filters[0].Id);
+        Assert.Single(invitations);
+        Assert.Equal(invite1.Id, invitations[0].Id);
+    }
+
+    [Fact]
     public async System.Threading.Tasks.Task QueryFilters_IgnoresNonTenantEntities()
     {
         // Arrange

@@ -41,8 +41,13 @@ public class SimpleAuthTests : TestBase
         _loggerMock = new Mock<ILogger<AuthService>>();
         _invitationServiceMock = new Mock<IUserInvitationService>();
 
+        var roleManagerMock = new Mock<RoleManager<IdentityRole<Guid>>>(
+            Mock.Of<IRoleStore<IdentityRole<Guid>>>(), null, null, null, null);
+        roleManagerMock.Setup(x => x.RoleExistsAsync(It.IsAny<string>())).ReturnsAsync(true);
+
         _authService = new AuthService(
             _userManagerMock.Object,
+            roleManagerMock.Object,
             _signInManagerMock.Object,
             _jwtServiceMock.Object,
             Context,
@@ -75,7 +80,7 @@ public class SimpleAuthTests : TestBase
         _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), request.Password))
             .ReturnsAsync(IdentityResult.Success);
 
-        _userManagerMock.Setup(x => x.AddToRoleAsync(It.IsAny<ApplicationUser>(), "User"))
+        _userManagerMock.Setup(x => x.AddToRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
             .ReturnsAsync(IdentityResult.Success);
 
         _userManagerMock.Setup(x => x.GetRolesAsync(It.IsAny<ApplicationUser>()))

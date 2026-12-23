@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
+import { tokenUtils } from '@/lib/auth';
 import { kanbanKeys } from './useKanban';
 import { KanbanLead, KanbanColumn, KanbanMetrics, KanbanSignalREvents } from '@/types/kanban';
 import toast from 'react-hot-toast';
@@ -21,9 +22,7 @@ export const useSignalR = () => {
         const connection = new HubConnectionBuilder()
           .withUrl(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/kanbanhub`, {
             accessTokenFactory: () => {
-              // Get token from localStorage (same key as used in api.ts)
-              const token = localStorage.getItem('accessToken');
-              return token || '';
+              return tokenUtils.getAccessToken() || '';
             },
           })
           .withAutomaticReconnect()

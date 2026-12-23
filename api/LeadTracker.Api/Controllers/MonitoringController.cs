@@ -9,7 +9,7 @@ namespace LeadTracker.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize] // Require authentication for monitoring endpoints
+[Authorize(Roles = "Admin")]
 public class MonitoringController : ControllerBase
 {
     private readonly IMonitoringService _monitoringService;
