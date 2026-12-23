@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { login, register, logout } from '../utils/auth-helpers';
-import { createLead, openLeadDetails, editLead, deleteLead } from '../utils/lead-helpers';
+import { createLead, editLead, deleteLead } from '../utils/lead-helpers';
 import { testUsers, testLeads } from '../fixtures/test-data';
 
 /**

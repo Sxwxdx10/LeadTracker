@@ -486,7 +486,10 @@ describe('useAriaLive', () => {
 
     const region = result.current.LiveRegion()
     expect(region).not.toBeNull()
-    const { getByRole } = render(region as React.ReactElement)
+    if (region === null) {
+      throw new Error('Expected live region to render after announce')
+    }
+    const { getByRole } = render(region)
     expect(getByRole('status')).toHaveTextContent('Saved')
     expect(getByRole('status')).toHaveAttribute('aria-live', 'assertive')
     jest.useRealTimers()

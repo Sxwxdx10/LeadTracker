@@ -68,7 +68,7 @@ export function LeadFiltersPanel({
       x: 0,
       opacity: 1,
       transition: {
-        type: 'spring',
+        type: 'spring' as const,
         damping: 25,
         stiffness: 200,
       },
@@ -437,7 +437,7 @@ export function LeadFiltersPanel({
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e: React.MouseEvent<HTMLDivElement>) => e.stopPropagation()}
             >
               <h3 className="text-lg font-semibold text-gray-900 mb-4">
                 Sauvegarder le filtre

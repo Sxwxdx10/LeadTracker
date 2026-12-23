@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useCreateLead, useStages } from '@/hooks/useLeads';
 import { CreateLeadDto } from '@/types/lead';
 
-interface CreateLeadFormData extends CreateLeadDto {}
+type CreateLeadFormData = CreateLeadDto;
 
 export default function NewLeadPage() {
   const router = useRouter();

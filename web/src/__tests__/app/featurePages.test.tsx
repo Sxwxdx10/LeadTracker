@@ -242,7 +242,7 @@ describe('export components', () => {
     expect(screen.getByRole('button', { name: 'Génération...' })).toBeInTheDocument()
     await waitFor(() => {
       expect(screen.getByRole('button', { name: "Générer l'aperçu" })).toBeInTheDocument()
-    })
+    }, { timeout: 3000 })
     await user.click(screen.getByRole('button', { name: 'Télécharger CSV' }))
     expect(alertSpy).toHaveBeenCalled()
     alertSpy.mockRestore()

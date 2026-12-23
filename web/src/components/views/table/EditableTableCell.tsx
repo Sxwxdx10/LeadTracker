@@ -108,7 +108,7 @@ export function EditableTableCell({
       <div className="flex items-center gap-1">
         {column.type === 'number' ? (
           <input
-            ref={inputRef as React.RefObject<HTMLInputElement>}
+            ref={inputRef as React.RefObject<HTMLInputElement | null>}
             type="number"
             value={editValue}
             onChange={(e) => setEditValue(e.target.value)}
@@ -117,7 +117,7 @@ export function EditableTableCell({
           />
         ) : column.type === 'date' ? (
           <input
-            ref={inputRef as React.RefObject<HTMLInputElement>}
+            ref={inputRef as React.RefObject<HTMLInputElement | null>}
             type="date"
             value={editValue || ''}
             onChange={(e) => setEditValue(e.target.value)}
@@ -126,7 +126,7 @@ export function EditableTableCell({
           />
         ) : column.type === 'status' ? (
           <select
-            ref={inputRef as React.RefObject<HTMLSelectElement>}
+            ref={inputRef as React.RefObject<HTMLSelectElement | null>}
             value={editValue || ''}
             onChange={(e) => setEditValue(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -140,7 +140,7 @@ export function EditableTableCell({
           </select>
         ) : (
           <input
-            ref={inputRef as React.RefObject<HTMLInputElement>}
+            ref={inputRef as React.RefObject<HTMLInputElement | null>}
             type="text"
             value={editValue || ''}
             onChange={(e) => setEditValue(e.target.value)}
@@ -148,7 +148,7 @@ export function EditableTableCell({
             className="px-2 py-1 border border-brand-500 rounded text-sm w-full focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         )}
-        
+
         <button
           onClick={handleSave}
           className="p-1 text-green-600 hover:bg-green-50 rounded"
@@ -156,7 +156,7 @@ export function EditableTableCell({
         >
           <CheckIcon className="h-4 w-4" />
         </button>
-        
+
         <button
           onClick={onCancelEdit}
           className="p-1 text-red-600 hover:bg-red-50 rounded"

@@ -7,7 +7,7 @@ const path = require('path');
 console.log('🔍 Analyse des bundles Next.js...\n');
 
 // Fonction pour exécuter une commande et retourner le résultat
-function runCommand(command, description) {
+function _runCommand(command, description) {
   console.log(`📊 ${description}...`);
   try {
     const result = execSync(command, { 

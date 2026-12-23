@@ -120,7 +120,7 @@ export const organizationApi = {
     try {
       const response: AxiosResponse<DomainSettings> = await apiClient.get('/api/organization/domain');
       return response.data;
-    } catch (error) {
+    } catch {
       // Fallback avec données de test
       return {
         subdomain: 'mon-org',
@@ -169,7 +169,7 @@ export const organizationApi = {
     try {
       const response: AxiosResponse<BillingSettings> = await apiClient.get('/api/organization/billing');
       return response.data;
-    } catch (error) {
+    } catch {
       // Fallback avec données de test
       return {
         plan: {
@@ -210,7 +210,7 @@ export const organizationApi = {
     try {
       const response: AxiosResponse<Invoice[]> = await apiClient.get('/api/organization/invoices');
       return response.data;
-    } catch (error) {
+    } catch {
       // Fallback avec données de test
       const now = new Date();
       return [
@@ -272,7 +272,7 @@ export const organizationApi = {
     try {
       const response: AxiosResponse<AvailableIntegration[]> = await apiClient.get('/api/integrations/available');
       return response.data;
-    } catch (error) {
+    } catch {
       // Fallback avec données de test
       return [
         {
@@ -355,7 +355,7 @@ export const organizationApi = {
     try {
       const response: AxiosResponse<Webhook[]> = await apiClient.get('/api/organization/webhooks');
       return response.data;
-    } catch (error) {
+    } catch {
       // Fallback avec données de test
       return [
         {

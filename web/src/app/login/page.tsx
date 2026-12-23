@@ -43,7 +43,7 @@ export default function LoginPage() {
     try {
       await login(formData);
       router.push('/leads');
-    } catch (error) {
+    } catch {
       // L'erreur est gérée par le contexte d'authentification
     } finally {
       setIsSubmitting(false);
@@ -88,6 +88,7 @@ export default function LoginPage() {
             <div className="flex items-center justify-between h-16">
             <Link
               href="/"
+              prefetch={false}
               className="flex items-center hover:opacity-80 transition-opacity"
               aria-label="Retour à la page d'accueil"
             >
@@ -110,6 +111,7 @@ export default function LoginPage() {
                 Ou{' '}
                 <Link
                   href="/register"
+                  prefetch={false}
                   className="font-medium text-brand-600 hover:text-brand-500"
                 >
                   créez un nouveau compte
@@ -208,6 +210,7 @@ export default function LoginPage() {
               <div className="text-center space-y-2">
                 <Link
                   href="/forgot-password"
+                  prefetch={false}
                   className="text-sm text-brand-600 hover:text-brand-500"
                 >
                   Mot de passe oublié ?

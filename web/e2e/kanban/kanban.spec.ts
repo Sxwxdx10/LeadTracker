@@ -175,7 +175,7 @@ test.describe('Kanban - Accessibility', () => {
     
     if (columnCount > 0) {
       // Check for proper accessibility attributes
-      const firstColumn = columns.first();
+      const _firstColumn = columns.first();
       // Columns should have labels or headings
     }
   });

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Component, ReactNode, ErrorInfo } from 'react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
 interface Props {
@@ -244,12 +245,12 @@ User Agent: ${navigator.userAgent}
                   Copier les détails de l&apos;erreur
                 </button>
                 <span className="hidden sm:inline text-gray-300">•</span>
-                <a
+                <Link
                   href="/"
                   className="text-brand-600 hover:text-brand-500 underline"
                 >
                   Retour à l&apos;accueil
-                </a>
+                </Link>
               </div>
             </div>
 

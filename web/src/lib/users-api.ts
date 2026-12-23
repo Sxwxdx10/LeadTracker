@@ -109,7 +109,7 @@ export const usersApi = {
     try {
       const response: AxiosResponse<UserStats> = await apiClient.get('/api/users/stats');
       return response.data;
-    } catch (error) {
+    } catch {
       // Return default stats if endpoint doesn't exist
       return {
         totalUsers: 0,
@@ -125,7 +125,7 @@ export const usersApi = {
     try {
       const response: AxiosResponse<Role[]> = await apiClient.get('/api/users/roles');
       return response.data;
-    } catch (error) {
+    } catch {
       // Return default roles if endpoint doesn't exist
       return [
         { id: 'admin', name: 'admin', displayName: 'Administrateur', permissions: [] },
