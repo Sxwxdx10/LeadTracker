@@ -33,3 +33,9 @@ INTERVIEW_QUICK_REFERENCE.md
 docs/PLAN_PROJET.md
 docs/LIVRABLES_RECAPITULATIF.md
 docs/MATERIEL_PROMOTIONNEL.md
+
+# Local-only files and secrets
+dockerhub-gitlab-config.txt
+venv/
+.venv/
+.cursor-context/
