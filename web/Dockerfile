@@ -1,9 +1,9 @@
-# Pinned: pnpm 11+ needs the corepack 0.34.5+ bundled here, and an older cached
-# node:20-alpine fails with "Cannot find module .../bin/pnpm.cjs".
-ARG NODE_VERSION=20.20.2
+# Pinned: pnpm 12 needs the corepack 0.34.5+ bundled here. Keep the Node major in
+# step with NODE_VERSION in .github/workflows/ci.yml.
+ARG NODE_IMAGE=node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
 
 # Dependencies stage
-FROM node:${NODE_VERSION}-alpine AS deps
+FROM ${NODE_IMAGE} AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 RUN corepack enable
@@ -16,7 +16,7 @@ COPY . .
 RUN pnpm install --offline --frozen-lockfile
 
 # Build stage
-FROM node:${NODE_VERSION}-alpine AS builder
+FROM ${NODE_IMAGE} AS builder
 WORKDIR /app
 RUN corepack enable
 
@@ -31,8 +31,15 @@ ENV NODE_ENV production
 RUN pnpm run build
 
 # Production stage
-FROM node:${NODE_VERSION}-alpine AS runner
+FROM ${NODE_IMAGE} AS runner
 WORKDIR /app
+
+# Apply Alpine security fixes released after the pinned image, and drop the package
+# managers: the standalone server only needs node.
+RUN apk upgrade --no-cache && \
+    rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 ENV NODE_ENV production
 ENV NEXT_TELEMETRY_DISABLED 1

@@ -8,7 +8,8 @@ on:
 
 env:
   DOTNET_VERSION: '8.0.x'
-  NODE_VERSION: '20.x'
+  NODE_VERSION: '24.x'
+  TRIVY_VERSION: 'v0.77.0'
   REGISTRY: ghcr.io
   API_IMAGE_NAME: ${{ github.repository_owner }}/leadtracker-api
   WEB_IMAGE_NAME: ${{ github.repository_owner }}/leadtracker-web
@@ -339,12 +340,14 @@ jobs:
       working-directory: web
     
     - name: Run Trivy vulnerability scanner
-      uses: aquasecurity/trivy-action@master
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
       with:
         scan-type: 'fs'
         scan-ref: '.'
         format: 'sarif'
         output: 'trivy-results.sarif'
+        exit-code: '1'
+        version: ${{ env.TRIVY_VERSION }}
         
     - name: Upload Trivy scan results to GitHub Security tab
       uses: github/codeql-action/upload-sarif@v4
@@ -360,7 +363,6 @@ jobs:
     - name: Run pnpm audit
       run: pnpm audit --audit-level moderate
       working-directory: web
-      continue-on-error: true
 
   # Pull requests build both images without publishing them.
   build-images:
@@ -405,6 +407,34 @@ jobs:
           type=sha,prefix={{branch}}-,enable=${{ github.event_name != 'pull_request' }}
           type=raw,value=latest,enable={{is_default_branch}}
     
+    # The runtime stage is rebuilt every time so that it picks up new Alpine fixes.
+    - name: Build Web image
+      uses: docker/build-push-action@v5
+      with:
+        context: web
+        file: web/Dockerfile
+        load: true
+        tags: |
+          leadtracker-web:scan
+          ${{ steps.meta-web.outputs.tags }}
+        labels: ${{ steps.meta-web.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+        no-cache-filters: runner
+        platforms: linux/amd64
+
+    - name: Scan Web image with Trivy
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        scan-type: 'image'
+        image-ref: 'leadtracker-web:scan'
+        exit-code: '1'
+        version: ${{ env.TRIVY_VERSION }}
+
+    - name: Push Web image
+      if: github.event_name != 'pull_request'
+      run: docker push --all-tags "${REGISTRY}/${WEB_IMAGE_NAME,,}"
+
     - name: Build and push API image
       uses: docker/build-push-action@v5
       with:
@@ -413,18 +443,6 @@ jobs:
         push: ${{ github.event_name != 'pull_request' }}
         tags: ${{ steps.meta-api.outputs.tags }}
         labels: ${{ steps.meta-api.outputs.labels }}
-        cache-from: type=gha
-        cache-to: type=gha,mode=max
-        platforms: linux/amd64
-        
-    - name: Build and push Web image
-      uses: docker/build-push-action@v5
-      with:
-        context: web
-        file: web/Dockerfile
-        push: ${{ github.event_name != 'pull_request' }}
-        tags: ${{ steps.meta-web.outputs.tags }}
-        labels: ${{ steps.meta-web.outputs.labels }}
         cache-from: type=gha
         cache-to: type=gha,mode=max
         platforms: linux/amd64
@@ -437,24 +455,24 @@ jobs:
     steps:
     - name: Check job results
       run: |
-        if [[ "${{ needs.test-api.result }}" == "failure" ]]; then
-          echo "API tests failed"
+        if [[ "${{ needs.test-api.result }}" != "success" ]]; then
+          echo "API tests did not pass"
           exit 1
         fi
-        if [[ "${{ needs.test-web.result }}" == "failure" ]]; then
-          echo "Web tests failed"
+        if [[ "${{ needs.test-web.result }}" != "success" ]]; then
+          echo "Web tests did not pass"
           exit 1
         fi
-        if [[ "${{ needs.e2e-tests.result }}" == "failure" ]]; then
-          echo "E2E tests failed"
+        if [[ "${{ needs.e2e-tests.result }}" != "success" ]]; then
+          echo "E2E tests did not pass"
           exit 1
         fi
-        if [[ "${{ needs.security-scan.result }}" == "failure" ]]; then
-          echo "Security scan failed"
+        if [[ "${{ needs.security-scan.result }}" != "success" ]]; then
+          echo "Security scan did not pass"
           exit 1
         fi
-        if [[ "${{ needs.build-images.result }}" == "failure" ]]; then
-          echo "Image build failed"
+        if [[ "${{ needs.build-images.result }}" != "success" ]]; then
+          echo "Image build did not pass"
           exit 1
         fi
         echo "All quality gates passed!"
