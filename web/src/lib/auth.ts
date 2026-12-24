@@ -113,9 +113,17 @@ export const authApi = {
   },
 
   // Déconnexion
-  logout: async (_refreshToken?: string): Promise<void> => {
+  logout: async (): Promise<void> => {
+    // L'appelant redirige vers /login : l'intercepteur 401 ne doit pas lancer une seconde navigation.
+    isAuthRedirecting = true;
     try {
-      await authClient.post('/api/auth/logout', {});
+      // L'API exige le token d'accès pour révoquer la session.
+      const accessToken = tokenUtils.isTokenExpired()
+        ? (await authApi.refreshToken()).accessToken
+        : tokenUtils.getAccessToken();
+      await authClient.post('/api/auth/logout', {}, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
     } catch (error) {
       // Ignorer les erreurs de déconnexion côté serveur
       console.warn('Logout request failed:', error);

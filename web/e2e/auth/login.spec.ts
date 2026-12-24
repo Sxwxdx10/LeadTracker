@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { login, logout, expectLoginPage, expectAuthenticatedPage } from '../utils/auth-helpers';
+import { login, logout, register, expectLoginPage, expectAuthenticatedPage } from '../utils/auth-helpers';
 import { testUsers } from '../fixtures/test-data';
 
 test.describe('Login', () => {
@@ -124,6 +124,28 @@ test.describe('Login', () => {
     
     // Should be on login page
     await expectLoginPage(page);
+  });
+
+  test('should revoke the session on logout', async ({ page, context, playwright }) => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    // Replaying a revoked cookie ends every session of that user, so this test needs its own
+    const id = `logout-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    await register(page, { ...testUsers.newUser, email: `${id}@example.com`, organizationDomain: id });
+    await expectAuthenticatedPage(page);
+    const session = (await context.cookies(`${apiUrl}/api/auth`)).find(({ name }) => name === 'refreshToken');
+    expect(session).toBeDefined();
+
+    await logout(page);
+    await expectLoginPage(page);
+
+    // A copy of the cookie taken before logout must no longer open a session
+    const api = await playwright.request.newContext();
+    const response = await api.post(`${apiUrl}/api/auth/refresh`, {
+      data: {},
+      headers: { Cookie: `refreshToken=${session!.value}` },
+    });
+    expect(response.status()).toBe(401);
+    await api.dispose();
   });
 });
 

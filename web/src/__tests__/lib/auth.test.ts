@@ -197,22 +197,50 @@ describe('authApi', () => {
   })
 
   describe('logout', () => {
-    it('should logout successfully', async () => {
-      const refreshToken = 'refresh-token'
+    afterEach(() => {
+      tokenUtils.clearTokens()
+    })
+
+    it('should send the access token so the API can revoke the session', async () => {
+      tokenUtils.saveRefreshedTokens({
+        accessToken: 'access-token',
+        refreshToken: '',
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      })
       mockAxiosInstance.post.mockResolvedValue({})
       
-      await authApi.logout(refreshToken)
+      await authApi.logout()
       
-      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/logout', {})
+      expect(mockAxiosInstance.post).toHaveBeenCalledTimes(1)
+      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/logout', {}, {
+        headers: { Authorization: 'Bearer access-token' },
+      })
+    })
+
+    it('should refresh an expired access token before logging out', async () => {
+      tokenUtils.saveRefreshedTokens({
+        accessToken: 'expired-token',
+        refreshToken: '',
+        expiresAt: new Date(Date.now() - 60_000).toISOString(),
+      })
+      mockAxiosInstance.post
+        .mockResolvedValueOnce({ data: { accessToken: 'fresh-token' } })
+        .mockResolvedValueOnce({})
+
+      await authApi.logout()
+
+      expect(mockAxiosInstance.post).toHaveBeenNthCalledWith(1, '/api/auth/refresh', {})
+      expect(mockAxiosInstance.post).toHaveBeenNthCalledWith(2, '/api/auth/logout', {}, {
+        headers: { Authorization: 'Bearer fresh-token' },
+      })
     })
 
     it('should handle logout errors gracefully', async () => {
-      const refreshToken = 'refresh-token'
       mockAxiosInstance.post.mockRejectedValue(new Error('Server error'))
       const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation()
       
       // Should not throw
-      await expect(authApi.logout(refreshToken)).resolves.toBeUndefined()
+      await expect(authApi.logout()).resolves.toBeUndefined()
       expect(consoleWarnSpy).toHaveBeenCalled()
       
       consoleWarnSpy.mockRestore()

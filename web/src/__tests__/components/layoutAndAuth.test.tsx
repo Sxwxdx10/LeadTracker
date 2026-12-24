@@ -287,7 +287,7 @@ describe('auth UserMenu', () => {
     expect(mockPush).toHaveBeenCalledWith('/settings/organization')
   })
 
-  it('logs out and redirects to login', async () => {
+  it('logs out and leaves the redirect to the auth context', async () => {
     const user = userEvent.setup()
     const logout = jest.fn().mockResolvedValue(undefined)
     mockedUseAuth.mockReturnValue(authValue({ logout }))
@@ -297,7 +297,7 @@ describe('auth UserMenu', () => {
     await user.click(screen.getByRole('button', { name: /Se déconnecter/ }))
 
     expect(logout).toHaveBeenCalledTimes(1)
-    expect(mockPush).toHaveBeenCalledWith('/login')
+    expect(mockPush).not.toHaveBeenCalled()
   })
 })
 

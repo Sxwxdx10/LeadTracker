@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useRef, ReactNode } from 'react';
 import { authApi, tokenUtils } from '@/lib/auth';
 import { AuthState, AuthContextType, LoginRequest, RegisterRequest, RegisterWithInvitationRequest, UserInfo, OrganizationInfo } from '@/types/auth';
 // Import removed - will use direct toast calls
@@ -22,6 +22,7 @@ type AuthAction =
   | { type: 'AUTH_SUCCESS'; payload: { user: UserInfo; organization: OrganizationInfo; accessToken: string; refreshToken: string } }
   | { type: 'AUTH_FAILURE'; payload: string }
   | { type: 'AUTH_LOGOUT' }
+  | { type: 'AUTH_LOGOUT_REDIRECT' }
   | { type: 'AUTH_CLEAR_ERROR' }
   | { type: 'AUTH_SET_LOADING'; payload: boolean }
   | { type: 'AUTH_UPDATE_USER'; payload: UserInfo };
@@ -68,6 +69,13 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
         isLoading: false,
         error: null,
       };
+    case 'AUTH_LOGOUT_REDIRECT':
+      // isLoading reste vrai jusqu'au rechargement complet : les gardes de route
+      // n'ajoutent pas leur propre redirection, qui annulerait celle de logout().
+      return {
+        ...initialState,
+        isLoading: true,
+      };
     case 'AUTH_CLEAR_ERROR':
       return {
         ...state,
@@ -107,6 +115,7 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [state, dispatch] = useReducer(authReducer, initialState);
+  const initTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Initialiser l'authentification au chargement
   useEffect(() => {
@@ -117,6 +126,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         dispatch({ type: 'AUTH_SET_LOADING', payload: false });
       }
     }, 5000); // 5 secondes max
+    initTimeoutRef.current = timeoutId;
 
     const initializeAuth = async () => {
       try {
@@ -373,9 +383,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.warn('Logout error:', error);
     } finally {
       tokenUtils.clearTokens();
-      dispatch({ type: 'AUTH_LOGOUT' });
+      clearTimeout(initTimeoutRef.current); // Il remettrait isLoading à false pendant la redirection
+      dispatch({ type: 'AUTH_LOGOUT_REDIRECT' });
       console.log('Déconnexion réussie');
-      // Rediriger vers la page de connexion
+      // Seule redirection de la déconnexion. Le rechargement complet vide aussi le cache React Query.
       window.location.href = '/login';
     }
   };
