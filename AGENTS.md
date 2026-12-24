@@ -38,7 +38,7 @@ API (from repo root unless noted):
 Web (working directory `web/`). `web/` uses pnpm with `web/pnpm-lock.yaml` and the pinned `packageManager` version `pnpm@12.30.1` in `web/package.json`. Enable that pin with `corepack enable`. pnpm 12 needs corepack 0.34.5 or later; an older one fails with `Cannot find module '.../bin/pnpm.cjs'`, fixed by `npm install -g corepack@0.34.6` (or run `npx pnpm@12.30.1`).
 
 - `pnpm install --frozen-lockfile` then `pnpm run lint`, `pnpm run type-check`, `pnpm run test:ci`, `pnpm run build`
-- `next build` also fails on type and lint errors. CI fails on `pnpm audit` (moderate and above) and on any Trivy finding in the repository or the web image.
+- `next build` also fails on type and lint errors. CI fails on `pnpm audit` (moderate and above), on any vulnerable NuGet package, and on any Trivy finding in the repository or the web image.
 - Jest coverage floor is 70% branches/functions/lines/statements (`web/jest.config.js`). Do not lower it.
 - E2E: start API + web, then `pnpm exec playwright test`. On pull requests CI installs Chromium with `pnpm exec playwright install --with-deps chromium` and runs **Chromium only** (`pnpm exec playwright test --project=chromium`). `main` runs the full browser matrix.
 - Login JS budget: `web/e2e/performance/performance.spec.ts` loads `/login` and asserts total JS `< 500` KB. Do not raise that limit.

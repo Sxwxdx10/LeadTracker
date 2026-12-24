@@ -105,7 +105,6 @@ LeadTracker est une application web de gestion de leads (prospects) conçue pour
 | Hangfire | 1.8+ | Jobs en arrière-plan |
 | Serilog | 3.1+ | Logging structuré |
 | JWT Bearer | - | Authentification |
-| AutoMapper | 12.0+ | Mapping objets |
 | FluentValidation | 11.0+ | Validation |
 
 ### Frontend
