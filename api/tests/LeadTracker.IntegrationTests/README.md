@@ -19,6 +19,41 @@ Ce projet contient les tests d'intégration pour LeadTracker, utilisant PostgreS
    - Requêtes avec relations
    - Tests de performance
 
+3. **Tests d'API avec deux organisations** (`TwoOrganizations/`)
+   - Base PostgreSQL créée par les vraies migrations
+   - Validation des jetons, rôles et isolation des organisations réels. Les jetons viennent du service
+     de l'API ; les comptes n'ont pas de mot de passe et ne passent pas par la page de connexion
+   - Tâches Hangfire et courriels enregistrés, jamais exécutés ni envoyés
+
+### Écrire un test d'API
+
+Hériter de `TwoOrganizationsTest`. Chaque test reçoit deux nouvelles organisations, `First` et
+`Second`, chacune avec un administrateur (`Admin`), un utilisateur ordinaire (`Member`) et un
+enregistrement de chaque type. Un test peut donc modifier ou supprimer tout ce qu'il a reçu.
+
+```csharp
+public class MyApiTests : TwoOrganizationsTest
+{
+    public MyApiTests(TwoOrganizationsFixture fixture) : base(fixture) { }
+
+    [Fact]
+    public async Task OtherOrganizationsLead_IsNotFound()
+    {
+        using var client = Fixture.CreateClient(First.Member);
+
+        var response = await client.GetAsync($"/api/leads/{Second.Lead.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+}
+```
+
+- `Fixture.Jobs.Jobs` : tâches Hangfire demandées par l'API
+- `Fixture.Emails.Emails` : courriels que l'API aurait envoyés
+- `Fixture.CreateUnfilteredContext()` : accès à la base sans filtre d'organisation, pour vérifier ce qui est stocké
+- Nouveau type d'enregistrement : l'ajouter à `OrganizationSeeder`, sinon `TwoOrganizationsSetupTests` échoue
+- La pièce jointe est un enregistrement seulement : aucun fichier n'est écrit sur le disque
+
 ### Infrastructure
 
 - **Docker Compose** : PostgreSQL + Redis pour les tests
