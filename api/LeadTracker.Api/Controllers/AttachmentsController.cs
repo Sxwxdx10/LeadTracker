@@ -132,6 +132,11 @@ public class AttachmentsController : ControllerBase
             _logger.LogWarning(ex, "Invalid file upload request");
             return BadRequest(new { message = ex.Message });
         }
+        catch (RecordNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "{RecordType} {RecordId} is missing or belongs to another organization", ex.RecordType, ex.RecordId);
+            return BadRequest(new { message = ex.Message });
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error uploading attachment");

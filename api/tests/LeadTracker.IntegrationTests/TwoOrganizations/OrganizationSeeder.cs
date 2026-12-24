@@ -47,7 +47,12 @@ internal static class OrganizationSeeder
         {
             OrganizationId = organization.Id,
             Title = $"{name} lead",
+            FirstName = name,
+            LastName = "Lead",
             Email = $"lead@{organization.Domain}.test",
+            Company = $"{name} company",
+            Source = $"{name} source",
+            EstimatedValue = 1000,
             StageId = stage.Id,
             AssignedUserId = member.BusinessUser.Id
         };
@@ -55,7 +60,7 @@ internal static class OrganizationSeeder
         {
             OrganizationId = organization.Id,
             Title = $"{name} task",
-            DueDate = now.AddDays(7),
+            DueDate = now.AddDays(1),
             HasReminder = false,
             LeadId = lead.Id,
             AssignedUserId = member.BusinessUser.Id
@@ -72,6 +77,8 @@ internal static class OrganizationSeeder
             OrganizationId = organization.Id,
             Content = $"{name} comment",
             LeadId = lead.Id,
+            TaskId = task.Id,
+            ActivityId = activity.Id,
             UserId = member.BusinessUser.Id
         };
         var attachment = new Attachment
@@ -83,6 +90,9 @@ internal static class OrganizationSeeder
             FileSize = 1,
             FilePath = $"{organization.Id}/{suffix}.txt",
             LeadId = lead.Id,
+            TaskId = task.Id,
+            ActivityId = activity.Id,
+            CommentId = comment.Id,
             UploadedByUserId = member.BusinessUser.Id
         };
         var notification = new Notification
@@ -112,6 +122,7 @@ internal static class OrganizationSeeder
             OrganizationId = organization.Id,
             Name = $"{name} filter",
             SearchCriteriaJson = "{}",
+            IsShared = true,
             LastUsedAt = now,
             CreatedByUserId = member.Account.Id
         };

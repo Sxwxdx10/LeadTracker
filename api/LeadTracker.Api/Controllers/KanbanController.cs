@@ -9,6 +9,7 @@ namespace LeadTracker.Api.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
+[RecordNotFoundFilter]
 [ServiceFilter(typeof(FluentValidationFilter))]
 public class KanbanController : ControllerBase
 {

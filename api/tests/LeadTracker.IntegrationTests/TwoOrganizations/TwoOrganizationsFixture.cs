@@ -50,6 +50,9 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
         return client;
     }
 
+    /// <summary>The in-memory way into the API, for clients other than <see cref="HttpClient"/>.</summary>
+    public HttpMessageHandler CreateHandler() => _factory.Server.CreateHandler();
+
     /// <summary>
     /// A context that sees every organization, to check what is really stored.
     /// </summary>

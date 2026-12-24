@@ -131,7 +131,11 @@ public class MonitoringController : ControllerBase
     {
         try
         {
-            await _alertService.MarkAlertAsResolvedAsync(alertId);
+            if (!await _alertService.MarkAlertAsResolvedAsync(alertId))
+            {
+                return NotFound();
+            }
+
             return Ok(new { message = "Alert resolved successfully" });
         }
         catch (Exception ex)

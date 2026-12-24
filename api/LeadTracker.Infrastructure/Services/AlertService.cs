@@ -1,5 +1,5 @@
 using LeadTracker.Core.Services;
-using Serilog;
+using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 
 namespace LeadTracker.Infrastructure.Services;
@@ -9,12 +9,14 @@ namespace LeadTracker.Infrastructure.Services;
 /// </summary>
 public class AlertService : IAlertService
 {
-    private readonly ILogger _logger;
+    private readonly ITenantContext _tenantContext;
+    private readonly ILogger<AlertService> _logger;
     private static readonly ConcurrentBag<Alert> _alerts = new();
     private static readonly object _lock = new();
 
-    public AlertService(ILogger logger)
+    public AlertService(ITenantContext tenantContext, ILogger<AlertService> logger)
     {
+        _tenantContext = tenantContext;
         _logger = logger;
     }
 
@@ -41,7 +43,7 @@ public class AlertService : IAlertService
         _alerts.Add(alert);
 
         // Log l'alerte
-        _logger.Error("🚨 ALERTE CRITIQUE: {Message} | Org: {OrganizationId} | User: {UserId} | Details: {Details}",
+        _logger.LogError("🚨 ALERTE CRITIQUE: {Message} | Org: {OrganizationId} | User: {UserId} | Details: {Details}",
             message, organizationId, userId, details);
 
         // Dans un environnement de production, vous pourriez envoyer des notifications par email, Slack, etc.
@@ -70,7 +72,7 @@ public class AlertService : IAlertService
 
         _alerts.Add(alert);
 
-        _logger.Warning("⚠️ ALERTE PERFORMANCE: {Endpoint} - {ResponseTime}ms (seuil: {Threshold}ms)",
+        _logger.LogWarning("⚠️ ALERTE PERFORMANCE: {Endpoint} - {ResponseTime}ms (seuil: {Threshold}ms)",
             endpoint, responseTime, threshold);
 
         await SendNotificationAsync(alert);
@@ -100,7 +102,7 @@ public class AlertService : IAlertService
 
         _alerts.Add(alert);
 
-        _logger.Warning("⚠️ ALERTE TAUX D'ERREUR: {ErrorRate:P2} ({TotalRequests} requêtes)",
+        _logger.LogWarning("⚠️ ALERTE TAUX D'ERREUR: {ErrorRate:P2} ({TotalRequests} requêtes)",
             errorRate, totalRequests);
 
         await SendNotificationAsync(alert);
@@ -110,22 +112,31 @@ public class AlertService : IAlertService
     {
         await Task.CompletedTask; // Placeholder for async pattern
 
-        return _alerts
+        return AlertsForCurrentTenant()
             .OrderByDescending(a => a.CreatedAt)
             .Take(count)
             .ToList();
     }
 
-    public async Task MarkAlertAsResolvedAsync(string alertId)
+    public async Task<bool> MarkAlertAsResolvedAsync(string alertId)
     {
         await Task.CompletedTask; // Placeholder for async pattern
 
-        var alert = _alerts.FirstOrDefault(a => a.Id == alertId);
-        if (alert != null)
+        var alert = AlertsForCurrentTenant().FirstOrDefault(a => a.Id == alertId);
+        if (alert == null)
         {
-            alert.ResolvedAt = DateTime.UtcNow;
-            _logger.Information("✅ Alerte résolue: {AlertId} - {Title}", alertId, alert.Title);
+            return false;
         }
+
+        alert.ResolvedAt = DateTime.UtcNow;
+        _logger.LogInformation("✅ Alerte résolue: {AlertId} - {Title}", alertId, alert.Title);
+        return true;
+    }
+
+    private IEnumerable<Alert> AlertsForCurrentTenant()
+    {
+        var organizationId = _tenantContext.OrganizationId?.ToString();
+        return _alerts.Where(a => organizationId != null && a.OrganizationId == organizationId);
     }
 
     /// <summary>
@@ -151,7 +162,7 @@ public class AlertService : IAlertService
             _ => "📢"
         };
 
-        _logger.Information("{Emoji} NOTIFICATION ALERTE: {Type} - {Title} | {Message}",
+        _logger.LogInformation("{Emoji} NOTIFICATION ALERTE: {Type} - {Title} | {Message}",
             emoji, alert.Type, alert.Title, alert.Message);
     }
 

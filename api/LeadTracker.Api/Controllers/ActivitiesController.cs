@@ -98,6 +98,11 @@ public class ActivitiesController : ControllerBase
             var activity = await _activityService.CreateActivityAsync(createDto);
             return CreatedAtAction(nameof(GetActivity), new { id = activity.Id }, activity);
         }
+        catch (RecordNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "{RecordType} {RecordId} is missing or belongs to another organization", ex.RecordType, ex.RecordId);
+            return BadRequest(new { message = ex.Message });
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating activity");
@@ -132,6 +137,11 @@ public class ActivitiesController : ControllerBase
             }
 
             return Ok(activity);
+        }
+        catch (RecordNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "{RecordType} {RecordId} is missing or belongs to another organization", ex.RecordType, ex.RecordId);
+            return BadRequest(new { message = ex.Message });
         }
         catch (Exception ex)
         {

@@ -150,6 +150,9 @@ public class LeadService : ILeadService
             throw new InvalidOperationException("Organization context is not available");
         }
 
+        await _context.EnsureInCurrentTenantAsync<Stage>(createDto.StageId);
+        await _context.EnsureInCurrentTenantAsync<User>(createDto.AssignedUserId);
+
         var lead = new Lead
         {
             Id = Guid.NewGuid(),
@@ -193,6 +196,12 @@ public class LeadService : ILeadService
 
         if (lead == null)
             return null;
+
+        if (updateDto.StageId != Guid.Empty)
+        {
+            await _context.EnsureInCurrentTenantAsync<Stage>(updateDto.StageId);
+        }
+        await _context.EnsureInCurrentTenantAsync<User>(updateDto.AssignedUserId);
 
         // Get all stages for the organization to enable status-stage synchronization
         var organizationId = _tenantContext.OrganizationId;
@@ -640,7 +649,7 @@ public class LeadService : ILeadService
         try
         {
             var organizationId = _tenantContext.OrganizationId;
-            var currentUserId = _tenantContext.UserId;
+            var currentUserId = await GetCurrentAccountIdAsync();
             
             if (organizationId == null || currentUserId == null)
             {
@@ -691,7 +700,7 @@ public class LeadService : ILeadService
         try
         {
             var organizationId = _tenantContext.OrganizationId;
-            var currentUserId = _tenantContext.UserId;
+            var currentUserId = await GetCurrentAccountIdAsync();
             
             if (organizationId == null || currentUserId == null)
             {
@@ -725,7 +734,7 @@ public class LeadService : ILeadService
         }
     }
 
-    public async System.Threading.Tasks.Task UpdateFilterUsageAsync(Guid filterId)
+    public async Task<bool> UpdateFilterUsageAsync(Guid filterId)
     {
         try
         {
@@ -737,12 +746,15 @@ public class LeadService : ILeadService
 
             var filter = await _context.SavedSearchFilters
                 .FirstOrDefaultAsync(f => f.Id == filterId && f.OrganizationId == organizationId);
-            if (filter != null)
+            if (filter == null)
             {
-                filter.UsageCount++;
-                filter.LastUsedAt = DateTime.UtcNow;
-                await _context.SaveChangesAsync();
+                return false;
             }
+
+            filter.UsageCount++;
+            filter.LastUsedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return true;
         }
         catch (Exception ex)
         {
@@ -755,7 +767,7 @@ public class LeadService : ILeadService
     {
         try
         {
-            var currentUserId = _tenantContext.UserId;
+            var currentUserId = await GetCurrentAccountIdAsync();
             if (currentUserId == null)
             {
                 throw new InvalidOperationException("User context is not available");
@@ -780,7 +792,7 @@ public class LeadService : ILeadService
 
     public async Task<LeadTracker.Core.DTOs.SavedSearchFilter?> UpdateSavedSearchFilterAsync(Guid filterId, SaveSearchFilterRequest request)
     {
-        var currentUserId = _tenantContext.UserId;
+        var currentUserId = await GetCurrentAccountIdAsync();
         if (currentUserId == null)
         {
             throw new InvalidOperationException("User context is not available");
@@ -812,6 +824,17 @@ public class LeadService : ILeadService
             UpdatedAt = filter.UpdatedAt,
             UsageCount = filter.UsageCount
         };
+    }
+
+    /// <summary>
+    /// Saved filters belong to the login account, not to the business user in the tenant context.
+    /// </summary>
+    private async Task<Guid?> GetCurrentAccountIdAsync()
+    {
+        return await _context.GetUsersForCurrentTenant()
+            .Where(u => u.Id == _tenantContext.UserId)
+            .Select(u => u.IdentityUserId)
+            .FirstOrDefaultAsync();
     }
 
     private IQueryable<Lead> ApplyFilters(IQueryable<Lead> query, LeadSearchRequest request)

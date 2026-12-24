@@ -54,6 +54,13 @@ public class MyApiTests : TwoOrganizationsTest
 - Nouveau type d'enregistrement : l'ajouter à `OrganizationSeeder`, sinon `TwoOrganizationsSetupTests` échoue
 - La pièce jointe est un enregistrement seulement : aucun fichier n'est écrit sur le disque
 
+### Ajouter un point d'accès à l'API
+
+`OrganizationIsolationTests` échoue tant qu'un nouveau point d'accès n'a pas son cas dans
+`IsolationCases.Covered`. Le cas appelle le point d'accès avec les données de l'autre organisation
+(refusées), puis avec les nôtres (acceptées). `IsolationCases.NotApplicable` est réservé à ceux qui
+ne touchent aucun enregistrement d'une organisation, avec la raison.
+
 ### Infrastructure
 
 - **Docker Compose** : PostgreSQL + Redis pour les tests

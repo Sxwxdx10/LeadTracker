@@ -137,6 +137,11 @@ public class LeadsController : ControllerBase
             var lead = await _leadService.CreateLeadAsync(createDto);
             return CreatedAtAction(nameof(GetLead), new { id = lead.Id }, lead);
         }
+        catch (RecordNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "{RecordType} {RecordId} is missing or belongs to another organization", ex.RecordType, ex.RecordId);
+            return BadRequest(new { message = ex.Message });
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating lead");
@@ -171,6 +176,11 @@ public class LeadsController : ControllerBase
             }
 
             return Ok(lead);
+        }
+        catch (RecordNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "{RecordType} {RecordId} is missing or belongs to another organization", ex.RecordType, ex.RecordId);
+            return BadRequest(new { message = ex.Message });
         }
         catch (Exception ex)
         {
@@ -372,8 +382,8 @@ public class LeadsController : ControllerBase
     {
         try
         {
-            await _leadService.UpdateFilterUsageAsync(filterId);
-            return NoContent();
+            var found = await _leadService.UpdateFilterUsageAsync(filterId);
+            return found ? NoContent() : NotFound();
         }
         catch (Exception ex)
         {

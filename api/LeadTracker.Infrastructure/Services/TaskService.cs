@@ -146,6 +146,8 @@ public class TaskService : ITaskService
             throw new InvalidOperationException($"User {createDto.AssignedUserId} not found or cannot be assigned tasks");
         }
 
+        await _context.EnsureInCurrentTenantAsync<Lead>(createDto.LeadId);
+
         // Ensure DueDate is in UTC format for PostgreSQL compatibility
         var dueDate = createDto.DueDate.Kind == DateTimeKind.Unspecified 
             ? DateTime.SpecifyKind(createDto.DueDate, DateTimeKind.Utc)
@@ -225,6 +227,9 @@ public class TaskService : ITaskService
         {
             return null;
         }
+
+        await _context.EnsureInCurrentTenantAsync<Lead>(updateDto.LeadId);
+        await _context.EnsureInCurrentTenantAsync<Core.Entities.Task>(updateDto.ParentTaskId);
 
         // Validate new assigned user if changed
         if (task.AssignedUserId != updateDto.AssignedUserId)
