@@ -187,7 +187,7 @@ Versions lues dans le dépôt le 2026-12-23, pas une recommandation de mise à j
 **Aujourd’hui dans le dépôt**
 
 - Local : `docker-compose.yml` (Postgres hôte `5434`, API `8080`, web `3000`, Redis, Nginx, MailHog).
-- CI : `.github/workflows/ci.yml` — tests API/web, e2e Chromium en PR, matrice complète sur `main`, scan, build des images en PR, push d’images vers GHCR sur `main`/`develop`.
+- CI : `.github/workflows/ci.yml` — tests API/web, e2e Chromium en PR et à chaque push, matrice complète chaque nuit et avant une version (`e2e.yml`), scan, build des images en PR, push d’images vers GHCR sur `main`/`develop`.
 - Deploy : `.github/workflows/deploy.yml` — Azure, déclenchement manuel seulement. À migrer.
 
 **Cible bêta (décision 2026-12-23, non encore dans le code)**

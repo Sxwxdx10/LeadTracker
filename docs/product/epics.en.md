@@ -39,9 +39,9 @@ Numeric OKR bands are unset. “Done when” reuses the issues.
 
 ### S-E01-1 — Proposal — full-browser e2e on `main`
 
-No issue in the supplied list. The owner order starts here. Current CI: Chromium only on PRs; full matrix on `main` (`chromium`, `firefox`, `webkit`, Mobile Chrome, Mobile Safari).
+No issue in the supplied list. The owner order starts here. Current CI: Chromium only on PRs and pushes; full matrix on `main` every night and on manual runs (`chromium`, `firefox`, `webkit`, Mobile Chrome, Mobile Safari).
 
-Verify: `pnpm exec playwright test` against API + `next start` as `ci.yml` does on `main`.
+Verify: `pnpm exec playwright test` against API + `next start` as `e2e.yml` does.
 
 ### S-E01-2 — Issue #58 — web Docker image and pnpm 12
 

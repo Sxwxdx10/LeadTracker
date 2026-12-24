@@ -19,7 +19,7 @@ Multi-tenant lead management app: .NET 8 API in `api/` and Next.js 15.5 App Rout
 - Running the full stack: `docker-compose.yml` (Postgres host port `5434`, API `8080`, web `3000`).
 - API entry: `api/LeadTracker.Api/Program.cs`. Solution: `api/LeadTracker.sln`.
 - Web scripts: `web/package.json`. Playwright: `web/playwright.config.ts` and `web/e2e/`.
-- CI gates: `.github/workflows/ci.yml`.
+- CI gates: `.github/workflows/ci.yml`, which calls `.github/workflows/e2e.yml` for the browser tests.
 - UI color tokens: `web/docs/COLOR_PALETTE.md` and `web/tailwind.config.js`.
 - BMad runtime: `_bmad/`. Cursor skills: `.agents/skills/`. Planning output: `_bmad-output/` (local).
 
@@ -40,10 +40,10 @@ Web (working directory `web/`). `web/` uses pnpm with `web/pnpm-lock.yaml` and t
 - `pnpm install --frozen-lockfile` then `pnpm run lint`, `pnpm run type-check`, `pnpm run test:ci`, `pnpm run build`
 - `next build` also fails on type and lint errors. CI fails on `pnpm audit` (moderate and above) and on any Trivy finding in the repository or the web image.
 - Jest coverage floor is 70% branches/functions/lines/statements (`web/jest.config.js`). Do not lower it.
-- E2E: start API + web, then `pnpm exec playwright test`. On pull requests CI installs Chromium with `pnpm exec playwright install --with-deps chromium` and runs **Chromium only** (`pnpm exec playwright test --project=chromium`). `main` runs the full browser matrix.
+- E2E: start API + web, then `pnpm exec playwright test`. On pull requests and pushes CI installs Chromium with `pnpm exec playwright install --with-deps chromium` and runs **Chromium only** (`pnpm exec playwright test --project=chromium`). `.github/workflows/e2e.yml` runs the full browser matrix on `main` every night, unless that commit already passed, and on manual runs; start one before a release.
 - Login JS budget: `web/e2e/performance/performance.spec.ts` loads `/login` and asserts total JS `< 500` KB. Do not raise that limit.
 
-Match CI before opening a PR: API restore/build/unit/integration, web lint/type-check/`test:ci`/build, then Chromium E2E against a production `next start` on port 3000 and API on port 5000 as `.github/workflows/ci.yml` does.
+Match CI before opening a PR: API restore/build/unit/integration, web lint/type-check/`test:ci`/build, then Chromium E2E against a production `next start` on port 3000 and API on port 5000 as `.github/workflows/e2e.yml` does.
 
 ## Conventions that differ from defaults
 
