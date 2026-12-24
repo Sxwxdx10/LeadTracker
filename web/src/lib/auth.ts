@@ -1,4 +1,4 @@
-import axios, { AxiosResponse } from 'axios';
+import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { LoginRequest, RegisterRequest, ResetPasswordRequest, ConfirmResetPasswordRequest, RegisterWithInvitationRequest, InvitationValidationResponse, AuthResponse, RefreshTokenResponse } from '@/types/auth';
 
 // Configuration de l'API d'authentification
@@ -17,6 +17,13 @@ let accessTokenMemory: string | null = null;
 let tokenExpiryMemory: string | null = null;
 // Refresh tokens rotate, so concurrent refresh calls must share one request.
 let refreshInFlight: Promise<RefreshTokenResponse> | null = null;
+// keepalive laisse la requête se terminer si la page est quittée. Sinon le navigateur perd le
+// nouveau cookie, renvoie l'ancien, et l'API révoque toutes les sessions (réutilisation détectée).
+// Reste possible si la page suivante rafraîchit avant l'arrivée du nouveau cookie.
+const REFRESH_REQUEST_CONFIG: AxiosRequestConfig = {
+  adapter: 'fetch',
+  fetchOptions: { keepalive: true },
+};
 
 // Flag pour éviter les redirections multiples
 let isAuthRedirecting = false;
@@ -83,7 +90,7 @@ export const authApi = {
   refreshToken: async (_refreshToken?: string): Promise<RefreshTokenResponse> => {
     if (!refreshInFlight) {
       refreshInFlight = authClient
-        .post('/api/auth/refresh', {})
+        .post('/api/auth/refresh', {}, REFRESH_REQUEST_CONFIG)
         .then((response: AxiosResponse<RefreshTokenResponse>) => response.data)
         .finally(() => {
           refreshInFlight = null;

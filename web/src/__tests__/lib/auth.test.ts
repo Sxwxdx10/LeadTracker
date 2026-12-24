@@ -134,7 +134,11 @@ describe('authApi', () => {
       
       const result = await authApi.refreshToken(refreshToken)
       
-      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/refresh', {})
+      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/refresh', {}, {
+        // Lets the refresh finish when the page is left, so the rotated cookie is not lost
+        adapter: 'fetch',
+        fetchOptions: { keepalive: true },
+      })
       expect(result).toEqual(mockResponse.data)
     })
 
@@ -229,7 +233,7 @@ describe('authApi', () => {
 
       await authApi.logout()
 
-      expect(mockAxiosInstance.post).toHaveBeenNthCalledWith(1, '/api/auth/refresh', {})
+      expect(mockAxiosInstance.post).toHaveBeenNthCalledWith(1, '/api/auth/refresh', {}, expect.anything())
       expect(mockAxiosInstance.post).toHaveBeenNthCalledWith(2, '/api/auth/logout', {}, {
         headers: { Authorization: 'Bearer fresh-token' },
       })

@@ -1,6 +1,7 @@
 import axios, { AxiosResponse } from 'axios';
 import { Lead, CreateLeadDto, UpdateLeadDto, LeadQueryParams, PaginatedLeadsResponse, LeadStats, Stage, SearchSuggestion } from '@/types/lead';
 import { tokenUtils } from '@/lib/auth';
+import { hasNoResponse } from '@/lib/requestErrors';
 
 // Configuration de l'API
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -63,6 +64,9 @@ apiClient.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${ response.accessToken }`;
         return apiClient(originalRequest);
       } catch (refreshError) {
+        if (hasNoResponse(refreshError)) {
+          return Promise.reject(refreshError);
+        }
         if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
           isRedirecting = true;
           tokenUtils.clearTokens();
