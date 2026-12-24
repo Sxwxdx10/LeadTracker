@@ -45,7 +45,7 @@ Verify: `pnpm exec playwright test` contre API + `next start` comme `ci.yml` sur
 
 ### S-E01-2 — Issue #58 — image Docker web pnpm 12
 
-`web/Dockerfile` échoue : corepack de `node:20-alpine` cherche `pnpm.cjs`. CI ne construit l’image qu’après merge sur `main`. Documenter aussi `JWT__SecretKey` pour un clone frais.
+Un ancien `node:20-alpine` contient un corepack qui cherche `pnpm.cjs` ; `web/Dockerfile` fixe la version de Node. CI construit les images en PR. `JWT__SecretKey` est documenté pour un clone frais.
 
 Verify: `docker compose up --build` démarre `web` et `api` ; CI construit l’image web en PR.
 
@@ -82,7 +82,7 @@ Aucune automatisation aujourd’hui. Décision : sauvegarde nocturne hors serveu
 
 ### S-E02-4 — Proposition — publier les images sur GHCR
 
-Décision 2026-12-23. CI pousse encore `leadtracker.azurecr.io`. Pas d’issue dédiée dans la liste.
+Décision 2026-12-23. `ci.yml` pousse vers GHCR, fait avec #58. Pas d’issue dédiée dans la liste.
 
 ### S-E02-5 — Issue #47 + décision — SMTP invitations et reset
 

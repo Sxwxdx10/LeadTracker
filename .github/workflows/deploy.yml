@@ -1,11 +1,10 @@
 name: Deploy to Environment
 
+# Still written for Azure, while the beta target is an OVHcloud VPS (docs/product/architecture.en.md).
+# It must not start by itself after CI: every deploy job below is skipped on a manual run.
 on:
-  workflow_run:
-    workflows: ["CI Pipeline"]
-    branches: [main, develop]
-    types: [completed]
-    
+  workflow_dispatch:
+
 env:
   REGISTRY: leadtracker.azurecr.io
 

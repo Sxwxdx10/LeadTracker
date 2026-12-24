@@ -109,7 +109,7 @@ Le choix d’un service de transcription, d’un OCR serveur, ou d’un LLM n’
 
 - **Binds:** E01, E02
 - **Prevents:** deux registres divergents
-- **Rule:** Les images API et web de bêta se publient sur GHCR. Azure ACR reste la cible actuelle de `ci.yml` / `deploy.yml` jusqu’à migration.
+- **Rule:** Les images API et web de bêta se publient sur GHCR. `ci.yml` y pousse ; `deploy.yml` cible encore Azure jusqu’à migration.
 - **Why:** décision propriétaire 2026-12-23
 
 ### AD-4 — Hôte bêta unique
@@ -187,8 +187,8 @@ Versions lues dans le dépôt le 2026-12-23, pas une recommandation de mise à j
 **Aujourd’hui dans le dépôt**
 
 - Local : `docker-compose.yml` (Postgres hôte `5434`, API `8080`, web `3000`, Redis, Nginx, MailHog).
-- CI : `.github/workflows/ci.yml` — tests API/web, e2e Chromium en PR, matrice complète sur `main`, scan, push d’images vers `leadtracker.azurecr.io` sur `main`/`develop`.
-- Deploy : `.github/workflows/deploy.yml` — Azure. À migrer.
+- CI : `.github/workflows/ci.yml` — tests API/web, e2e Chromium en PR, matrice complète sur `main`, scan, build des images en PR, push d’images vers GHCR sur `main`/`develop`.
+- Deploy : `.github/workflows/deploy.yml` — Azure, déclenchement manuel seulement. À migrer.
 
 **Cible bêta (décision 2026-12-23, non encore dans le code)**
 

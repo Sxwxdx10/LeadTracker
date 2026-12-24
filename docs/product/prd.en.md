@@ -111,7 +111,7 @@ External seams:
 | System | What crosses | Owner |
 | --- | --- | --- |
 | Brevo SMTP (free plan) | Invitations, reset, digest | Decision 2026-12-23; existing MailKit EmailService |
-| GHCR | API and web images | Decision 2026-12-23; current CI still pushes to Azure ACR |
+| GHCR | API and web images | Decision 2026-12-23; CI pushes there |
 | OVHcloud VPS in Canada | docker-compose runtime, TLS | Decision 2026-12-23; `deploy.yml` still targets Azure |
 | PostgreSQL 15 | Data + Hangfire | Repository |
 | Redis | Cache / sessions | Repository |
