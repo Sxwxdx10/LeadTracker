@@ -51,7 +51,7 @@ Verify: `docker compose up --build` starts `web` and `api`; CI builds the web im
 
 ### S-E01-3 — Issue #37 — remove CI bypasses and remaining findings
 
-Still present: `pnpm audit` with `continue-on-error: true`; `zod` advisory; `ignoreBuildErrors` / `ignoreDuringBuilds`; `node:20-alpine` image.
+`pnpm audit` and Trivy (filesystem and web image) fail CI. `zod` is upgraded, `ignoreBuildErrors` / `ignoreDuringBuilds` are removed, and the web image uses Node 24 without npm.
 
 Verify: CI green without those flags; Trivy filesystem and image clean.
 

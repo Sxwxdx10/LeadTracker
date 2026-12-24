@@ -75,20 +75,6 @@ const nextConfig = {
     return config;
   },
   
-  // TypeScript configuration
-  typescript: {
-    // Dangerously allow production builds to successfully complete even if
-    // your project has type errors.
-    ignoreBuildErrors: true,
-  },
-  
-  // ESLint configuration
-  eslint: {
-    // Warning: This allows production builds to successfully complete even if
-    // your project has ESLint errors.
-    ignoreDuringBuilds: true,
-  },
-  
   // Output configuration
   output: 'standalone', // Required for Docker builds
   
