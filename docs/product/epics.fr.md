@@ -39,9 +39,9 @@ Les bandes OKR chiffrées ne sont pas fixées. « Done when » reprend les issue
 
 ### S-E01-1 — Proposition — e2e tous navigateurs sur `main`
 
-Pas d’issue dans la liste fournie. L’ordre propriétaire commence ici. CI actuelle : Chromium seulement en PR ; matrice complète sur `main` (`chromium`, `firefox`, `webkit`, Mobile Chrome, Mobile Safari).
+Pas d’issue dans la liste fournie. L’ordre propriétaire commence ici. CI actuelle : Chromium seulement en PR et à chaque push ; matrice complète sur `main` chaque nuit et en lancement manuel (`chromium`, `firefox`, `webkit`, Mobile Chrome, Mobile Safari).
 
-Verify: `pnpm exec playwright test` contre API + `next start` comme `ci.yml` sur `main`.
+Verify: `pnpm exec playwright test` contre API + `next start` comme `e2e.yml`.
 
 ### S-E01-2 — Issue #58 — image Docker web pnpm 12
 
