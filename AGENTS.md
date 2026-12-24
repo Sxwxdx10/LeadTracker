@@ -35,7 +35,7 @@ API (from repo root unless noted):
 - `dotnet test api/tests/LeadTracker.IntegrationTests --configuration Release` — needs PostgreSQL. CI sets `ConnectionStrings__DefaultConnection` to localhost:5432 / `leadtracker_test`. Tests also accept port 5433 (`api/docker-compose.test.yml`) or Testcontainers when Docker is available (`api/tests/LeadTracker.IntegrationTests/Infrastructure/TestPostgres.cs`). Redis is required for the CI integration job (`Redis__ConnectionString=localhost:6379`).
 - Local API default listen address is `http://0.0.0.0:8080` (`ASPNETCORE_URLS` fallback in `Program.cs`); reach it at `http://localhost:8080`. Health: `/health`, `/health/ready`, `/health/live`.
 
-Web (working directory `web/`). `web/` uses pnpm with `web/pnpm-lock.yaml` and the pinned `packageManager` version `pnpm@12.30.1` in `web/package.json`. Enable that pin with `corepack enable`.
+Web (working directory `web/`). `web/` uses pnpm with `web/pnpm-lock.yaml` and the pinned `packageManager` version `pnpm@12.30.1` in `web/package.json`. Enable that pin with `corepack enable`. pnpm 12 needs corepack 0.34.5 or later; an older one fails with `Cannot find module '.../bin/pnpm.cjs'`, fixed by `npm install -g corepack@0.34.6` (or run `npx pnpm@12.30.1`).
 
 - `pnpm install --frozen-lockfile` then `pnpm run lint`, `pnpm run type-check`, `pnpm run test:ci`, `pnpm run build`
 - `next build` currently sets `ignoreBuildErrors` and `ignoreDuringBuilds` in `web/next.config.js`. Still run `pnpm run lint` and `pnpm run type-check`; CI fails on those jobs.
@@ -56,6 +56,8 @@ Match CI before opening a PR: API restore/build/unit/integration, web lint/type-
 ## Known pitfalls
 
 - `docs/DOCUMENTATION_TECHNIQUE.md` still describes GitLab CI in places. GitHub Actions in `.github/workflows/ci.yml` is the PR gate.
+- `docker compose up` needs `JWT__SecretKey` in the root `.env` (see `README.md`); without it the API container exits at startup.
+- `.github/workflows/deploy.yml` still targets Azure and only has a manual trigger, on which its deploy jobs are skipped. CI publishes the API and web images to GHCR from `main` and `develop`, `linux/amd64` only.
 - Docker Compose publishes Postgres on host `5434`, while local `appsettings` and CI use `5432`. Point the connection string at the port you actually started.
 - CI E2E sets `ASPNETCORE_URLS=http://localhost:5000` and `NEXT_PUBLIC_API_URL=http://localhost:5000`. Local README flow uses API `8080`.
 - `web/src/lib/api.ts` stores organization metadata in `localStorage` for the `X-Org-Id` header. That is not a token store.

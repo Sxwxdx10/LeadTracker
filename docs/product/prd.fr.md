@@ -111,7 +111,7 @@ Coutures externes :
 | Système | Ce qui traverse | Propriétaire |
 | --- | --- | --- |
 | SMTP Brevo (plan gratuit) | Invitations, reset, digest | Décision 2026-12-23 ; EmailService MailKit existant |
-| GHCR | Images API et web | Décision 2026-12-23 ; CI actuelle pousse encore vers Azure ACR |
+| GHCR | Images API et web | Décision 2026-12-23 ; la CI y pousse |
 | VPS OVHcloud Canada | Runtime docker-compose, TLS | Décision 2026-12-23 ; `deploy.yml` cible encore Azure |
 | PostgreSQL 15 | Données + Hangfire | Dépôt |
 | Redis | Cache / sessions | Dépôt |

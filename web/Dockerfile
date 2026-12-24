@@ -1,5 +1,9 @@
+# Pinned: pnpm 11+ needs the corepack 0.34.5+ bundled here, and an older cached
+# node:20-alpine fails with "Cannot find module .../bin/pnpm.cjs".
+ARG NODE_VERSION=20.20.2
+
 # Dependencies stage
-FROM node:20-alpine AS deps
+FROM node:${NODE_VERSION}-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 RUN corepack enable
@@ -12,7 +16,7 @@ COPY . .
 RUN pnpm install --offline --frozen-lockfile
 
 # Build stage
-FROM node:20-alpine AS builder
+FROM node:${NODE_VERSION}-alpine AS builder
 WORKDIR /app
 RUN corepack enable
 
@@ -27,7 +31,7 @@ ENV NODE_ENV production
 RUN pnpm run build
 
 # Production stage
-FROM node:20-alpine AS runner
+FROM node:${NODE_VERSION}-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV production

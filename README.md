@@ -30,17 +30,28 @@ git clone <repository-url>
 cd LeadTracker
 ```
 
-#### Étape 2 : Démarrer tous les services
+#### Étape 2 : Créer le fichier `.env`
+
+L'API refuse de démarrer sans clé JWT d'au moins 32 caractères. Créez `.env`, puis ajoutez-y une clé unique :
+
+```bash
+cp .env.example .env
+echo "JWT__SecretKey=$(openssl rand -base64 48)" >> .env
+```
+
+> Si vous avez déjà un fichier `.env`, lancez seulement la deuxième commande. Le nom de la variable contient deux tirets bas (`JWT__SecretKey`).
+
+#### Étape 3 : Démarrer tous les services
 
 Lancez tous les services (base de données, API, frontend) avec Docker Compose :
 
 ```bash
-docker-compose up -d
+docker-compose up -d --build
 ```
 
 > **Note** : La première fois, cela peut prendre quelques minutes car Docker doit télécharger les images et construire les conteneurs.
 
-#### Étape 3 : Vérifier que tous les services sont démarrés
+#### Étape 4 : Vérifier que tous les services sont démarrés
 
 ```bash
 docker-compose ps
@@ -54,7 +65,7 @@ Vous devriez voir tous les services avec le statut `Up` ou `healthy` :
 - ✅ `leadtracker-proxy` (Nginx)
 - ✅ `leadtracker-mailhog` (MailHog)
 
-#### Étape 4 : Attendre que l'API soit prête
+#### Étape 5 : Attendre que l'API soit prête
 
 Les migrations de base de données sont appliquées automatiquement au démarrage de l'API. Attendez environ 30-60 secondes, puis vérifiez :
 
@@ -64,13 +75,13 @@ curl http://localhost:8080/health
 # Réponse attendue: "Healthy"
 ```
 
-#### Étape 5 : Accéder à l'application
+#### Étape 6 : Accéder à l'application
 
 Ouvrez votre navigateur et allez sur : **http://localhost:3000**
 
 Vous devriez voir la page de connexion de l'application.
 
-#### Étape 6 : Créer votre premier compte
+#### Étape 7 : Créer votre premier compte
 
 1. Cliquez sur **"S'inscrire"** ou **"Créer un compte"**
 2. Remplissez le formulaire d'inscription :
@@ -83,7 +94,7 @@ Vous devriez voir la page de connexion de l'application.
 
 > **Note** : Votre organisation sera créée automatiquement lors de l'inscription.
 
-#### Étape 7 : (Optionnel) Ajouter des données de test
+#### Étape 8 : (Optionnel) Ajouter des données de test
 
 Si vous souhaitez tester l'application avec des données pré-remplies, vous pouvez utiliser le système de seeding :
 
@@ -181,6 +192,7 @@ Installez les outils suivants sur votre machine :
 2. **[Node.js 20.19+](https://nodejs.org/)** et **pnpm 12+**
    - Vérifiez l'installation : `node --version` et `pnpm --version`
    - Activez pnpm via Corepack : `corepack enable`
+   - pnpm 12 demande Corepack 0.34.5 ou plus récent (`corepack --version`). Si `pnpm` échoue avec `Cannot find module '.../bin/pnpm.cjs'`, lancez `npm install -g corepack@0.34.6`, ou utilisez `npx pnpm@12.30.1`
 
 3. **[PostgreSQL 15+](https://www.postgresql.org/download/)**
    - Vérifiez l'installation : `psql --version`
