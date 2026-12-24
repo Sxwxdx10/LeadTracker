@@ -20,7 +20,6 @@ using Microsoft.OpenApi.Models;
 using System.Reflection;
 using FluentValidation;
 using MediatR;
-using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
@@ -331,9 +330,6 @@ try
     builder.Services.AddValidatorsFromAssembly(typeof(LeadTracker.Core.Validators.RegisterRequestValidator).Assembly);
     builder.Services.AddScoped<FluentValidationFilter>();
     
-
-    // AutoMapper
-    builder.Services.AddAutoMapper(Assembly.GetExecutingAssembly());
 
     // Custom Services
     builder.Services.AddScoped<ITenantContext, TenantContext>();
