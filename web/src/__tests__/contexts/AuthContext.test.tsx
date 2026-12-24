@@ -1,8 +1,14 @@
 import React from 'react'
-import { renderHook, act, waitFor } from '@testing-library/react'
+import { render, renderHook, act, screen, waitFor } from '@testing-library/react'
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
+import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { authApi, tokenUtils } from '@/lib/auth'
 import { mockUser, mockOrganization } from '@/__tests__/mocks/handlers'
+
+const mockPush = jest.fn()
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mockPush }),
+}))
 
 // Mock the auth API and tokenUtils
 jest.mock('@/lib/auth', () => ({
@@ -268,6 +274,36 @@ describe('AuthContext', () => {
       expect(authApi.logout).toHaveBeenCalled()
       expect(tokenUtils.clearTokens).toHaveBeenCalled()
       expect(window.location.href).toBe('/login')
+    })
+
+    it('should be the only redirect when logging out of a protected page', async () => {
+      ;(tokenUtils.getAccessToken as jest.Mock).mockReturnValue('access-token')
+      ;(tokenUtils.getUser as jest.Mock).mockReturnValue(mockUser)
+      ;(tokenUtils.getOrganization as jest.Mock).mockReturnValue(mockOrganization)
+      ;(authApi.logout as jest.Mock).mockResolvedValue(undefined)
+      window.location.href = ''
+
+      const LogoutButton = () => {
+        const { logout } = useAuth()
+        return <button onClick={logout}>Quitter</button>
+      }
+      render(
+        <AuthProvider>
+          <ProtectedRoute>
+            <LogoutButton />
+          </ProtectedRoute>
+        </AuthProvider>
+      )
+
+      const button = await screen.findByText('Quitter')
+      await act(async () => {
+        button.click()
+      })
+
+      expect(window.location.href).toBe('/login')
+      expect(screen.queryByText('Quitter')).not.toBeInTheDocument()
+      // A second navigation makes Firefox abort the first one (NS_BINDING_ABORTED).
+      expect(mockPush).not.toHaveBeenCalled()
     })
 
     it('should clear tokens even if logout API fails', async () => {
