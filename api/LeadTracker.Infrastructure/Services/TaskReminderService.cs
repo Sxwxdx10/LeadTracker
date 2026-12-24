@@ -15,17 +15,20 @@ public class TaskReminderService : ITaskReminderService
     private readonly IEmailService _emailService;
     private readonly INotificationService _notificationService;
     private readonly ILogger<TaskReminderService> _logger;
+    private readonly IBackgroundJobClient? _backgroundJobs;
 
     public TaskReminderService(
         LeadTrackerDbContext context,
         IEmailService emailService,
         INotificationService notificationService,
-        ILogger<TaskReminderService> logger)
+        ILogger<TaskReminderService> logger,
+        IBackgroundJobClient? backgroundJobs = null) // Not registered when Hangfire is disabled
     {
         _context = context;
         _emailService = emailService;
         _notificationService = notificationService;
         _logger = logger;
+        _backgroundJobs = backgroundJobs;
     }
 
     public async Task ScheduleTaskReminderAsync(Guid taskId)
@@ -53,10 +56,16 @@ public class TaskReminderService : ITaskReminderService
             await _context.SaveChangesAsync();
         }
 
+        if (_backgroundJobs == null)
+        {
+            _logger.LogWarning("Hangfire is disabled, no reminder will be sent for task {TaskId}", taskId);
+            return;
+        }
+
         if (task.ReminderAt.HasValue && task.ReminderAt.Value > DateTime.UtcNow && !task.ReminderSent)
         {
             // Schedule the reminder using Hangfire
-            var jobId = BackgroundJob.Schedule(
+            var jobId = _backgroundJobs.Schedule(
                 () => SendTaskReminderAsync(taskId),
                 task.ReminderAt.Value
             );
@@ -67,7 +76,7 @@ public class TaskReminderService : ITaskReminderService
         else if (task.ReminderAt.HasValue && task.ReminderAt.Value <= DateTime.UtcNow && !task.ReminderSent)
         {
             // Reminder time has passed, send immediately
-            BackgroundJob.Enqueue(() => SendTaskReminderAsync(taskId));
+            _backgroundJobs.Enqueue(() => SendTaskReminderAsync(taskId));
             _logger.LogInformation("Enqueued immediate reminder for task {TaskId}", taskId);
         }
     }
