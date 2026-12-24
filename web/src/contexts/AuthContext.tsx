@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useReducer, useEffect, useRef, ReactNode } from 'react';
 import { authApi, tokenUtils } from '@/lib/auth';
+import { hasNoResponse } from '@/lib/requestErrors';
 import { AuthState, AuthContextType, LoginRequest, RegisterRequest, RegisterWithInvitationRequest, UserInfo, OrganizationInfo } from '@/types/auth';
 // Import removed - will use direct toast calls
 
@@ -185,6 +186,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
               }
             } catch (error) {
               console.warn('Erreur lors du refresh du token:', error);
+              if (hasNoResponse(error)) {
+                // Page en cours de fermeture ou réseau coupé : la session est conservée.
+                // Si la page reste ouverte, le délai de 5 secondes met fin au chargement.
+                return;
+              }
               if (isMounted) {
                 tokenUtils.clearTokens();
                 dispatch({ type: 'AUTH_LOGOUT' });

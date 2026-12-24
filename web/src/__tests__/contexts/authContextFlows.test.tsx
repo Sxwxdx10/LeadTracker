@@ -1,4 +1,5 @@
 import React from 'react'
+import { AxiosError } from 'axios'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
 import { authApi, tokenUtils } from '@/lib/auth'
@@ -127,6 +128,30 @@ describe('AuthContext remaining flows', () => {
     expect(mockedTokenUtils.clearTokens).toHaveBeenCalled()
     expect(result.current.isAuthenticated).toBe(false)
     expect(warn).toHaveBeenCalled()
+  })
+
+  it('keeps the stored session when the refresh gets no response', async () => {
+    jest.useFakeTimers()
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mockedTokenUtils.getUser.mockReturnValue(mockUser)
+    mockedTokenUtils.getOrganization.mockReturnValue(mockOrganization)
+    mockedAuthApi.refreshToken.mockRejectedValue(new AxiosError('Request aborted', 'ECONNABORTED'))
+
+    const { result } = renderHook(() => useAuth(), { wrapper })
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(100)
+    })
+
+    expect(mockedAuthApi.refreshToken).toHaveBeenCalled()
+    expect(mockedTokenUtils.clearTokens).not.toHaveBeenCalled()
+    // Still loading, so route guards do not redirect while the page is closing
+    expect(result.current.isLoading).toBe(true)
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(5000)
+    })
+    expect(result.current.isLoading).toBe(false)
+    expect(mockedTokenUtils.clearTokens).not.toHaveBeenCalled()
   })
 
   it('times out a hanging refresh during initialization', async () => {
