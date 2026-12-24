@@ -152,6 +152,12 @@ public class AttachmentService : IAttachmentService
             file.ContentType,
             contentBytes);
 
+        // Before the file is written, so a refused upload leaves nothing behind
+        await _context.EnsureInCurrentTenantAsync<Lead>(createDto.LeadId);
+        await _context.EnsureInCurrentTenantAsync<Core.Entities.Task>(createDto.TaskId);
+        await _context.EnsureInCurrentTenantAsync<Activity>(createDto.ActivityId);
+        await _context.EnsureInCurrentTenantAsync<Comment>(createDto.CommentId);
+
         // Generate unique filename
         var fileExtension = Path.GetExtension(sanitizedOriginalName);
         var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";

@@ -129,6 +129,11 @@ public class CommentService : ICommentService
             throw new InvalidOperationException("User context is not available");
         }
 
+        await _context.EnsureInCurrentTenantAsync<Lead>(createDto.LeadId);
+        await _context.EnsureInCurrentTenantAsync<Core.Entities.Task>(createDto.TaskId);
+        await _context.EnsureInCurrentTenantAsync<Activity>(createDto.ActivityId);
+        await _context.EnsureInCurrentTenantAsync<Comment>(createDto.ParentCommentId);
+
         var comment = new Comment
         {
             Id = Guid.NewGuid(),

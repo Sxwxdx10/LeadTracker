@@ -1,7 +1,7 @@
 using LeadTracker.Core.Services;
 using LeadTracker.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Serilog;
+using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 
 namespace LeadTracker.Infrastructure.Services;
@@ -12,16 +12,16 @@ namespace LeadTracker.Infrastructure.Services;
 public class MonitoringService : IMonitoringService
 {
     private readonly LeadTrackerDbContext _context;
-    private readonly ILogger _logger;
-    private static readonly Dictionary<string, long> _requestCounts = new();
-    private static readonly Dictionary<string, long> _responseTimes = new();
+    private readonly ITenantContext _tenantContext;
+    private readonly ILogger<MonitoringService> _logger;
     private static readonly List<ErrorLog> _recentErrors = new();
     private static readonly List<PerformanceMetric> _performanceMetrics = new();
     private static readonly object _lock = new();
 
-    public MonitoringService(LeadTrackerDbContext context, ILogger logger)
+    public MonitoringService(LeadTrackerDbContext context, ITenantContext tenantContext, ILogger<MonitoringService> logger)
     {
         _context = context;
+        _tenantContext = tenantContext;
         _logger = logger;
     }
 
@@ -38,10 +38,11 @@ public class MonitoringService : IMonitoringService
 
             lock (_lock)
             {
-                var totalRequests = _requestCounts.Values.Sum();
-                var successfulRequests = _requestCounts.Where(kvp => kvp.Key.StartsWith("2")).Sum(kvp => kvp.Value);
-                var failedRequests = _requestCounts.Where(kvp => kvp.Key.StartsWith("4") || kvp.Key.StartsWith("5")).Sum(kvp => kvp.Value);
-                var averageResponseTime = _responseTimes.Values.Any() ? _responseTimes.Values.Average() : 0;
+                var requests = MetricsForCurrentTenant().ToList();
+                var totalRequests = requests.Count;
+                var successfulRequests = requests.Count(m => m.StatusCode is >= 200 and < 300);
+                var failedRequests = requests.Count(m => m.StatusCode >= 400);
+                var averageResponseTime = requests.Count > 0 ? requests.Average(m => m.ResponseTime) : 0;
 
                 return new ApplicationMetrics
                 {
@@ -59,7 +60,7 @@ public class MonitoringService : IMonitoringService
         }
         catch (Exception ex)
         {
-            _logger.Error(ex, "Error getting application metrics");
+            _logger.LogError(ex, "Error getting application metrics");
             return new ApplicationMetrics { Timestamp = DateTime.UtcNow };
         }
     }
@@ -72,17 +73,18 @@ public class MonitoringService : IMonitoringService
             // For now, we'll return mock data based on recent errors
             lock (_lock)
             {
-                var totalLogs = _recentErrors.Count;
-                var errorLogs = _recentErrors.Count(e => e.Level == "Error");
-                var warningLogs = _recentErrors.Count(e => e.Level == "Warning");
+                var errors = ErrorsForCurrentTenant().ToList();
+                var totalLogs = errors.Count;
+                var errorLogs = errors.Count(e => e.Level == "Error");
+                var warningLogs = errors.Count(e => e.Level == "Warning");
                 var infoLogs = totalLogs - errorLogs - warningLogs;
 
-                var logsByOrg = _recentErrors
+                var logsByOrg = errors
                     .Where(e => !string.IsNullOrEmpty(e.OrganizationId))
                     .GroupBy(e => e.OrganizationId!)
                     .ToDictionary(g => g.Key, g => (long)g.Count());
 
-                var logsByUser = _recentErrors
+                var logsByUser = errors
                     .Where(e => !string.IsNullOrEmpty(e.UserId))
                     .GroupBy(e => e.UserId!)
                     .ToDictionary(g => g.Key, g => (long)g.Count());
@@ -102,7 +104,7 @@ public class MonitoringService : IMonitoringService
         }
         catch (Exception ex)
         {
-            _logger.Error(ex, "Error getting log statistics");
+            _logger.LogError(ex, "Error getting log statistics");
             return new LogStatistics { Timestamp = DateTime.UtcNow };
         }
     }
@@ -113,7 +115,7 @@ public class MonitoringService : IMonitoringService
         
         lock (_lock)
         {
-            return _recentErrors
+            return ErrorsForCurrentTenant()
                 .OrderByDescending(e => e.Timestamp)
                 .Take(count)
                 .ToList();
@@ -126,11 +128,24 @@ public class MonitoringService : IMonitoringService
         
         lock (_lock)
         {
-            return _performanceMetrics
+            return MetricsForCurrentTenant()
                 .OrderByDescending(m => m.Timestamp)
                 .Take(50) // Last 50 requests
                 .ToList();
         }
+    }
+
+    // Both lists hold every organization's entries. Read them only through these, inside the lock.
+    private IEnumerable<ErrorLog> ErrorsForCurrentTenant()
+    {
+        var organizationId = _tenantContext.OrganizationId?.ToString();
+        return _recentErrors.Where(e => organizationId != null && e.OrganizationId == organizationId);
+    }
+
+    private IEnumerable<PerformanceMetric> MetricsForCurrentTenant()
+    {
+        var organizationId = _tenantContext.OrganizationId?.ToString();
+        return _performanceMetrics.Where(m => organizationId != null && m.OrganizationId == organizationId);
     }
 
     /// <summary>
@@ -140,13 +155,6 @@ public class MonitoringService : IMonitoringService
     {
         lock (_lock)
         {
-            // Update request counts
-            var statusKey = statusCode.ToString()[0].ToString();
-            _requestCounts[statusKey] = _requestCounts.GetValueOrDefault(statusKey, 0) + 1;
-
-            // Update response times
-            _responseTimes[endpoint] = responseTime;
-
             // Add performance metric
             _performanceMetrics.Add(new PerformanceMetric
             {

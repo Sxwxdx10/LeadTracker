@@ -168,7 +168,7 @@ public class KanbanService : IKanbanService
 
         if (lead == null)
         {
-            throw new ArgumentException("Lead not found");
+            throw new RecordNotFoundException(nameof(Lead), leadId);
         }
 
         var stage = await _context.Stages
@@ -176,7 +176,7 @@ public class KanbanService : IKanbanService
 
         if (stage == null)
         {
-            throw new ArgumentException("Stage not found");
+            throw new RecordNotFoundException(nameof(Stage), toStageId);
         }
 
         // Update StageId
@@ -314,7 +314,7 @@ public class KanbanService : IKanbanService
 
         if (stage == null)
         {
-            throw new ArgumentException("Stage not found");
+            throw new RecordNotFoundException(nameof(Stage), stageId);
         }
 
         // Update stage properties
@@ -364,7 +364,7 @@ public class KanbanService : IKanbanService
 
         if (stage == null)
         {
-            throw new ArgumentException("Stage not found");
+            throw new RecordNotFoundException(nameof(Stage), stageGuid);
         }
 
         // Check if stage has leads
@@ -394,20 +394,36 @@ public class KanbanService : IKanbanService
         var stageIds = request.StageIds.Select(Guid.Parse).ToList();
 
         var stages = await _context.Stages
-            .Where(s => s.OrganizationId == organizationId.Value && stageIds.Contains(s.Id))
+            .Where(s => s.OrganizationId == organizationId.Value)
+            .OrderBy(s => s.Order)
             .ToListAsync();
 
-        for (int i = 0; i < stageIds.Count; i++)
+        var unknownIds = stageIds.Except(stages.Select(s => s.Id)).ToList();
+        if (unknownIds.Count > 0)
         {
-            var stage = stages.FirstOrDefault(s => s.Id == stageIds[i]);
-            if (stage != null)
-            {
-                stage.Order = i + 1;
-                stage.UpdatedAt = DateTime.UtcNow;
-            }
+            throw new RecordNotFoundException(nameof(Stage), unknownIds[0]);
         }
 
+        // Stages the request leaves out, such as inactive ones, keep their order after the others
+        var ordered = stageIds.Distinct().Select(id => stages.First(s => s.Id == id))
+            .Concat(stages.Where(s => !stageIds.Contains(s.Id)))
+            .ToList();
+
+        // An order is unique in its organization, so free every position before giving the new ones
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            ordered[i].Order = -(i + 1);
+        }
         await _context.SaveChangesAsync();
+
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            ordered[i].Order = i + 1;
+            ordered[i].UpdatedAt = DateTime.UtcNow;
+        }
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         var reorderedStages = await GetStagesAsync();
 

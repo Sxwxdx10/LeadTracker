@@ -71,7 +71,7 @@ public interface ILeadService
     /// <summary>
     /// Update usage count for a saved filter
     /// </summary>
-    System.Threading.Tasks.Task UpdateFilterUsageAsync(Guid filterId);
+    Task<bool> UpdateFilterUsageAsync(Guid filterId);
 
     /// <summary>
     /// Delete a saved search filter

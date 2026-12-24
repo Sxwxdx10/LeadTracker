@@ -695,4 +695,22 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
         }
         return Notifications.Where(n => n.OrganizationId == orgId.Value);
     }
+
+    /// <summary>
+    /// Refuses a link to a record that is missing or belongs to another organization.
+    /// Call it for every ID a request wants to store. No ID means no link, which is allowed.
+    /// </summary>
+    public async System.Threading.Tasks.Task EnsureInCurrentTenantAsync<T>(Guid? id) where T : TenantEntity
+    {
+        if (id == null)
+        {
+            return;
+        }
+
+        var orgId = GetCurrentOrganizationId();
+        if (!orgId.HasValue || !await Set<T>().AnyAsync(e => e.Id == id && e.OrganizationId == orgId.Value))
+        {
+            throw new RecordNotFoundException(typeof(T).Name, id.Value);
+        }
+    }
 }

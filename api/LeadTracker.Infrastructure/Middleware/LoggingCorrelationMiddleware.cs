@@ -50,7 +50,7 @@ public class LoggingCorrelationMiddleware
                 stopwatch.Stop();
                 
                 // Record performance metrics
-                var orgId = context.Request.Headers["X-Org-Id"].FirstOrDefault();
+                var orgId = context.User?.FindFirst("org_id")?.Value;
                 var userId = context.User?.FindFirst("user_id")?.Value;
                 MonitoringService.RecordPerformanceMetric(
                     context.Request.Path, 
@@ -84,7 +84,7 @@ public class LoggingCorrelationMiddleware
                 stopwatch.Stop();
                 
                 // Record error metrics
-                var orgId = context.Request.Headers["X-Org-Id"].FirstOrDefault();
+                var orgId = context.User?.FindFirst("org_id")?.Value;
                 var userId = context.User?.FindFirst("user_id")?.Value;
                 MonitoringService.RecordError(
                     "Error",

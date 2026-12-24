@@ -135,6 +135,8 @@ public class ActivityService : IActivityService
             throw new InvalidOperationException("User context is not available");
         }
 
+        await _context.EnsureInCurrentTenantAsync<Lead>(createDto.LeadId);
+
         var activity = new Activity
         {
             Id = Guid.NewGuid(),
@@ -169,6 +171,8 @@ public class ActivityService : IActivityService
         {
             return null;
         }
+
+        await _context.EnsureInCurrentTenantAsync<Lead>(updateDto.LeadId);
 
         activity.Title = updateDto.Title;
         activity.Description = updateDto.Description;

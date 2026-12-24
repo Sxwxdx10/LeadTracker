@@ -143,6 +143,11 @@ public class TasksController : ControllerBase
 
             return Ok(task);
         }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogError(ex, "Invalid operation during task update");
+            return BadRequest(new { message = ex.Message });
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating task {TaskId}", id);

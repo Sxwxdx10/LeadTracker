@@ -31,7 +31,7 @@ public interface IAlertService
     /// <summary>
     /// Marque une alerte comme résolue
     /// </summary>
-    Task MarkAlertAsResolvedAsync(string alertId);
+    Task<bool> MarkAlertAsResolvedAsync(string alertId);
 }
 
 /// <summary>

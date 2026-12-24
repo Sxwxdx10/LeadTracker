@@ -32,4 +32,11 @@ public sealed record SeededOrganization
     public required RefreshToken RefreshToken { get; init; }
 
     public Guid Id => Organization.Id;
+
+    public IEnumerable<Guid> AllIds() => new[]
+    {
+        Id, Admin.Account.Id, Admin.BusinessUser.Id, Member.Account.Id, Member.BusinessUser.Id,
+        Stage.Id, Lead.Id, Task.Id, Activity.Id, Comment.Id, Attachment.Id, Notification.Id,
+        ImportHistory.Id, SavedSearchFilter.Id, Invitation.Id, RefreshToken.Id
+    };
 }
