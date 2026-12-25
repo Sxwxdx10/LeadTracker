@@ -24,6 +24,9 @@ public sealed class RecordingEmailService : IEmailService
         }
     }
 
+    /// <summary>Set to true to act like a mail server that is down: nothing is sent.</summary>
+    public bool IsDown { get; set; }
+
     public Task<bool> SendUserInvitationAsync(UserInvitationEmail invitation) => Record(invitation);
 
     public Task<bool> SendPasswordResetEmailAsync(PasswordResetEmail resetRequest) => Record(resetRequest);
@@ -34,6 +37,7 @@ public sealed class RecordingEmailService : IEmailService
 
     public void Clear()
     {
+        IsDown = false;
         lock (_sync)
         {
             _emails.Clear();
@@ -42,6 +46,11 @@ public sealed class RecordingEmailService : IEmailService
 
     private Task<bool> Record(object email)
     {
+        if (IsDown)
+        {
+            return Task.FromResult(false);
+        }
+
         lock (_sync)
         {
             _emails.Add(email);

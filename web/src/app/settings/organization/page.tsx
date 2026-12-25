@@ -159,7 +159,7 @@ export default function OrganizationSettingsPage() {
       toast.success('Invitation renvoyée avec succès');
       await loadPendingInvitations();
     } catch (err: any) {
-      toast.error(err.message || 'Erreur lors du renvoi de l\'invitation');
+      toast.error(err.response?.data?.message || err.message || 'Erreur lors du renvoi de l\'invitation');
     }
   };
 

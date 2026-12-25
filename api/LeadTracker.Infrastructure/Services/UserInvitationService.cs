@@ -45,6 +45,16 @@ public class UserInvitationService : IUserInvitationService
         
         try
         {
+            var normalizedRole = NormalizeRoleName(request.Role);
+            if (normalizedRole == null)
+            {
+                return new InviteUserResponse
+                {
+                    Success = false,
+                    Message = "Invalid role"
+                };
+            }
+
             _logger.LogInformation("Step 1: Checking if user already exists for {Email}", request.Email);
             // Check if user already exists
             var existingUser = await _userManager.FindByEmailAsync(request.Email);
@@ -60,8 +70,9 @@ public class UserInvitationService : IUserInvitationService
             // Check if there's already a pending invitation for this email
             // Note: IsExpired is a computed property, so we need to check ExpiresAt directly
             var now = DateTime.UtcNow;
+            var email = request.Email.ToLower();
             var existingInvitation = await _context.UserInvitations
-                .FirstOrDefaultAsync(i => i.Email == request.Email && 
+                .FirstOrDefaultAsync(i => i.Email.ToLower() == email && 
                                         i.OrganizationId == organizationId && 
                                         !i.IsAccepted && 
                                         i.ExpiresAt > now);
@@ -128,11 +139,6 @@ public class UserInvitationService : IUserInvitationService
             // Generate invitation token
             var invitationToken = GenerateInvitationToken();
 
-            _logger.LogInformation("Step 5: Normalizing role name from {OriginalRole}", request.Role);
-            // Normalize role name (map common variations to standard roles)
-            var normalizedRole = NormalizeRoleName(request.Role);
-            _logger.LogInformation("Normalized role: {NormalizedRole}", normalizedRole);
-            
             _logger.LogInformation("Step 6: Verifying role exists");
             // Verify role exists or create it
             var roleExists = await _context.Roles.AnyAsync(r => r.NormalizedName == normalizedRole.ToUpper());
@@ -188,7 +194,7 @@ public class UserInvitationService : IUserInvitationService
                 OrganizationName = organization.Name,
                 InvitationToken = invitationToken,
                 InvitationUrl = invitationUrl,
-                Role = request.Role
+                Role = invitation.Role
             };
 
             var emailSent = await _emailService.SendUserInvitationAsync(emailInvitation);
@@ -285,9 +291,9 @@ public class UserInvitationService : IUserInvitationService
                 return null;
             }
 
-            // Check if invitation is expired or already accepted
+            // Check if invitation is expired, already accepted, or for an organization that is closed
             // Note: IsExpired is a computed property, check ExpiresAt directly
-            if (invitation.ExpiresAt <= DateTime.UtcNow || invitation.IsAccepted)
+            if (invitation.ExpiresAt <= DateTime.UtcNow || invitation.IsAccepted || !invitation.Organization.IsActive)
             {
                 return null;
             }
@@ -445,14 +451,14 @@ public class UserInvitationService : IUserInvitationService
         }
     }
 
-    public async Task<bool> ResendInvitationAsync(Guid invitationId, Guid resendByUserId)
+    public async Task<InviteUserResponse?> ResendInvitationAsync(Guid invitationId, Guid resendByUserId)
     {
         try
         {
             var organizationId = _tenantContext.OrganizationId;
             if (organizationId == null)
             {
-                return false;
+                return null;
             }
 
             var invitation = await _context.UserInvitations
@@ -463,23 +469,19 @@ public class UserInvitationService : IUserInvitationService
             // Note: IsExpired is a computed property, check ExpiresAt directly
             if (invitation == null || invitation.IsAccepted || invitation.ExpiresAt <= DateTime.UtcNow)
             {
-                return false;
+                return null;
             }
 
-            // Generate new token and extend expiry
-            invitation.InvitationToken = GenerateInvitationToken();
-            invitation.ExpiresAt = DateTime.UtcNow.AddDays(7);
-            await _context.SaveChangesAsync();
-
             // Send invitation email
-            var invitationUrl = GenerateInvitationUrl(invitation.InvitationToken);
+            var invitationToken = GenerateInvitationToken();
+            var invitationUrl = GenerateInvitationUrl(invitationToken);
             var emailInvitation = new UserInvitationEmail
             {
                 ToEmail = invitation.Email,
                 ToName = invitation.FullName,
                 InviterName = invitation.InvitedByUser.FullName,
                 OrganizationName = invitation.Organization.Name,
-                InvitationToken = invitation.InvitationToken,
+                InvitationToken = invitationToken,
                 InvitationUrl = invitationUrl,
                 Role = invitation.Role
             };
@@ -488,16 +490,32 @@ public class UserInvitationService : IUserInvitationService
             if (!emailSent)
             {
                 _logger.LogWarning("Failed to resend invitation email to {Email}", invitation.Email);
-                return false;
+                return new InviteUserResponse
+                {
+                    Success = false,
+                    Message = "Invitation email could not be sent",
+                    InvitationId = invitation.Id
+                };
             }
 
+            // Only now replace the link: if the email fails, the one already sent must keep working.
+            invitation.InvitationToken = invitationToken;
+            invitation.ExpiresAt = DateTime.UtcNow.AddDays(7);
+            await _context.SaveChangesAsync();
+
             _logger.LogInformation("User invitation {InvitationId} resent by user {UserId}", invitationId, resendByUserId);
-            return true;
+            return new InviteUserResponse
+            {
+                Success = true,
+                Message = "Invitation resent successfully",
+                InvitationId = invitation.Id,
+                InvitationUrl = invitationUrl
+            };
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error resending invitation {InvitationId}", invitationId);
-            return false;
+            throw;
         }
     }
 
@@ -516,7 +534,8 @@ public class UserInvitationService : IUserInvitationService
     /// Normalize role name from frontend format to backend format
     /// Maps common role variations to standard role names
     /// </summary>
-    private string NormalizeRoleName(string role)
+    /// <returns>The standard role name, or null when there is no such role</returns>
+    private static string? NormalizeRoleName(string role)
     {
         if (string.IsNullOrWhiteSpace(role))
         {
@@ -533,7 +552,7 @@ public class UserInvitationService : IUserInvitationService
             "manager" => "Manager",
             "sales_rep" or "salesrep" or "commercial" => "SalesRep",
             "viewer" or "user" or "lecture seule" => "User",
-            _ => role.Trim() // Keep original if no mapping found
+            _ => null
         };
     }
 }
