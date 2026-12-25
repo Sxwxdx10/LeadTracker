@@ -150,8 +150,8 @@ try
         options.Lockout.AllowedForNewUsers = true;
 
         // User settings
-        options.User.AllowedUserNameCharacters =
-            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+";
+        // The user name is the email address, which has its own validation. Empty means any character.
+        options.User.AllowedUserNameCharacters = string.Empty;
         options.User.RequireUniqueEmail = true;
     })
     .AddEntityFrameworkStores<LeadTrackerDbContext>()

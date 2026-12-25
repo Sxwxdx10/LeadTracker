@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using LeadTracker.Core.Models;
 using LeadTracker.Core.Entities;
 using LeadTracker.Core.Services;
@@ -287,7 +288,17 @@ public class AuthService : IAuthService
                 IsActive = true
             };
 
-            var result = await _userManager.CreateAsync(user, request.Password);
+            IdentityResult result;
+            try
+            {
+                result = await _userManager.CreateAsync(user, request.Password);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                // The same form was sent twice at once, and the other one created the account.
+                throw new InvalidOperationException("Ce lien d'invitation est invalide ou a expiré.", ex);
+            }
+
             if (!result.Succeeded)
             {
                 var errors = result.Errors.Select(e => e.Description);
@@ -636,9 +647,10 @@ public class AuthService : IAuthService
             }
 
             // Find user by email and organization
+            var email = request.Email.ToLower();
             var domainUser = await _context.BusinessUsers
                 .IgnoreQueryFilters()
-                .FirstOrDefaultAsync(u => u.Email == request.Email && u.OrganizationId == organization.Id && u.IsActive);
+                .FirstOrDefaultAsync(u => u.Email.ToLower() == email && u.OrganizationId == organization.Id && u.IsActive);
             
             if (domainUser == null)
             {

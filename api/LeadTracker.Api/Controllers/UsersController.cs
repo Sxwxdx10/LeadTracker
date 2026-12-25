@@ -409,6 +409,7 @@ public class UsersController : ControllerBase
                 // Check if it's a client error (validation, duplicate, etc.) or server error
                 if (result.Message.Contains("already exists") || 
                     result.Message.Contains("Invalid inviter") || 
+                    result.Message.Contains("Invalid role") || 
                     result.Message.Contains("Organization not found"))
                 {
                     return BadRequest(result);
@@ -755,6 +756,7 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> ResendInvitation(Guid invitationId)
     {
         try
@@ -765,13 +767,15 @@ public class UsersController : ControllerBase
                 return Unauthorized();
             }
 
-            var success = await _invitationService.ResendInvitationAsync(invitationId, currentUserId.Value);
-            if (success)
+            var result = await _invitationService.ResendInvitationAsync(invitationId, currentUserId.Value);
+            if (result == null)
             {
-                return Ok(new { message = "Invitation resent successfully" });
+                return NotFound();
             }
 
-            return NotFound();
+            return result.Success
+                ? Ok(new { message = result.Message })
+                : StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = result.Message });
         }
         catch (Exception ex)
         {

@@ -51,6 +51,6 @@ public interface IUserInvitationService
     /// </summary>
     /// <param name="invitationId">Invitation ID</param>
     /// <param name="resendByUserId">ID of the user resending the invitation</param>
-    /// <returns>True if successful</returns>
-    Task<bool> ResendInvitationAsync(Guid invitationId, Guid resendByUserId);
+    /// <returns>The result of the email, or null if there is no pending invitation with this ID</returns>
+    Task<InviteUserResponse?> ResendInvitationAsync(Guid invitationId, Guid resendByUserId);
 }
