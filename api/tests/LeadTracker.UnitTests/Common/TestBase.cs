@@ -1,5 +1,6 @@
 using LeadTracker.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
 
 namespace LeadTracker.UnitTests.Common;
@@ -27,7 +28,8 @@ public abstract class TestBase : IDisposable
         }
         else
         {
-            optionsBuilder.UseInMemoryDatabase(DatabaseName);
+            optionsBuilder.UseInMemoryDatabase(DatabaseName)
+                .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning));
         }
 
         DbContextOptions = optionsBuilder.Options;

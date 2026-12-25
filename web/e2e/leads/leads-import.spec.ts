@@ -24,7 +24,7 @@ test.describe('Import leads from a CSV file', () => {
     await expect(page.getByRole('row', { name: new RegExp(`Roy${suffix}`) })).toContainText("Ligne 3, colonne 'Montant'");
 
     await page.getByRole('button', { name: 'Importer 1 lead' }).click();
-    await expect(page.getByText('1 leads créés avec succès')).toBeVisible();
+    await expect(page.getByText('1 lead créé, ligne 3 en erreur')).toBeVisible();
     await verifyLeadExists(page, `Zoé Bélanger${suffix}`);
   });
 });

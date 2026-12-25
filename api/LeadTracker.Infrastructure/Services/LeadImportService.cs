@@ -5,6 +5,7 @@ using LeadTracker.Core.Entities;
 using LeadTracker.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 
 namespace LeadTracker.Infrastructure.Services;
 
@@ -14,17 +15,20 @@ public class LeadImportService : ILeadImportService
     private readonly ITenantContext _tenantContext;
     private readonly ILeadService _leadService;
     private readonly ILogger<LeadImportService> _logger;
+    private readonly HttpClient _googleSheets;
 
     public LeadImportService(
         LeadTrackerDbContext context,
         ITenantContext tenantContext,
         ILeadService leadService,
-        ILogger<LeadImportService> logger)
+        ILogger<LeadImportService> logger,
+        HttpClient googleSheets)
     {
         _context = context;
         _tenantContext = tenantContext;
         _leadService = leadService;
         _logger = logger;
+        _googleSheets = googleSheets;
     }
 
     public async Task<ImportPreviewDto> PreviewCsvImportAsync(Stream fileStream, string fileName, CsvMappingDto mapping)
@@ -56,219 +60,196 @@ public class LeadImportService : ILeadImportService
             // Return first 10 rows for preview
             preview.PreviewRows = validRows.Take(10).ToList();
             
-            // Check for potential duplicates
-            if (validRows.Any())
+            var knownEmails = await LoadKnownEmailsAsync();
+            preview.DuplicateRows = validRows.Count(row => row.IsValid && IsDuplicate(row.Email, knownEmails));
+            if (preview.DuplicateRows > 0)
             {
-                var emails = validRows
-                    .Where(r => !string.IsNullOrWhiteSpace(r.Email))
-                    .Select(r => r.Email!)
-                    .Distinct()
-                    .ToList();
-                
-                var existingEmails = await _context.Leads
-                    .Where(l => emails.Contains(l.Email))
-                    .Select(l => l.Email)
-                    .ToListAsync();
-                
-                if (existingEmails.Any())
-                {
-                    preview.Warnings.Add($"{existingEmails.Count} potential duplicate(s) found based on email");
-                }
+                var plural = preview.DuplicateRows > 1 ? "s" : "";
+                preview.Warnings.Add($"{preview.DuplicateRows} doublon{plural} : courriel déjà présent dans vos leads ou plus haut dans le fichier"
+                    + (mapping.SkipDuplicates ? $", ligne{plural} ignorée{plural} à l'import" : ""));
             }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error previewing CSV import");
-            preview.Errors.Add($"Error parsing file: {ex.Message}");
+            preview.Errors.Add($"Fichier illisible : {ex.Message}");
         }
         
         return preview;
     }
 
-    public async Task<ImportResultDto> ImportFromCsvAsync(Stream fileStream, string fileName, CsvMappingDto mapping)
+    public Task<ImportResultDto> ImportFromCsvAsync(Stream fileStream, string fileName, CsvMappingDto mapping) =>
+        ImportFileAsync(fileStream, fileName, ImportSource.CSV, mapping);
+
+    private async Task<ImportResultDto> ImportFileAsync(Stream fileStream, string fileName, ImportSource source, CsvMappingDto mapping)
     {
         await _context.EnsureInCurrentTenantAsync<Stage>(mapping.DefaultStageId);
 
-        var startTime = DateTime.UtcNow;
-        var result = new ImportResultDto
+        var history = NewHistory(fileName, source);
+        return await SaveImportAsync(history, mapping.SkipDuplicates, mapping.DefaultStageId, async () =>
         {
-            ImportId = Guid.NewGuid(),
-            ImportedAt = startTime
-        };
-        
-        var importHistory = new ImportHistory
+            try
+            {
+                var rows = await ReadRowsAsync(fileStream, mapping);
+                return rows.Select((row, index) => ToLine(row, index + (mapping.SkipFirstRow ? 2 : 1), source, mapping)).ToList();
+            }
+            finally
+            {
+                history.MappingConfiguration = JsonSerializer.Serialize(mapping);
+            }
+        });
+    }
+
+    private ImportHistory NewHistory(string fileName, ImportSource source) => new()
+    {
+        Id = Guid.NewGuid(),
+        FileName = fileName.Length > 255 ? fileName[..255] : fileName,
+        Source = source,
+        ImportedAt = DateTime.UtcNow,
+        ImportedByUserId = _tenantContext.UserId!.Value,
+        OrganizationId = _tenantContext.OrganizationId!.Value,
+        CreatedAt = DateTime.UtcNow,
+        UpdatedAt = DateTime.UtcNow
+    };
+
+    /// <summary>
+    /// A lead to create, or the reason why its row can't become one.
+    /// </summary>
+    private sealed record ImportLine(int RowNumber, CreateLeadDto? Lead, string? Error, Dictionary<string, string> RowData);
+
+    private ImportLine ToLine(Dictionary<string, string> row, int rowNumber, ImportSource source, CsvMappingDto mapping)
+    {
+        var importRow = MapToImportRow(row, rowNumber, mapping);
+        if (!importRow.IsValid)
         {
-            Id = result.ImportId,
-            FileName = fileName,
-            Source = ImportSource.CSV,
-            Status = ImportStatus.Processing,
-            ImportedAt = startTime,
-            ImportedByUserId = _tenantContext.UserId!.Value,
-            OrganizationId = _tenantContext.OrganizationId!.Value,
-            MappingConfiguration = JsonSerializer.Serialize(mapping),
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
-        };
-        
-        _context.ImportHistories.Add(importHistory);
-        await _context.SaveChangesAsync();
-        
+            return new ImportLine(rowNumber, null, string.Join("; ", importRow.ValidationErrors), row);
+        }
+
+        var title = importRow.Title ?? string.Join(" - ", new[] { $"{importRow.FirstName} {importRow.LastName}".Trim(), importRow.Company }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        return new ImportLine(rowNumber, new CreateLeadDto
+        {
+            Title = title.Length > 200 ? title[..197] + "..." : title,
+            FirstName = importRow.FirstName,
+            LastName = importRow.LastName,
+            Email = importRow.Email,
+            PhoneNumber = importRow.PhoneNumber,
+            Company = importRow.Company,
+            JobTitle = importRow.JobTitle,
+            EstimatedValue = importRow.EstimatedValue,
+            Probability = importRow.Probability ?? 50,
+            Source = importRow.Source ?? (source == ImportSource.GoogleSheets ? "Google Sheets" : "CSV Import"),
+            Notes = importRow.Notes
+        }, null, row);
+    }
+
+    /// <summary>
+    /// Saves the leads and the history of their import together. If the import is interrupted, none of it is stored,
+    /// so the history never shows an import that did not end, and the same file can be imported again.
+    /// </summary>
+    private async Task<ImportResultDto> SaveImportAsync(ImportHistory history, bool skipDuplicates, Guid? defaultStageId, Func<Task<List<ImportLine>>> readLines)
+    {
+        var result = new ImportResultDto { ImportId = history.Id, ImportedAt = history.ImportedAt };
         try
         {
-            var rows = await ReadRowsAsync(fileStream, mapping);
-            importHistory.MappingConfiguration = JsonSerializer.Serialize(mapping);
-            result.TotalProcessed = rows.Count;
-            importHistory.TotalRows = rows.Count;
-            
-            // Get default stage if not specified
-            Guid? defaultStageId = mapping.DefaultStageId;
-            if (defaultStageId == null)
+            var lines = await readLines();
+            history.TotalRows = result.TotalProcessed = lines.Count;
+            defaultStageId ??= await _context.Stages.OrderBy(stage => stage.Order).Select(stage => (Guid?)stage.Id).FirstOrDefaultAsync()
+                ?? throw new InvalidOperationException("No stages found. Please create at least one stage before importing leads.");
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var knownEmails = skipDuplicates ? await LoadKnownEmailsAsync() : null;
+            foreach (var line in lines)
             {
-                var defaultStage = await _context.Stages
-                    .OrderBy(s => s.Order)
-                    .FirstOrDefaultAsync();
-                
-                defaultStageId = defaultStage?.Id;
-                
-                if (defaultStageId == null)
-                {
-                    throw new InvalidOperationException("No stages found. Please create at least one stage before importing leads.");
-                }
+                await SaveLineAsync(line, defaultStageId.Value, knownEmails, result);
             }
-            
-            // Process each row
-            foreach (var (row, index) in rows.Select((r, i) => (r, i)))
-            {
-                var rowNumber = index + (mapping.SkipFirstRow ? 2 : 1);
-                
-                try
-                {
-                    var importRow = MapToImportRow(row, rowNumber, mapping);
-                    
-                    if (!importRow.IsValid)
-                    {
-                        result.ErrorCount++;
-                        result.Errors.Add(new ImportErrorDto
-                        {
-                            RowNumber = rowNumber,
-                            Error = string.Join("; ", importRow.ValidationErrors),
-                            RowData = row
-                        });
-                        continue;
-                    }
-                    
-                    // Check for duplicates
-                    if (mapping.SkipDuplicates && !string.IsNullOrWhiteSpace(importRow.Email))
-                    {
-                        var exists = await _context.Leads
-                            .AnyAsync(l => l.Email == importRow.Email);
-                        
-                        if (exists)
-                        {
-                            result.DuplicateCount++;
-                            continue;
-                        }
-                    }
-                    
-                    // Create lead
-                    // Generate title, ensuring it doesn't exceed 200 characters
-                    var generatedTitle = importRow.Title ?? $"{importRow.FirstName} {importRow.LastName} - {importRow.Company}".Trim();
-                    if (string.IsNullOrWhiteSpace(generatedTitle))
-                    {
-                        generatedTitle = importRow.Company ?? "Lead sans nom";
-                    }
-                    if (generatedTitle.Length > 200)
-                    {
-                        generatedTitle = generatedTitle.Substring(0, 197) + "...";
-                    }
-                    
-                    // Truncate fields to respect max lengths
-                    var firstName = importRow.FirstName?.Length > 100 ? importRow.FirstName.Substring(0, 100) : importRow.FirstName;
-                    var lastName = importRow.LastName?.Length > 100 ? importRow.LastName.Substring(0, 100) : importRow.LastName;
-                    var email = importRow.Email?.Length > 255 ? importRow.Email.Substring(0, 255) : importRow.Email;
-                    var phoneNumber = importRow.PhoneNumber?.Length > 20 ? importRow.PhoneNumber.Substring(0, 20) : importRow.PhoneNumber;
-                    var company = importRow.Company?.Length > 200 ? importRow.Company.Substring(0, 200) : importRow.Company;
-                    var jobTitle = importRow.JobTitle?.Length > 100 ? importRow.JobTitle.Substring(0, 100) : importRow.JobTitle;
-                    var source = importRow.Source?.Length > 50 ? importRow.Source.Substring(0, 50) : importRow.Source;
-                    var notes = importRow.Notes?.Length > 2000 ? importRow.Notes.Substring(0, 2000) : importRow.Notes;
-                    
-                    var createDto = new CreateLeadDto
-                    {
-                        Title = generatedTitle,
-                        FirstName = firstName,
-                        LastName = lastName,
-                        Email = email,
-                        PhoneNumber = phoneNumber,
-                        Company = company,
-                        JobTitle = jobTitle,
-                        EstimatedValue = importRow.EstimatedValue,
-                        Probability = importRow.Probability ?? 50,
-                        Source = source ?? "CSV Import",
-                        Notes = notes,
-                        StageId = defaultStageId.Value
-                    };
-                    
-                    var createdLead = await _leadService.CreateLeadAsync(createDto);
-                    result.SuccessCount++;
-                    result.CreatedLeadIds.Add(createdLead.Id);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error importing row {RowNumber}", rowNumber);
-                    result.ErrorCount++;
-                    
-                    // Extract inner exception details for better error messages
-                    var errorMessage = ex.Message;
-                    if (ex.InnerException != null)
-                    {
-                        errorMessage += $" | Détails: {ex.InnerException.Message}";
-                    }
-                    
-                    // Check for DbUpdateException which indicates database constraint violations
-                    if (ex is Microsoft.EntityFrameworkCore.DbUpdateException dbEx && dbEx.InnerException != null)
-                    {
-                        errorMessage = $"Ligne {rowNumber}: Erreur de base de données - {dbEx.InnerException.Message}";
-                    }
-                    
-                    result.Errors.Add(new ImportErrorDto
-                    {
-                        RowNumber = rowNumber,
-                        Error = errorMessage,
-                        RowData = row
-                    });
-                }
-            }
-            
-            // Update import history
-            importHistory.SuccessCount = result.SuccessCount;
-            importHistory.ErrorCount = result.ErrorCount;
-            importHistory.DuplicateCount = result.DuplicateCount;
-            importHistory.CompletedAt = DateTime.UtcNow;
-            importHistory.DurationMs = (long)(DateTime.UtcNow - startTime).TotalMilliseconds;
-            importHistory.Status = result.ErrorCount == 0 ? ImportStatus.Completed : 
-                                   result.SuccessCount > 0 ? ImportStatus.PartiallyCompleted : 
-                                   ImportStatus.Failed;
-            
-            if (result.Errors.Any())
-            {
-                importHistory.ErrorDetails = JsonSerializer.Serialize(result.Errors.Take(100));
-            }
-            
-            await _context.SaveChangesAsync();
+
+            history.SuccessCount = result.SuccessCount;
+            history.ErrorCount = result.ErrorCount;
+            history.DuplicateCount = result.DuplicateCount;
+            history.Status = result.ErrorCount == 0 ? ImportStatus.Completed
+                : result.SuccessCount > 0 ? ImportStatus.PartiallyCompleted
+                : ImportStatus.Failed;
+            history.ErrorDetails = result.Errors.Count > 0 ? JsonSerializer.Serialize(result.Errors.Take(100)) : null;
+            await StoreHistoryAsync(history);
+            await transaction.CommitAsync();
+            return result;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Critical error during CSV import");
-            importHistory.Status = ImportStatus.Failed;
-            importHistory.ErrorCount = result.TotalProcessed - result.SuccessCount;
-            importHistory.ErrorDetails = ex.Message;
-            importHistory.CompletedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
+            _logger.LogError(ex, "Import {ImportId} stopped, none of its leads are saved", history.Id);
+            _context.ChangeTracker.Clear();
+            history.SuccessCount = 0;
+            history.DuplicateCount = 0;
+            history.ErrorCount = history.TotalRows;
+            history.Status = ImportStatus.Failed;
+            history.ErrorDetails = ex.Message;
+            await StoreHistoryAsync(history);
             throw;
         }
-        
-        return result;
     }
+
+    private async System.Threading.Tasks.Task SaveLineAsync(ImportLine line, Guid defaultStageId, HashSet<string>? knownEmails, ImportResultDto result)
+    {
+        var error = line.Error;
+        if (line.Lead is { } lead)
+        {
+            if (knownEmails != null && IsDuplicate(lead.Email, knownEmails))
+            {
+                result.DuplicateCount++;
+                return;
+            }
+
+            if (lead.StageId == Guid.Empty)
+            {
+                lead.StageId = defaultStageId;
+            }
+
+            try
+            {
+                result.CreatedLeadIds.Add((await _leadService.CreateLeadAsync(lead)).Id);
+                result.SuccessCount++;
+                return;
+            }
+            // The database refuses this row's values. Anything else, such as a lost connection, stops the import.
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: ['2', '2' or '3', ..] })
+            {
+                _logger.LogWarning(ex, "Row {RowNumber} was refused by the database", line.RowNumber);
+                error = $"Ligne {line.RowNumber}: Les données de cette ligne ne peuvent pas être enregistrées";
+                if (!string.IsNullOrWhiteSpace(lead.Email))
+                {
+                    knownEmails?.Remove(lead.Email.Trim());
+                }
+            }
+            finally
+            {
+                // A refused lead would otherwise be sent again with every row after it.
+                _context.ChangeTracker.Clear();
+            }
+        }
+
+        result.ErrorCount++;
+        result.Errors.Add(new ImportErrorDto { RowNumber = line.RowNumber, Error = error!, RowData = line.RowData });
+    }
+
+    private async System.Threading.Tasks.Task StoreHistoryAsync(ImportHistory history)
+    {
+        history.CompletedAt = DateTime.UtcNow;
+        history.DurationMs = (long)(history.CompletedAt.Value - history.ImportedAt).TotalMilliseconds;
+        _context.ImportHistories.Add(history);
+        await _context.SaveChangesAsync();
+    }
+
+    private async Task<HashSet<string>> LoadKnownEmailsAsync()
+    {
+        var emails = await _context.Leads.Where(lead => lead.Email != null && lead.Email != "").Select(lead => lead.Email!).ToListAsync();
+        return new HashSet<string>(emails.Select(email => email.Trim()), StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Whether the email belongs to a lead or to an earlier row. If not, it does from now on.
+    /// </summary>
+    private static bool IsDuplicate(string? email, HashSet<string> knownEmails) =>
+        !string.IsNullOrWhiteSpace(email) && !knownEmails.Add(email.Trim());
 
     public async Task<ImportPreviewDto> PreviewGoogleSheetsImportAsync(string sheetUrl, SheetMappingDto mapping)
     {
@@ -276,31 +257,14 @@ public class LeadImportService : ILeadImportService
         
         try
         {
-            // Convert Google Sheets URL to CSV export URL
-            var csvUrl = ConvertToGoogleSheetsCsvUrl(sheetUrl);
+            using var stream = await DownloadSheetAsync(sheetUrl);
             
-            using var httpClient = new HttpClient();
-            using var response = await httpClient.GetAsync(csvUrl);
-            response.EnsureSuccessStatusCode();
-            
-            using var stream = await response.Content.ReadAsStreamAsync();
-            
-            // Use CSV preview logic
-            var csvMapping = new CsvMappingDto
-            {
-                ColumnMapping = mapping.ColumnMapping,
-                SkipFirstRow = mapping.SkipFirstRow,
-                Delimiter = ",",
-                DefaultStageId = mapping.DefaultStageId,
-                SkipDuplicates = mapping.SkipDuplicates
-            };
-            
-            preview = await PreviewCsvImportAsync(stream, "GoogleSheets", csvMapping);
+            preview = await PreviewCsvImportAsync(stream, GoogleSheetsName, ToCsvMapping(mapping));
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error previewing Google Sheets import");
-            preview.Errors.Add($"Error accessing Google Sheets: {ex.Message}");
+            preview.Errors.Add(ex.Message);
         }
         
         return preview;
@@ -310,33 +274,30 @@ public class LeadImportService : ILeadImportService
     {
         await _context.EnsureInCurrentTenantAsync<Stage>(mapping.DefaultStageId);
 
+        using var stream = await DownloadSheetAsync(sheetUrl);
+        return await ImportFileAsync(stream, GoogleSheetsName, ImportSource.GoogleSheets, ToCsvMapping(mapping));
+    }
+
+    private const string GoogleSheetsName = "Google Sheets";
+
+    private static CsvMappingDto ToCsvMapping(SheetMappingDto mapping) => new()
+    {
+        ColumnMapping = mapping.ColumnMapping,
+        SkipFirstRow = mapping.SkipFirstRow,
+        Delimiter = ",",
+        DefaultStageId = mapping.DefaultStageId,
+        SkipDuplicates = mapping.SkipDuplicates
+    };
+
+    private async Task<Stream> DownloadSheetAsync(string sheetUrl)
+    {
         try
         {
-            // Convert Google Sheets URL to CSV export URL
-            var csvUrl = ConvertToGoogleSheetsCsvUrl(sheetUrl);
-            
-            using var httpClient = new HttpClient();
-            using var response = await httpClient.GetAsync(csvUrl);
-            response.EnsureSuccessStatusCode();
-            
-            using var stream = await response.Content.ReadAsStreamAsync();
-            
-            // Use CSV import logic
-            var csvMapping = new CsvMappingDto
-            {
-                ColumnMapping = mapping.ColumnMapping,
-                SkipFirstRow = mapping.SkipFirstRow,
-                Delimiter = ",",
-                DefaultStageId = mapping.DefaultStageId,
-                SkipDuplicates = mapping.SkipDuplicates
-            };
-            
-            return await ImportFromCsvAsync(stream, "GoogleSheets", csvMapping);
+            return new MemoryStream(await _googleSheets.GetByteArrayAsync(ConvertToGoogleSheetsCsvUrl(sheetUrl)));
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            _logger.LogError(ex, "Error importing from Google Sheets");
-            throw new InvalidOperationException($"Failed to import from Google Sheets: {ex.Message}", ex);
+            throw new InvalidDataException("La feuille Google n'a pas pu être lue. Elle doit être accessible à toute personne disposant du lien.", ex);
         }
     }
 
@@ -395,72 +356,13 @@ public class LeadImportService : ILeadImportService
             await _context.EnsureInCurrentTenantAsync<User>(userId);
         }
 
-        var result = new ImportResultDto
+        var lines = leads.Select((lead, index) => new ImportLine(index + 1, lead, null, new Dictionary<string, string>
         {
-            ImportId = Guid.NewGuid(),
-            TotalProcessed = leads.Count,
-            ImportedAt = DateTime.UtcNow
-        };
-        
-        // Get default stage if needed
-        if (defaultStageId == null)
-        {
-            var defaultStage = await _context.Stages
-                .OrderBy(s => s.Order)
-                .FirstOrDefaultAsync();
-            
-            defaultStageId = defaultStage?.Id;
-            
-            if (defaultStageId == null)
-            {
-                throw new InvalidOperationException("No stages found.");
-            }
-        }
-        
-        foreach (var (lead, index) in leads.Select((l, i) => (l, i)))
-        {
-            try
-            {
-                // Ensure stage is set
-                if (lead.StageId == Guid.Empty)
-                {
-                    lead.StageId = defaultStageId.Value;
-                }
-                
-                // Check for duplicates
-                if (skipDuplicates && !string.IsNullOrWhiteSpace(lead.Email))
-                {
-                    var exists = await _context.Leads.AnyAsync(l => l.Email == lead.Email);
-                    if (exists)
-                    {
-                        result.DuplicateCount++;
-                        continue;
-                    }
-                }
-                
-                var createdLead = await _leadService.CreateLeadAsync(lead);
-                result.SuccessCount++;
-                result.CreatedLeadIds.Add(createdLead.Id);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error creating lead {Index}", index);
-                result.ErrorCount++;
-                result.Errors.Add(new ImportErrorDto
-                {
-                    RowNumber = index + 1,
-                    Error = ex.Message,
-                    RowData = new Dictionary<string, string>
-                    {
-                        ["Email"] = lead.Email,
-                        ["FirstName"] = lead.FirstName,
-                        ["LastName"] = lead.LastName
-                    }
-                });
-            }
-        }
-        
-        return result;
+            ["Email"] = lead.Email ?? string.Empty,
+            ["FirstName"] = lead.FirstName ?? string.Empty,
+            ["LastName"] = lead.LastName ?? string.Empty
+        })).ToList();
+        return await SaveImportAsync(NewHistory("Batch", ImportSource.Manual), skipDuplicates, defaultStageId, () => System.Threading.Tasks.Task.FromResult(lines));
     }
 
     public async Task<List<ImportHistoryDto>> GetImportHistoryAsync(int page = 1, int pageSize = 20)
@@ -477,6 +379,7 @@ public class LeadImportService : ILeadImportService
                 Id = h.Id,
                 FileName = h.FileName,
                 Source = h.Source.ToString(),
+                Status = h.Status.ToString(),
                 TotalRows = h.TotalRows,
                 SuccessCount = h.SuccessCount,
                 ErrorCount = h.ErrorCount,
@@ -500,6 +403,7 @@ public class LeadImportService : ILeadImportService
                 Id = h.Id,
                 FileName = h.FileName,
                 Source = h.Source.ToString(),
+                Status = h.Status.ToString(),
                 TotalRows = h.TotalRows,
                 SuccessCount = h.SuccessCount,
                 ErrorCount = h.ErrorCount,
@@ -687,6 +591,20 @@ public class LeadImportService : ILeadImportService
             var companyColumn = GetColumnName("company");
             importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{companyColumn}': L'entreprise dépasse 200 caractères");
             importRow.IsValid = false;
+        }
+        
+        foreach (var (field, value, maxLength) in new[]
+        {
+            ("jobtitle", importRow.JobTitle, 100),
+            ("source", importRow.Source, 50),
+            ("notes", importRow.Notes, 2000)
+        })
+        {
+            if (value?.Length > maxLength)
+            {
+                importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{GetColumnName(field)}': Le texte dépasse {maxLength} caractères");
+                importRow.IsValid = false;
+            }
         }
         
         return importRow;

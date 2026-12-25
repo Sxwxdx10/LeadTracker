@@ -9,6 +9,11 @@ public class ImportPreviewDto
 {
     public int TotalRows { get; set; }
     public int ValidRows { get; set; }
+
+    /// <summary>
+    /// Valid rows whose email is already in the leads, or higher in the file
+    /// </summary>
+    public int DuplicateRows { get; set; }
     public List<ImportRowDto> PreviewRows { get; set; } = new();
     public List<string> Errors { get; set; } = new();
     public List<string> Warnings { get; set; } = new();
@@ -167,6 +172,7 @@ public class ImportHistoryDto
     public Guid Id { get; set; }
     public string FileName { get; set; } = string.Empty;
     public string Source { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
     public int TotalRows { get; set; }
     public int SuccessCount { get; set; }
     public int ErrorCount { get; set; }

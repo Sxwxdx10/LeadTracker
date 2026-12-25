@@ -6,6 +6,7 @@ import { useDropzone } from 'react-dropzone';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/useToast';
 import { leadImportApi } from '@/lib/leadImportApi';
+import { describeImport, leadsToImport } from './importResult';
 import type { ImportPreview, CsvMapping } from '@/lib/leadImportApi';
 import { DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 
@@ -68,12 +69,8 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
     try {
       const result = await leadImportApi.importCsv(file, csvMapping);
 
-      toast.success(
-        'Import réussi',
-        `${ result.successCount } leads créés avec succès${
-          result.duplicateCount > 0 ? ` (${result.duplicateCount} doublons ignorés)` : ''
-        }`
-      );
+      const { type, title, description } = describeImport(result);
+      toast.custom(type, title, description);
 
       onSuccess();
       router.refresh();
@@ -279,9 +276,9 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
             <Button
               type="button"
               onClick={handleImport}
-              disabled={preview.validRows === 0}
+              disabled={leadsToImport(preview) === 0}
             >
-              Importer {preview.validRows} lead{preview.validRows > 1 ? 's' : ''}
+              Importer {leadsToImport(preview)} lead{leadsToImport(preview) > 1 ? 's' : ''}
             </Button>
           </div>
         </div>

@@ -338,7 +338,11 @@ try
     builder.Services.AddScoped<IJwtService, JwtService>();
     builder.Services.AddScoped<IAuthService, LeadTracker.Infrastructure.Services.AuthService>();
     builder.Services.AddScoped<ILeadService, LeadService>();
-    builder.Services.AddScoped<ILeadImportService, LeadTracker.Infrastructure.Services.LeadImportService>();
+    builder.Services.AddHttpClient<ILeadImportService, LeadTracker.Infrastructure.Services.LeadImportService>(googleSheets =>
+    {
+        googleSheets.Timeout = TimeSpan.FromSeconds(30);
+        googleSheets.MaxResponseContentBufferSize = 50 * 1024 * 1024; // same limit as an uploaded file
+    });
     builder.Services.AddScoped<IKanbanService, LeadTracker.Infrastructure.Services.KanbanService>();
     builder.Services.AddScoped<IKanbanNotificationService, LeadTracker.Api.Services.SimpleKanbanNotificationService>();
     builder.Services.AddScoped<IEmailService, LeadTracker.Infrastructure.Services.EmailService>();

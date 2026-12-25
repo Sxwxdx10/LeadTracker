@@ -18,6 +18,7 @@ const mockedApi = {
 const preview: ImportPreview = {
   totalRows: 2,
   validRows: 1,
+  duplicateRows: 0,
   previewRows: [
     {
       rowNumber: 1,
@@ -183,6 +184,7 @@ describe('leadImportApi', () => {
         id: 'imp-1',
         fileName: 'leads.csv',
         source: 'csv',
+        status: 'Completed',
         totalRows: 2,
         successCount: 1,
         errorCount: 0,
@@ -210,6 +212,7 @@ describe('leadImportApi', () => {
       id: 'imp-1',
       fileName: 'leads.csv',
       source: 'csv',
+      status: 'Completed',
       totalRows: 2,
       successCount: 1,
       errorCount: 0,

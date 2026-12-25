@@ -329,7 +329,7 @@ Colonnes optionnelles :
 - **Source**
 - **Notes**
 
-Une ligne dont le montant ou la probabilité est illisible n'est pas importée, et l'erreur est affichée.
+Une ligne en erreur n'est pas importée, et son numéro est affiché. Un courriel déjà présent dans vos leads, ou plus haut dans le fichier, est un doublon : sa ligne est ignorée. Si l'import est interrompu, aucun lead n'est enregistré et vous pouvez recommencer avec le même fichier.
 
 #### Exemple de CSV
 

@@ -13,8 +13,8 @@ namespace LeadTracker.IntegrationTests.TwoOrganizations;
 
 /// <summary>
 /// The API on its own PostgreSQL database, built by the real migrations. Token
-/// validation, roles, tenant resolution and database access are the real ones; only Hangfire and
-/// the mail server are replaced, by recorders.
+/// validation, roles, tenant resolution and database access are the real ones; only Hangfire,
+/// the mail server and Google Sheets are replaced, by recorders.
 /// </summary>
 public sealed class TwoOrganizationsFixture : IAsyncLifetime
 {
@@ -24,6 +24,7 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
     public RecordingBackgroundJobClient Jobs => _factory.Jobs;
     public RecordingEmailService Emails => _factory.Emails;
     public SettableClock Clock => _factory.Clock;
+    public FakeGoogleSheets Google => _factory.Google;
 
     /// <summary>The upload folder given to the API in its settings, removed after the tests.</summary>
     public string UploadFolder => _factory.UploadFolder;
@@ -80,6 +81,7 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
         public RecordingBackgroundJobClient Jobs { get; } = new();
         public RecordingEmailService Emails { get; } = new();
         public SettableClock Clock { get; } = new();
+        public FakeGoogleSheets Google { get; } = new();
         public string UploadFolder { get; } = Path.Combine(Path.GetTempPath(), $"leadtracker-uploads-{Guid.NewGuid():N}");
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -95,6 +97,9 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
                 services.AddSingleton<IEmailService>(Emails);
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton<TimeProvider>(Clock);
+                services.AddHttpClient(nameof(ILeadImportService))
+                    .ConfigurePrimaryHttpMessageHandler(() => Google)
+                    .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
             });
         }
     }
@@ -129,6 +134,7 @@ public abstract class TwoOrganizationsTest : IAsyncLifetime
         Fixture.Jobs.Clear();
         Fixture.Emails.Clear();
         Fixture.Clock.Now = null;
+        Fixture.Google.Clear();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
