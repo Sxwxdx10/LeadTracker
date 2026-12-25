@@ -321,13 +321,10 @@ public class AttachmentService : IAttachmentService
         return new AttachmentResponseDto
         {
             Id = attachment.Id,
-            FileName = attachment.FileName,
             OriginalFileName = attachment.OriginalFileName,
             ContentType = attachment.ContentType,
             FileSize = attachment.FileSize,
             FileSizeFormatted = attachment.FileSizeFormatted,
-            FilePath = attachment.FilePath,
-            ThumbnailPath = attachment.ThumbnailPath,
             Description = attachment.Description,
             LeadId = attachment.LeadId,
             TaskId = attachment.TaskId,

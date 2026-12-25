@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using LeadTracker.Api.Attributes;
 using LeadTracker.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 
@@ -9,7 +10,8 @@ namespace LeadTracker.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")]
+[Authorize]
+[RequireAdmin]
 public class MonitoringController : ControllerBase
 {
     private readonly IMonitoringService _monitoringService;

@@ -44,6 +44,24 @@ public class InviteUserResponse
 }
 
 /// <summary>
+/// Pending invitation for display in admin interface
+/// </summary>
+public class PendingInvitationInfo
+{
+    public Guid Id { get; set; }
+    public string Email { get; set; } = string.Empty;
+    public string FirstName { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
+    public string? JobTitle { get; set; }
+    public string Role { get; set; } = string.Empty;
+
+    /// <summary>The interface builds the link to copy from it.</summary>
+    public string InvitationToken { get; set; } = string.Empty;
+    public DateTime ExpiresAt { get; set; }
+    public bool IsExpired { get; set; }
+}
+
+/// <summary>
 /// Request to accept an invitation
 /// </summary>
 public class AcceptInvitationRequest

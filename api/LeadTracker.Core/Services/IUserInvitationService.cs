@@ -36,7 +36,7 @@ public interface IUserInvitationService
     /// </summary>
     /// <param name="organizationId">Organization ID</param>
     /// <returns>List of pending invitations</returns>
-    Task<List<UserInvitation>> GetPendingInvitationsAsync(Guid organizationId);
+    Task<List<PendingInvitationInfo>> GetPendingInvitationsAsync(Guid organizationId);
 
     /// <summary>
     /// Cancel an invitation

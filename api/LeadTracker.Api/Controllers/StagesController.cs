@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using LeadTracker.Api.Attributes;
 using LeadTracker.Core.Entities;
 using LeadTracker.Infrastructure;
 
@@ -80,7 +81,7 @@ public class StagesController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [RequireAdmin]
     public async Task<IActionResult> CreateStage([FromBody] StageWriteRequest request)
     {
         var organizationId = await _context.GetStagesForCurrentTenant().Select(s => s.OrganizationId).FirstOrDefaultAsync();
@@ -108,7 +109,7 @@ public class StagesController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    [Authorize(Roles = "Admin")]
+    [RequireAdmin]
     public async Task<IActionResult> UpdateStage(Guid id, [FromBody] StageWriteRequest request)
     {
         var stage = await _context.GetStagesForCurrentTenant().FirstOrDefaultAsync(s => s.Id == id);

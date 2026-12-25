@@ -1,3 +1,4 @@
+using LeadTracker.Api.Attributes;
 using LeadTracker.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,8 @@ namespace LeadTracker.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")]
+[Authorize]
+[RequireAdmin]
 public class SeedController : ControllerBase
 {
     private readonly ILeadSeederService _seederService;

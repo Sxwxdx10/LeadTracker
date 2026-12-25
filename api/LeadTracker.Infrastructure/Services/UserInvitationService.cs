@@ -384,22 +384,33 @@ public class UserInvitationService : IUserInvitationService
         }
     }
 
-    public async Task<List<UserInvitation>> GetPendingInvitationsAsync(Guid organizationId)
+    public async Task<List<PendingInvitationInfo>> GetPendingInvitationsAsync(Guid organizationId)
     {
         try
         {
             // Note: IsExpired is a computed property, check ExpiresAt directly
             var now = DateTime.UtcNow;
             return await _context.UserInvitations
-                .Include(i => i.InvitedByUser)
                 .Where(i => i.OrganizationId == organizationId && !i.IsAccepted && i.ExpiresAt > now)
                 .OrderByDescending(i => i.CreatedAt)
+                .Select(i => new PendingInvitationInfo
+                {
+                    Id = i.Id,
+                    Email = i.Email,
+                    FirstName = i.FirstName,
+                    LastName = i.LastName,
+                    JobTitle = i.JobTitle,
+                    Role = i.Role,
+                    InvitationToken = i.InvitationToken,
+                    ExpiresAt = i.ExpiresAt,
+                    IsExpired = i.ExpiresAt <= now
+                })
                 .ToListAsync();
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting pending invitations for organization {OrganizationId}", organizationId);
-            return new List<UserInvitation>();
+            return new List<PendingInvitationInfo>();
         }
     }
 

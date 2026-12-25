@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using LeadTracker.Api.Attributes;
 using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Services;
 using LeadTracker.Core.Entities;
@@ -433,7 +434,7 @@ public class LeadsController : ControllerBase
     /// <param name="count">Number of leads to create (default: 20)</param>
     /// <returns>Result of the seeding operation</returns>
     [HttpPost("seed")]
-    [Authorize(Roles = "Admin")]
+    [RequireAdmin]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
