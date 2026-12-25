@@ -309,36 +309,34 @@ Sélectionnez la période à analyser :
 
 ### Importer des leads depuis un CSV
 
-1. Allez dans **Leads** > **Importer**
-2. Cliquez sur **"Choisir un fichier"**
-3. Sélectionnez votre fichier CSV
-4. Vérifiez le mapping des colonnes :
-   - LeadTracker détecte automatiquement les colonnes correspondantes
-   - Ajustez manuellement si nécessaire
-5. Cliquez sur **"Aperçu"** pour voir les données qui seront importées
-6. Vérifiez les erreurs éventuelles (emails invalides, etc.)
-7. Cliquez sur **"Importer"**
+1. Dans **Leads**, cliquez sur **"Nouveau lead"**, puis sur l'onglet **CSV**
+2. Déposez votre fichier ou cliquez pour le choisir : l'aperçu s'affiche
+3. Vérifiez les noms, les montants et les erreurs, indiquées avec leur numéro de ligne
+4. Cliquez sur **"Importer"** : seules les lignes valides sont importées
 
-#### Format CSV requis
+#### Format du fichier
 
-Votre fichier CSV doit contenir au minimum :
-- **Prénom** ou **Nom complet**
-- **Email** (obligatoire)
+La première ligne contient les en-têtes, en français ou en anglais. LeadTracker trouve lui-même les colonnes et le séparateur (virgule, point-virgule ou tabulation), et lit les accents d'un fichier enregistré par Excel.
+
+Chaque ligne doit contenir :
+- **Courriel** ou **Téléphone**
+- **Entreprise**, ou bien **Prénom** et **Nom**
 
 Colonnes optionnelles :
-- **Téléphone**
-- **Entreprise**
-- **Titre**
-- **Valeur**
+- **Titre** (poste)
+- **Montant** ou **Valeur** : `1234,56`, `1 234,56 $` et `$1,234.56` donnent le même montant. `1,234` vaut mille deux cent trente-quatre, et `1.234`, ambigu, est signalé
+- **Probabilité** : un nombre entier de 0 à 100, avec ou sans `%`
 - **Source**
 - **Notes**
+
+Une ligne dont le montant ou la probabilité est illisible n'est pas importée, et l'erreur est affichée.
 
 #### Exemple de CSV
 
 ```csv
-Prénom,Nom,Email,Téléphone,Entreprise,Valeur
-Jean,Dupont,jean.dupont@example.com,514-123-4567,Acme Inc,5000
-Marie,Martin,marie.martin@example.com,418-987-6543,TechCorp,3000
+Prénom;Nom;Courriel;Téléphone;Nom de l'entreprise;Montant
+Jean;Dupont;jean.dupont@example.com;514-123-4567;Acme Inc;5 000,00 $
+Marie;Martin;marie.martin@example.com;418-987-6543;TechCorp;1234,56
 ```
 
 ### Exporter des leads

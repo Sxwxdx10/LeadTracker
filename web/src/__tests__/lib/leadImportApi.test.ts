@@ -65,7 +65,7 @@ describe('leadImportApi', () => {
     jest.clearAllMocks()
   })
 
-  it('previews a CSV with default delimiter and optional mapping', async () => {
+  it('previews a CSV and lets the server find the delimiter', async () => {
     const file = new File(['First Name,Email\nAda,ada@example.com'], 'leads.csv', { type: 'text/csv' })
     mockedApi.post.mockResolvedValue({ data: preview })
 
@@ -79,7 +79,7 @@ describe('leadImportApi', () => {
     )
     const formData = mockedApi.post.mock.calls[0]?.[1] as FormData
     expect(formData.get('file')).toBe(file)
-    expect(formData.get('delimiter')).toBe(',')
+    expect(formData.get('delimiter')).toBeNull()
     expect(formData.get('skipFirstRow')).toBe('true')
     expect(formData.get('mappingJson')).toBe(JSON.stringify(csvMapping))
   })

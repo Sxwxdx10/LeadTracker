@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/useToast';
 import { leadImportApi } from '@/lib/leadImportApi';
 import type { ImportPreview, CsvMapping } from '@/lib/leadImportApi';
-import { parseCsvFile, autoDetectColumnMapping } from '@/lib/googleSheetsService';
 import { DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+
+// Le serveur trouve lui-même les colonnes et le séparateur du fichier
+const csvMapping: CsvMapping = { columnMapping: {}, skipFirstRow: true, skipDuplicates: true };
 
 interface CsvImportFormProps {
   onSuccess: () => void;
@@ -21,7 +23,6 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [loading, setLoading] = useState(false);
-  const [mapping, setMapping] = useState<Record<string, string>>({});
   const [step, setStep] = useState<'upload' | 'preview' | 'importing'>('upload');
 
   // Handle file drop
@@ -33,24 +34,6 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
     setLoading(true);
 
     try {
-      // Parse CSV locally first
-      const localData = await parseCsvFile(csvFile);
-      const autoMapping = autoDetectColumnMapping(localData.headers);
-      setMapping(autoMapping);
-
-      // Normalize field names to match backend expectations (lowercase)
-      const normalizedMapping: Record<string, string> = {};
-      for (const [csvColumn, leadField] of Object.entries(autoMapping)) {
-        normalizedMapping[csvColumn] = leadField.toLowerCase();
-      }
-      
-      // Get preview from backend with mapping
-      const csvMapping: CsvMapping = {
-        columnMapping: normalizedMapping,
-        skipFirstRow: true,
-        delimiter: ',',
-        skipDuplicates: true,
-      };
       const previewData = await leadImportApi.previewCsv(csvFile, csvMapping);
       setPreview(previewData);
       setStep('preview');
@@ -82,14 +65,7 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
     setLoading(true);
     setStep('importing');
 
-    try { // Normalize field names to match backend expectations (lowercase)
-      const normalizedMapping: Record<string, string> = { };
-      for (const [csvColumn, leadField] of Object.entries(mapping)) {
-        normalizedMapping[csvColumn] = leadField.toLowerCase();
-      }
-      
-      const csvMapping: CsvMapping = { columnMapping: normalizedMapping, skipFirstRow: true, delimiter: ',', skipDuplicates: true };
-
+    try {
       const result = await leadImportApi.importCsv(file, csvMapping);
 
       toast.success(
@@ -120,7 +96,6 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
   const handleReset = () => {
     setFile(null);
     setPreview(null);
-    setMapping({});
     setStep('upload');
   };
 
@@ -162,7 +137,7 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
             💡 Format attendu
           </h4>
           <ul className="text-sm text-brand-800 space-y-1">
-            <li>• Fichier au format CSV avec séparateur virgule</li>
+            <li>• Fichier au format CSV, en français ou en anglais, avec virgules ou points-virgules</li>
             <li>• Première ligne = en-têtes de colonnes</li>
             <li>• Colonnes recommandées : Email, Prénom, Nom, Société, Téléphone</li>
             <li>• Les doublons (email existant) seront automatiquement ignorés</li>
@@ -253,6 +228,9 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
                     Société
                   </th>
+                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">
+                    Valeur
+                  </th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
                     Statut
                   </th>
@@ -269,6 +247,9 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
                     <td className="px-4 py-2 text-gray-900">{row.lastName}</td>
                     <td className="px-4 py-2 text-gray-900">{row.email}</td>
                     <td className="px-4 py-2 text-gray-900">{row.company}</td>
+                    <td className="px-4 py-2 text-right text-gray-900 whitespace-nowrap">
+                      {row.estimatedValue?.toLocaleString('fr-CA')}
+                    </td>
                     <td className="px-4 py-2">
                       {row.isValid ? (
                         <CheckCircleIcon className="w-5 h-5 text-green-500" />

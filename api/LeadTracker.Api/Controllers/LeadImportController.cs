@@ -29,11 +29,16 @@ public class LeadImportController : ControllerBase
         _logger = logger;
     }
 
+    private static CsvMappingDto? ReadMapping(string? mappingJson) =>
+        string.IsNullOrWhiteSpace(mappingJson)
+            ? null
+            : System.Text.Json.JsonSerializer.Deserialize<CsvMappingDto>(mappingJson, CsvMappingJsonOptions);
+
     /// <summary>
     /// Preview CSV import data before actual import
     /// </summary>
     /// <param name="file">CSV file to preview</param>
-    /// <param name="delimiter">CSV delimiter (default: comma)</param>
+    /// <param name="delimiter">CSV delimiter (default: found in the file)</param>
     /// <param name="skipFirstRow">Skip header row (default: true)</param>
     /// <returns>Import preview with validation results</returns>
     [HttpPost("csv/preview")]
@@ -42,7 +47,7 @@ public class LeadImportController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> PreviewCsvImport(
         [FromForm] IFormFile file,
-        [FromForm] string? delimiter = ",",
+        [FromForm] string? delimiter = null,
         [FromForm] bool skipFirstRow = true,
         [FromForm] string? mappingJson = null)
     {
@@ -58,30 +63,9 @@ public class LeadImportController : ControllerBase
                 return BadRequest(new { message = "File size exceeds 50MB limit" });
             }
 
-            CsvMappingDto mapping;
-            if (!string.IsNullOrWhiteSpace(mappingJson))
-            {
-                mapping = System.Text.Json.JsonSerializer.Deserialize<CsvMappingDto>(mappingJson, CsvMappingJsonOptions) 
-                          ?? new CsvMappingDto
-                          {
-                              Delimiter = delimiter ?? ",",
-                              SkipFirstRow = skipFirstRow,
-                              ColumnMapping = new Dictionary<string, string>()
-                          };
-                
-                // Ensure delimiter and skipFirstRow are set
-                if (string.IsNullOrEmpty(mapping.Delimiter))
-                    mapping.Delimiter = delimiter ?? ",";
-            }
-            else
-            {
-                mapping = new CsvMappingDto
-                {
-                    Delimiter = delimiter ?? ",",
-                    SkipFirstRow = skipFirstRow,
-                    ColumnMapping = new Dictionary<string, string>() // Will be auto-detected
-                };
-            }
+            var mapping = ReadMapping(mappingJson) ?? new CsvMappingDto { SkipFirstRow = skipFirstRow };
+            if (string.IsNullOrEmpty(mapping.Delimiter))
+                mapping.Delimiter = delimiter;
 
             using var stream = file.OpenReadStream();
             var preview = await _importService.PreviewCsvImportAsync(stream, file.FileName, mapping);
@@ -99,7 +83,7 @@ public class LeadImportController : ControllerBase
     /// Import leads from CSV file
     /// </summary>
     /// <param name="file">CSV file to import</param>
-    /// <param name="mapping">Column mapping configuration (JSON)</param>
+    /// <param name="mapping">Column mapping configuration (JSON). Without it, columns are found from the headers</param>
     /// <returns>Import result with success/error counts</returns>
     [HttpPost("csv")]
     [ProducesResponseType(typeof(ImportResultDto), StatusCodes.Status200OK)]
@@ -121,30 +105,7 @@ public class LeadImportController : ControllerBase
                 return BadRequest(new { message = "File size exceeds 50MB limit" });
             }
 
-            CsvMappingDto mapping;
-            if (!string.IsNullOrWhiteSpace(mappingJson))
-            {
-                mapping = System.Text.Json.JsonSerializer.Deserialize<CsvMappingDto>(mappingJson, CsvMappingJsonOptions) 
-                          ?? new CsvMappingDto();
-            }
-            else
-            {
-                mapping = new CsvMappingDto
-                {
-                    SkipFirstRow = true,
-                    Delimiter = ",",
-                    ColumnMapping = new Dictionary<string, string>
-                    {
-                        // Default mappings - will auto-detect from headers
-                        ["FirstName"] = "FirstName",
-                        ["LastName"] = "LastName",
-                        ["Email"] = "Email",
-                        ["Phone"] = "PhoneNumber",
-                        ["Company"] = "Company",
-                        ["Title"] = "JobTitle"
-                    }
-                };
-            }
+            var mapping = ReadMapping(mappingJson) ?? new CsvMappingDto();
 
             using var stream = file.OpenReadStream();
             var result = await _importService.ImportFromCsvAsync(stream, file.FileName, mapping);

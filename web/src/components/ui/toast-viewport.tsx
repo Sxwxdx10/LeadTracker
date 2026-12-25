@@ -214,7 +214,7 @@ export function ToastViewport({ toasts, position, onRemove }: ToastViewportProps
   const toastContainer = (
     <div
       className={cn(
-        'fixed z-50 flex flex-col space-y-2 pointer-events-none',
+        'fixed z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col space-y-2 pointer-events-none',
         getPositionClasses()
       )}
     >

@@ -20,7 +20,6 @@ import { SavedFilter } from '@/hooks/useSavedFilters'
 import { leadsApi } from '@/lib/api'
 import { leadImportApi } from '@/lib/leadImportApi'
 import { extractLeadFromImage } from '@/lib/ocrService'
-import { fetchGoogleSheetData } from '@/lib/googleSheetsService'
 
 const mockUseLeadStats = jest.fn()
 const mockDeleteLead = jest.fn()
@@ -91,14 +90,6 @@ jest.mock('@/lib/ocrService', () => {
   }
 })
 
-jest.mock('@/lib/googleSheetsService', () => {
-  const actual = jest.requireActual('@/lib/googleSheetsService') as typeof import('@/lib/googleSheetsService')
-  return {
-    ...actual,
-    fetchGoogleSheetData: jest.fn(),
-  }
-})
-
 const emptyFilters: FilterState = {
   searchTerm: '',
   stageIds: [],
@@ -153,6 +144,7 @@ const previewPayload = {
       lastName: 'Lovelace',
       email: 'ada@example.com',
       company: 'Acme',
+      estimatedValue: 1234.56,
       isValid: true,
       validationErrors: [],
     },
@@ -642,6 +634,11 @@ describe('CsvImportForm', () => {
     const file = new File(['firstName,lastName,email\nAda,Lovelace,ada@example.com'], 'leads.csv', { type: 'text/csv' })
     await user.upload(getFileInput(), file)
     expect(await screen.findByText('Lignes totales')).toBeInTheDocument()
+    // The server finds the columns and the separator, for the preview and for the import.
+    const foundByServer = { columnMapping: {}, skipFirstRow: true, skipDuplicates: true }
+    expect(leadImportApi.previewCsv).toHaveBeenCalledWith(file, foundByServer)
+    expect(screen.getByRole('columnheader', { name: 'Valeur' })).toBeInTheDocument()
+    expect(screen.getByText(/^1\s234,56$/)).toBeInTheDocument()
     expect(screen.getByText('Lignes valides')).toBeInTheDocument()
     expect(screen.getByText('Ligne 2 invalide')).toBeInTheDocument()
     expect(screen.getByText('Doublon possible')).toBeInTheDocument()
@@ -649,7 +646,7 @@ describe('CsvImportForm', () => {
     expect(screen.getByText('Email invalide')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Importer 1 lead' }))
     await waitFor(() => {
-      expect(leadImportApi.importCsv).toHaveBeenCalled()
+      expect(leadImportApi.importCsv).toHaveBeenCalledWith(file, foundByServer)
     })
     expect(onSuccess).toHaveBeenCalled()
     expect(await screen.findByText('Import réussi')).toBeInTheDocument()
@@ -671,7 +668,6 @@ describe('CsvImportForm', () => {
 
 describe('GoogleSheetsImportForm', () => {
   beforeEach(() => {
-    jest.mocked(fetchGoogleSheetData).mockReset()
     jest.mocked(leadImportApi.previewGoogleSheets).mockReset()
     jest.mocked(leadImportApi.importGoogleSheets).mockReset()
   })
@@ -695,11 +691,6 @@ describe('GoogleSheetsImportForm', () => {
   it('previews a valid sheet and imports rows', async () => {
     const user = userEvent.setup()
     const onSuccess = jest.fn()
-    jest.mocked(fetchGoogleSheetData).mockResolvedValue({
-      headers: ['Email', 'Prénom'],
-      rows: [{ Email: 'ada@example.com', Prénom: 'Ada' }],
-      totalRows: 1,
-    })
     jest.mocked(leadImportApi.previewGoogleSheets).mockResolvedValue({
       ...previewPayload,
       validRows: 2,
@@ -729,10 +720,15 @@ describe('GoogleSheetsImportForm', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Prévisualiser' }))
     expect(await screen.findByText('Lignes totales')).toBeInTheDocument()
+    const sheetUrl = 'https://docs.google.com/spreadsheets/d/abc123/edit'
+    const foundByServer = { sheetUrl, columnMapping: {}, skipFirstRow: true, skipDuplicates: true }
+    expect(leadImportApi.previewGoogleSheets).toHaveBeenCalledWith(sheetUrl, foundByServer)
+    expect(screen.getByText(/^1\s234,56$/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Importer 2 leads' }))
     await waitFor(() => {
       expect(onSuccess).toHaveBeenCalled()
     })
+    expect(leadImportApi.importGoogleSheets).toHaveBeenCalledWith(sheetUrl, foundByServer)
   })
 })
 
