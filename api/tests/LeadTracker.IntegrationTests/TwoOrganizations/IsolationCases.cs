@@ -45,7 +45,7 @@ public static class IsolationCases
         ["POST api/Users/accept-invitation"] = "Not signed in yet: the secret invitation token decides the organization.",
         ["POST api/lead-import/screenshot/extract"] = "Returns a fixed answer and reads no record.",
         ["POST api/lead-import/google-sheets/preview"] = "Downloads the sheet, then runs the same code as the CSV preview.",
-        ["POST api/lead-import/google-sheets"] = "Downloads the sheet, then runs the same code as the CSV import.",
+        ["POST api/lead-import/google-sheets"] = "Downloads the sheet, then runs the same code as the CSV import. Its stage is checked in RecordLinkTests.",
         ["ANY kanbanhub/negotiate"] = "First step of the live Kanban connection, covered by its case.",
     };
 
@@ -231,17 +231,19 @@ public static class IsolationCases
         {
             var imported = await p.SendAsync(null, CsvForm(p.Second.Lead.Email!));
             ImportCounts(imported).Should().Be((1, 0, 0), "the other organization's lead is not a duplicate for us");
-            var refused = await p.SendAsync(null, CsvForm("new@example.test", p.Second.Stage.Id));
-            ImportCounts(refused).Should().Be((0, 0, 1), "the stage belongs to another organization");
             await ExpectLeadsAsync(p, 2);
+            await p.IsRefusedAndStoresNothing(CsvForm("new@example.test", p.Second.Stage.Id));
         },
         ["POST api/lead-import/batch"] = async p =>
         {
             var imported = await p.SendAsync(null, new { leads = new[] { new { title = "New", email = p.Second.Lead.Email } } });
             ImportCounts(imported).Should().Be((1, 0, 0), "the other organization's lead is not a duplicate for us");
-            var refused = await p.SendAsync(null, new { leads = new[] { new { title = "New" } }, defaultStageId = p.Second.Stage.Id });
-            ImportCounts(refused).Should().Be((0, 0, 1), "the stage belongs to another organization");
             await ExpectLeadsAsync(p, 2);
+
+            // The first lead is valid: one link to another organization refuses the whole batch.
+            await p.IsRefusedAndStoresNothing(new { leads = new[] { new { title = "New" } }, defaultStageId = p.Second.Stage.Id });
+            await p.IsRefusedAndStoresNothing(new { leads = new object[] { new { title = "New" }, new { title = "New", stageId = p.Second.Stage.Id } } });
+            await p.IsRefusedAndStoresNothing(new { leads = new object[] { new { title = "New" }, new { title = "New", assignedUserId = p.Second.Member.BusinessUser.Id } } });
         },
 
         // Organization
@@ -469,10 +471,7 @@ public static class IsolationCases
 
         foreach (var link in other)
         {
-            var before = await p.SnapshotAsync(p.First);
-            var refused = await p.SendAsync(null, AttachmentForm("text", new(own) { [link.Key] = link.Value }));
-            ((int)refused.StatusCode).Should().BeOneOf(new[] { 400, 404 }, "{0} belongs to another organization: {1}", link.Key, refused.Body);
-            (await p.SnapshotAsync(p.First)).Should().Be(before);
+            await p.IsRefusedAndStoresNothing(AttachmentForm("text", new(own) { [link.Key] = link.Value }), link.Key);
             files.Of(p.First).Should().BeEmpty("a refused upload must not leave a file behind");
         }
 
