@@ -14,12 +14,15 @@ public class ActivityService : IActivityService
     private readonly LeadTrackerDbContext _context;
     private readonly ITenantContext _tenantContext;
     private readonly ILogger<ActivityService> _logger;
+    private readonly RecordRemover _remover;
 
     public ActivityService(
         LeadTrackerDbContext context,
         ITenantContext tenantContext,
-        ILogger<ActivityService> logger)
+        ILogger<ActivityService> logger,
+        RecordRemover remover)
     {
+        _remover = remover;
         _context = context;
         _tenantContext = tenantContext;
         _logger = logger;
@@ -204,8 +207,7 @@ public class ActivityService : IActivityService
             return false;
         }
 
-        _context.Activities.Remove(activity);
-        await _context.SaveChangesAsync();
+        await _remover.RemoveAsync(activity);
 
         _logger.LogInformation("Activity {ActivityId} deleted successfully", id);
 

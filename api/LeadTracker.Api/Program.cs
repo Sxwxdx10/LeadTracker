@@ -355,6 +355,8 @@ try
     // Activity, Comment, Attachment, and Task services
     builder.Services.AddScoped<IActivityService, ActivityService>();
     builder.Services.AddScoped<ICommentService, CommentService>();
+    builder.Services.AddSingleton<UploadStorage>();
+    builder.Services.AddScoped<RecordRemover>();
     builder.Services.AddScoped<IAttachmentService, AttachmentService>();
     builder.Services.AddScoped<ITaskService, TaskService>();
     builder.Services.AddScoped<INotificationService, NotificationService>();

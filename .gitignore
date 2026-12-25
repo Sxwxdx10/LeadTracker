@@ -49,3 +49,6 @@ _bmad/render/*
 **/__pycache__/
 *.pyc
 .bmad-help-setup-modules.toml
+
+# Files uploaded while running the API locally
+/api/LeadTracker.Api/uploads/

@@ -16,19 +16,18 @@ public class OrganizationService : IOrganizationService
     private readonly LeadTrackerDbContext _context;
     private readonly ITenantContext _tenantContext;
     private readonly ILogger<OrganizationService> _logger;
-    private readonly string _uploadsBasePath;
+    private readonly UploadStorage _storage;
 
     public OrganizationService(
         LeadTrackerDbContext context,
         ITenantContext tenantContext,
-        ILogger<OrganizationService> logger)
+        ILogger<OrganizationService> logger,
+        UploadStorage storage)
     {
         _context = context;
         _tenantContext = tenantContext;
         _logger = logger;
-        
-        // Use relative path from application root or current directory
-        _uploadsBasePath = Path.Combine(Directory.GetCurrentDirectory(), "uploads");
+        _storage = storage;
     }
 
     public async Task<OrganizationResponseDto> GetCurrentOrganizationAsync()
@@ -159,43 +158,19 @@ public class OrganizationService : IOrganizationService
             throw new InvalidOperationException("Organization not found");
         }
 
-        // Create uploads directory structure
-        var uploadsDir = Path.Combine(_uploadsBasePath, "organizations", organizationId.Value.ToString());
-        Directory.CreateDirectory(uploadsDir);
-
-        // Delete old logo if exists
-        if (!string.IsNullOrEmpty(organization.LogoPath))
-        {
-            var oldLogoPath = Path.Combine(_uploadsBasePath, organization.LogoPath.TrimStart('/').TrimStart('\\'));
-            if (File.Exists(oldLogoPath))
-            {
-                try
-                {
-                    File.Delete(oldLogoPath);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Could not delete old logo file: {Path}", oldLogoPath);
-                }
-            }
-        }
-
-        // Generate unique filename
-        var logoFileName = $"logo{fileExtension}";
-        var filePath = Path.Combine(uploadsDir, logoFileName);
-        var relativePath = $"/uploads/organizations/{organizationId.Value}/{logoFileName}";
-
-        // Save file
-        using (var fileStream = new FileStream(filePath, FileMode.Create))
-        {
-            await logoStream.CopyToAsync(fileStream);
-            logoStream.Position = 0; // Reset stream position
-        }
+        var oldLogoPath = organization.LogoPath;
+        var relativePath = $"{UploadStorage.UrlPrefix}organizations/{organizationId.Value}/logo{fileExtension}";
+        await _storage.SaveAsync(relativePath, logoStream);
 
         // Update organization
         organization.LogoPath = relativePath;
         organization.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
+
+        if (!string.IsNullOrEmpty(oldLogoPath) && oldLogoPath != relativePath)
+        {
+            _storage.Delete(oldLogoPath);
+        }
 
         return new OrganizationLogoResponseDto
         {

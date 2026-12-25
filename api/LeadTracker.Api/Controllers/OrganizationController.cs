@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Services;
 using LeadTracker.Api.Attributes;
+using LeadTracker.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace LeadTracker.Api.Controllers;
@@ -20,17 +21,20 @@ public class OrganizationController : ControllerBase
     private readonly ILogger<OrganizationController> _logger;
     private readonly LeadTracker.Infrastructure.LeadTrackerDbContext _context;
     private readonly ITenantContext _tenantContext;
+    private readonly UploadStorage _storage;
 
     public OrganizationController(
         IOrganizationService organizationService,
         ILogger<OrganizationController> logger,
         LeadTracker.Infrastructure.LeadTrackerDbContext context,
-        ITenantContext tenantContext)
+        ITenantContext tenantContext,
+        UploadStorage storage)
     {
         _organizationService = organizationService;
         _logger = logger;
         _context = context;
         _tenantContext = tenantContext;
+        _storage = storage;
     }
 
     /// <summary>
@@ -144,10 +148,8 @@ public class OrganizationController : ControllerBase
             return NotFound();
         }
 
-        var relative = organization.LogoUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-        var fullPath = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), relative));
-        var uploadsRoot = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "uploads"));
-        if (!fullPath.StartsWith(uploadsRoot, StringComparison.Ordinal) || !System.IO.File.Exists(fullPath))
+        var fullPath = _storage.GetFullPath(organization.LogoUrl);
+        if (!System.IO.File.Exists(fullPath))
         {
             return NotFound();
         }

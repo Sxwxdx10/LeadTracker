@@ -14,12 +14,15 @@ public class CommentService : ICommentService
     private readonly LeadTrackerDbContext _context;
     private readonly ITenantContext _tenantContext;
     private readonly ILogger<CommentService> _logger;
+    private readonly RecordRemover _remover;
 
     public CommentService(
         LeadTrackerDbContext context,
         ITenantContext tenantContext,
-        ILogger<CommentService> logger)
+        ILogger<CommentService> logger,
+        RecordRemover remover)
     {
+        _remover = remover;
         _context = context;
         _tenantContext = tenantContext;
         _logger = logger;
@@ -201,8 +204,7 @@ public class CommentService : ICommentService
             throw new UnauthorizedAccessException("You can only delete your own comments");
         }
 
-        _context.Comments.Remove(comment);
-        await _context.SaveChangesAsync();
+        await _remover.RemoveAsync(comment);
 
         _logger.LogInformation("Comment {CommentId} deleted successfully", id);
 

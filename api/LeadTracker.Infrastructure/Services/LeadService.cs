@@ -17,12 +17,15 @@ public class LeadService : ILeadService
     private readonly LeadTrackerDbContext _context;
     private readonly ITenantContext _tenantContext;
     private readonly ILogger<LeadService> _logger;
+    private readonly RecordRemover _remover;
 
     public LeadService(
         LeadTrackerDbContext context, 
         ITenantContext tenantContext, 
-        ILogger<LeadService> logger)
+        ILogger<LeadService> logger,
+        RecordRemover remover)
     {
+        _remover = remover;
         _context = context;
         _tenantContext = tenantContext;
         _logger = logger;
@@ -322,8 +325,7 @@ public class LeadService : ILeadService
         if (lead == null)
             return false;
 
-        _context.Leads.Remove(lead);
-        await _context.SaveChangesAsync();
+        await _remover.RemoveAsync(lead);
 
         return true;
     }

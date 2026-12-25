@@ -53,6 +53,7 @@ services:
       - Email__SmtpPort=1025
       - Email__FromAddress=noreply@leadtracker.local
       - Email__FromName=Lead Tracker
+      - FileStorage__LocalPath=${FileStorage__LocalPath:-./uploads}
       - Hangfire__DashboardPath=/hangfire
       - Hangfire__DashboardTitle=Lead Tracker Jobs
       - Serilog__MinimumLevel=Information
