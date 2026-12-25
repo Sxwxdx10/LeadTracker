@@ -110,6 +110,8 @@ public class LeadImportService : ILeadImportService
 
     public async Task<ImportResultDto> ImportFromCsvAsync(Stream fileStream, string fileName, CsvMappingDto mapping)
     {
+        await _context.EnsureInCurrentTenantAsync<Stage>(mapping.DefaultStageId);
+
         var startTime = DateTime.UtcNow;
         var result = new ImportResultDto
         {
@@ -347,6 +349,8 @@ public class LeadImportService : ILeadImportService
 
     public async Task<ImportResultDto> ImportFromGoogleSheetsAsync(string sheetUrl, SheetMappingDto mapping)
     {
+        await _context.EnsureInCurrentTenantAsync<Stage>(mapping.DefaultStageId);
+
         try
         {
             // Convert Google Sheets URL to CSV export URL
@@ -421,6 +425,17 @@ public class LeadImportService : ILeadImportService
 
     public async Task<ImportResultDto> BatchCreateLeadsAsync(List<CreateLeadDto> leads, bool skipDuplicates, Guid? defaultStageId)
     {
+        // Check every link before the first lead is saved, so a refused batch stores nothing.
+        await _context.EnsureInCurrentTenantAsync<Stage>(defaultStageId);
+        foreach (var stageId in leads.Select(lead => lead.StageId).Where(id => id != Guid.Empty).Distinct())
+        {
+            await _context.EnsureInCurrentTenantAsync<Stage>(stageId);
+        }
+        foreach (var userId in leads.Select(lead => lead.AssignedUserId).Distinct())
+        {
+            await _context.EnsureInCurrentTenantAsync<User>(userId);
+        }
+
         var result = new ImportResultDto
         {
             ImportId = Guid.NewGuid(),

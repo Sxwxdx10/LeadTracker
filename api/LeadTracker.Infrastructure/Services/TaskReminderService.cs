@@ -96,6 +96,13 @@ public class TaskReminderService : ITaskReminderService
             return;
         }
 
+        // No one is signed in here, so nothing else keeps the task's links inside its organization.
+        if (task.AssignedUser.OrganizationId != task.OrganizationId)
+        {
+            _logger.LogWarning("Task {TaskId} is assigned to a user of another organization, skipping reminder", taskId);
+            return;
+        }
+
         if (task.ReminderSent)
         {
             _logger.LogInformation("Reminder already sent for task {TaskId}", taskId);
@@ -141,7 +148,7 @@ public class TaskReminderService : ITaskReminderService
                 TaskDueDate = task.DueDate,
                 TaskPriority = task.Priority,
                 TaskType = task.Type,
-                LeadTitle = task.Lead?.Title,
+                LeadTitle = task.Lead?.OrganizationId == task.OrganizationId ? task.Lead.Title : null,
                 OrganizationName = task.Organization.Name,
                 TaskUrl = $"/tasks/{task.Id}" // This would be the full URL in production
             };

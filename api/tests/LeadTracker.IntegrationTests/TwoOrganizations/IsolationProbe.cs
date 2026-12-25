@@ -99,15 +99,21 @@ public sealed class IsolationProbe
             var linked = JsonSerializer.SerializeToNode(body, WebJson)!.AsObject();
             linked.ContainsKey(property).Should().BeTrue("the valid body must set {0}", property);
             linked[property] = otherId;
-            var before = await SnapshotAsync(First);
-
-            var response = await SendAsync(id, linked);
-
-            ((int)response.StatusCode).Should().BeOneOf(new[] { 400, 404 }, "{0} belongs to another organization: {1}", property, response.Body);
-            (await SnapshotAsync(First)).Should().Be(before, "a refused request must not store anything");
+            await IsRefusedAndStoresNothing(linked, property, id);
         }
 
         await ExpectSuccessAsync(id, body);
+    }
+
+    public async Task<Answer> IsRefusedAndStoresNothing(object body, string link = "stage or user", object? id = null)
+    {
+        var before = await SnapshotAsync(First);
+
+        var response = await SendAsync(id, body);
+
+        ((int)response.StatusCode).Should().BeOneOf(new[] { 400, 404 }, "{0} belongs to another organization: {1}", link, response.Body);
+        (await SnapshotAsync(First)).Should().Be(before, "a refused request must not store anything");
+        return response;
     }
 
     public async Task<Answer> ExpectSuccessAsync(object? id, object? body, string query = "")

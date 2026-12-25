@@ -151,6 +151,11 @@ public class LeadImportController : ControllerBase
             
             return Ok(result);
         }
+        catch (RecordNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "{RecordType} {RecordId} is missing or belongs to another organization", ex.RecordType, ex.RecordId);
+            return BadRequest(new { message = ex.Message });
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error importing from CSV");
@@ -226,6 +231,11 @@ public class LeadImportController : ControllerBase
 
             var result = await _importService.ImportFromGoogleSheetsAsync(request.SheetUrl, request.Mapping);
             return Ok(result);
+        }
+        catch (RecordNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "{RecordType} {RecordId} is missing or belongs to another organization", ex.RecordType, ex.RecordId);
+            return BadRequest(new { message = ex.Message });
         }
         catch (Exception ex)
         {
@@ -315,6 +325,11 @@ public class LeadImportController : ControllerBase
                 request.DefaultStageId);
             
             return Ok(result);
+        }
+        catch (RecordNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "{RecordType} {RecordId} is missing or belongs to another organization", ex.RecordType, ex.RecordId);
+            return BadRequest(new { message = ex.Message });
         }
         catch (Exception ex)
         {
