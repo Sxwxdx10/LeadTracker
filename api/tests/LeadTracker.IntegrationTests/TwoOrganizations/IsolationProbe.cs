@@ -19,6 +19,9 @@ public sealed class IsolationProbe
 {
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
 
+    private static readonly string[] NeverReturned =
+        { "passwordHash", "securityStamp", "concurrencyStamp", "tokenHash", "filePath", "thumbnailPath" };
+
     private readonly string _method;
     private readonly string _route;
 
@@ -112,6 +115,11 @@ public sealed class IsolationProbe
         var response = await SendAsync(id, body, query);
         ((int)response.StatusCode).Should().BeInRange(200, 299, response.Body);
         ExpectNothingOfSecond(response.Body);
+        foreach (var field in NeverReturned)
+        {
+            response.Body.Should().NotContainEquivalentOf($"\"{field}\":", "this field never leaves the server");
+        }
+
         return response;
     }
 

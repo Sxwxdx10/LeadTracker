@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Services;
 using Microsoft.AspNetCore.Authorization;
+using LeadTracker.Api.Attributes;
 using LeadTracker.Api.Filters;
 
 namespace LeadTracker.Api.Controllers;
@@ -57,6 +58,7 @@ public class KanbanController : ControllerBase
     }
 
     [HttpPost("stages")]
+    [RequireAdmin]
     [ProducesResponseType(typeof(KanbanColumnDto), StatusCodes.Status201Created)]
     public async Task<IActionResult> CreateStage([FromBody] CreateStageRequest request)
     {
@@ -65,6 +67,7 @@ public class KanbanController : ControllerBase
     }
 
     [HttpPut("stages/{stageId}")]
+    [RequireAdmin]
     [ProducesResponseType(typeof(KanbanColumnDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateStage(string stageId, [FromBody] UpdateStageRequest request)
@@ -75,6 +78,7 @@ public class KanbanController : ControllerBase
     }
 
     [HttpDelete("stages/{stageId}")]
+    [RequireAdmin]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteStage(string stageId)
@@ -84,6 +88,7 @@ public class KanbanController : ControllerBase
     }
 
     [HttpPost("stages/reorder")]
+    [RequireAdmin]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> ReorderStages([FromBody] ReorderStagesRequest request)
     {

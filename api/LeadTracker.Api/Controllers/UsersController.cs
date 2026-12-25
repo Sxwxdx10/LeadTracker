@@ -685,7 +685,7 @@ public class UsersController : ControllerBase
     /// <returns>List of pending invitations</returns>
     [HttpGet("invitations")]
     [RequireAdmin]
-    [ProducesResponseType(typeof(List<UserInvitation>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(List<PendingInvitationInfo>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetPendingInvitations()

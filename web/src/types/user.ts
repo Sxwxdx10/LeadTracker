@@ -60,17 +60,8 @@ export interface UserInvitation {
   jobTitle?: string;
   role: string;
   invitationToken: string;
-  invitedByUserId: string;
   expiresAt: string;
-  isAccepted: boolean;
-  acceptedAt?: string;
-  acceptedUserId?: string;
-  message?: string;
   isExpired: boolean;
-  fullName: string;
-  organizationId: string;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface UserQueryParams {

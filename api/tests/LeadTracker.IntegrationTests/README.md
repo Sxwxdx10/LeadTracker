@@ -61,6 +61,11 @@ public class MyApiTests : TwoOrganizationsTest
 (refusées), puis avec les nôtres (acceptées). `IsolationCases.NotApplicable` est réservé à ceux qui
 ne touchent aucun enregistrement d'une organisation, avec la raison.
 
+`AdminActionTests` refuse (403) à un utilisateur ordinaire tout point d'accès des utilisateurs, de
+l'organisation, des étapes, des données de test et du monitoring, sauf ceux de `OpenToEveryUser`.
+`ResponseFieldsTests` liste les champs permis dans les réponses sur un utilisateur, une invitation ou
+une pièce jointe : un nouveau champ doit y être ajouté volontairement.
+
 ### Infrastructure
 
 - **Docker Compose** : PostgreSQL + Redis pour les tests

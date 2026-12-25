@@ -99,14 +99,19 @@ public class TenantResolutionMiddleware
                     .Select(bu => new { bu.Id, bu.Email })
                     .FirstOrDefaultAsync();
 
-                if (businessUser != null && tenantContext is TenantContext userContext)
+                if (businessUser == null)
+                {
+                    // The access token outlives the deactivation by a few minutes, so it is refused here.
+                    _logger.LogWarning("BusinessUser {BusinessUserId} not found or inactive", businessUserId);
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    await WriteJsonAsync(context, new { message = "User is invalid or inactive" });
+                    return;
+                }
+
+                if (tenantContext is TenantContext userContext)
                 {
                     userContext.UserId = businessUser.Id;
                     userContext.UserEmail = userEmailClaim?.Value ?? businessUser.Email;
-                }
-                else if (businessUser == null)
-                {
-                    _logger.LogWarning("BusinessUser {BusinessUserId} not found or inactive", businessUserId);
                 }
             }
 

@@ -34,13 +34,10 @@ public class UpdateAttachmentDto
 public class AttachmentResponseDto
 {
     public Guid Id { get; set; }
-    public string FileName { get; set; } = string.Empty;
     public string OriginalFileName { get; set; } = string.Empty;
     public string ContentType { get; set; } = string.Empty;
     public long FileSize { get; set; }
     public string FileSizeFormatted { get; set; } = string.Empty;
-    public string FilePath { get; set; } = string.Empty;
-    public string? ThumbnailPath { get; set; }
     public string? Description { get; set; }
     public Guid? LeadId { get; set; }
     public Guid? TaskId { get; set; }
