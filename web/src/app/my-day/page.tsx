@@ -20,7 +20,9 @@ export default function MyDayPage() {
     try {
       setIsLoading(true);
       setError(null);
-      const response = await apiRequest<MyDayTasksResponse>('/api/tasks/my-day');
+      const response = await apiRequest<MyDayTasksResponse>(
+        `/api/tasks/my-day?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`
+      );
       setData(response);
     } catch (err) {
       console.error('Failed to fetch my day tasks:', err);

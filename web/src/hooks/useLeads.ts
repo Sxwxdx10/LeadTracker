@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { leadsApi, stagesApi } from '@/lib/api';
-import { LeadQueryParams, CreateLeadDto, UpdateLeadDto, Lead } from '@/types/lead';
+import { LeadQueryParams, CreateLeadDto, UpdateLeadDto, Lead, DeleteLeadConfirmation } from '@/types/lead';
 
 // Query keys
 export const leadKeys = {
@@ -129,8 +129,9 @@ export function useDeleteLead() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => leadsApi.deleteLead(id),
-    onSuccess: (_, deletedId) => {
+    mutationFn: ({ id, confirmation }: { id: string; confirmation?: DeleteLeadConfirmation }) =>
+      leadsApi.deleteLead(id, confirmation),
+    onSuccess: (_, { id: deletedId }) => {
       // Supprimer du cache
       queryClient.removeQueries({ queryKey: leadKeys.detail(deletedId) });
       
@@ -141,6 +142,10 @@ export function useDeleteLead() {
       toast.success('Lead supprimé avec succès');
     },
     onError: (error: any) => {
+      if (error.response?.status === 409) {
+        // Le lead a des tâches à confirmer : la boîte de dialogue les affiche
+        return;
+      }
       console.error('Erreur lors de la suppression du lead:', error);
       toast.error(error.response?.data?.message || 'Erreur lors de la suppression du lead');
     },

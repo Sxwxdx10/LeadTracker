@@ -360,6 +360,7 @@ try
     builder.Services.AddScoped<IAttachmentService, AttachmentService>();
     builder.Services.AddScoped<ITaskService, TaskService>();
     builder.Services.AddScoped<INotificationService, NotificationService>();
+    builder.Services.AddSingleton(TimeProvider.System);
     builder.Services.AddScoped<ITaskReminderService, TaskReminderService>();
     
     // Add controllers

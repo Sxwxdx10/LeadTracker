@@ -17,6 +17,7 @@ public class TaskService : ITaskService
     private readonly RecordRemover _remover;
     private readonly ITaskReminderService _taskReminderService;
     private readonly INotificationService _notificationService;
+    private readonly TimeProvider _clock;
 
     public TaskService(
         LeadTrackerDbContext context,
@@ -24,8 +25,10 @@ public class TaskService : ITaskService
         ILogger<TaskService> logger,
         ITaskReminderService taskReminderService,
         INotificationService notificationService,
-        RecordRemover remover)
+        RecordRemover remover,
+        TimeProvider clock)
     {
+        _clock = clock;
         _remover = remover;
         _context = context;
         _tenantContext = tenantContext;
@@ -81,12 +84,14 @@ public class TaskService : ITaskService
 
         if (query.DueFrom.HasValue)
         {
-            tasksQuery = tasksQuery.Where(t => t.DueDate >= query.DueFrom.Value);
+            var dueFrom = query.DueFrom.Value.AsUtc();
+            tasksQuery = tasksQuery.Where(t => t.DueDate >= dueFrom);
         }
 
         if (query.DueTo.HasValue)
         {
-            tasksQuery = tasksQuery.Where(t => t.DueDate <= query.DueTo.Value);
+            var dueTo = query.DueTo.Value.AsUtc();
+            tasksQuery = tasksQuery.Where(t => t.DueDate <= dueTo);
         }
 
         // Apply sorting
@@ -151,11 +156,6 @@ public class TaskService : ITaskService
 
         await _context.EnsureInCurrentTenantAsync<Lead>(createDto.LeadId);
 
-        // Ensure DueDate is in UTC format for PostgreSQL compatibility
-        var dueDate = createDto.DueDate.Kind == DateTimeKind.Unspecified 
-            ? DateTime.SpecifyKind(createDto.DueDate, DateTimeKind.Utc)
-            : createDto.DueDate.ToUniversalTime();
-
         var task = new Core.Entities.Task
         {
             Id = Guid.NewGuid(),
@@ -163,19 +163,19 @@ public class TaskService : ITaskService
             Description = createDto.Description,
             Type = createDto.Type,
             Status = "Pending",
-            DueDate = dueDate,
+            DueDate = createDto.DueDate.AsUtc(),
             Priority = createDto.Priority,
             Notes = createDto.Notes,
             LeadId = createDto.LeadId,
             AssignedUserId = createDto.AssignedUserId,
             HasReminder = createDto.HasReminder,
-            ReminderAt = createDto.ReminderAt,
+            ReminderAt = createDto.ReminderAt.AsUtc(),
             ReminderMinutesBefore = createDto.ReminderMinutesBefore,
             ReminderSent = false,
             IsRecurring = createDto.IsRecurring,
             RecurrencePattern = createDto.RecurrencePattern,
             RecurrenceInterval = createDto.RecurrenceInterval,
-            RecurrenceEndDate = createDto.RecurrenceEndDate,
+            RecurrenceEndDate = createDto.RecurrenceEndDate.AsUtc(),
             OrganizationId = _tenantContext.OrganizationId.Value,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -264,29 +264,32 @@ public class TaskService : ITaskService
         }
 
         // Check if reminder settings changed
+        var reminderAt = updateDto.ReminderAt.AsUtc();
         bool reminderChanged = task.HasReminder != updateDto.HasReminder 
-                             || task.ReminderAt != updateDto.ReminderAt 
+                             || task.ReminderAt != reminderAt 
                              || task.ReminderMinutesBefore != updateDto.ReminderMinutesBefore;
 
         task.Title = updateDto.Title;
         task.Description = updateDto.Description;
         task.Type = updateDto.Type;
         task.Status = updateDto.Status;
-        task.DueDate = updateDto.DueDate;
-        task.CompletedAt = updateDto.CompletedAt;
+        task.DueDate = updateDto.DueDate.AsUtc();
+        task.CompletedAt = updateDto.Status == "Completed"
+            ? updateDto.CompletedAt.AsUtc() ?? task.CompletedAt ?? DateTime.UtcNow
+            : null;
         task.Priority = updateDto.Priority;
         task.Notes = updateDto.Notes;
         task.DurationMinutes = updateDto.DurationMinutes;
         task.LeadId = updateDto.LeadId;
         task.AssignedUserId = updateDto.AssignedUserId;
         task.HasReminder = updateDto.HasReminder;
-        task.ReminderAt = updateDto.ReminderAt;
+        task.ReminderAt = reminderAt;
         task.ReminderMinutesBefore = updateDto.ReminderMinutesBefore;
         task.ReminderSent = updateDto.ReminderSent;
         task.IsRecurring = updateDto.IsRecurring;
         task.RecurrencePattern = updateDto.RecurrencePattern;
         task.RecurrenceInterval = updateDto.RecurrenceInterval;
-        task.RecurrenceEndDate = updateDto.RecurrenceEndDate;
+        task.RecurrenceEndDate = updateDto.RecurrenceEndDate.AsUtc();
         task.ParentTaskId = updateDto.ParentTaskId;
         task.UpdatedAt = DateTime.UtcNow;
 
@@ -385,7 +388,7 @@ public class TaskService : ITaskService
         return await GetTaskByIdAsync(id);
     }
 
-    public async Task<MyDayTasksResponseDto> GetMyDayTasksAsync()
+    public async Task<MyDayTasksResponseDto> GetMyDayTasksAsync(string? timeZone)
     {
         if (!_tenantContext.UserId.HasValue)
         {
@@ -393,10 +396,11 @@ public class TaskService : ITaskService
         }
 
         var userId = _tenantContext.UserId.Value;
-        var now = DateTime.UtcNow;
-        var todayStart = now.Date;
-        var todayEnd = todayStart.AddDays(1);
-        var weekEnd = todayStart.AddDays(7);
+        var zone = await FindTimeZoneAsync(timeZone);
+        var today = TimeZoneInfo.ConvertTime(_clock.GetUtcNow(), zone).Date;
+        var todayStart = zone.StartOfDay(today);
+        var todayEnd = zone.StartOfDay(today.AddDays(1));
+        var weekEnd = zone.StartOfDay(today.AddDays(7));
 
         var tasksQuery = _context.GetTasksForCurrentTenant()
             .Where(t => t.AssignedUserId == userId && t.Status != "Completed" && t.Status != "Cancelled")
@@ -430,6 +434,21 @@ public class TaskService : ITaskService
             TotalThisWeekCount = thisWeekTasks.Count,
             TotalOverdueCount = overdueTasks.Count
         };
+    }
+
+    /// <summary>The time zone asked for, else the organization's, else UTC.</summary>
+    private async Task<TimeZoneInfo> FindTimeZoneAsync(string? requested)
+    {
+        if (requested != null && TimeZoneInfo.TryFindSystemTimeZoneById(requested, out var zone))
+        {
+            return zone;
+        }
+
+        var ofOrganization = await _context.Organizations
+            .Where(organization => organization.Id == _tenantContext.OrganizationId)
+            .Select(organization => organization.TimeZone)
+            .FirstOrDefaultAsync();
+        return ofOrganization != null && TimeZoneInfo.TryFindSystemTimeZoneById(ofOrganization, out zone) ? zone : TimeZoneInfo.Utc;
     }
 
     public async Task<List<TaskResponseDto>> GetUpcomingTasksAsync(int days)

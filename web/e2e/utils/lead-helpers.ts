@@ -160,9 +160,9 @@ export async function editLead(page: Page, leadName: string, updates: Partial<ty
 export async function deleteLead(page: Page, leadName: string) {
   await openLeadDetails(page, leadName);
   
-  // Click delete button
-  page.once('dialog', (dialog) => dialog.accept());
+  // Click delete button, then confirm
   await page.click('button:has-text("Supprimer"), button:has-text("Delete")');
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer définitivement' }).click();
   
   // Wait for redirect to leads list
   await page.waitForURL('/leads');

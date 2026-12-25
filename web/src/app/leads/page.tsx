@@ -9,7 +9,8 @@ import { MondayTableView } from '@/components/views/MondayTableView';
 import { TimelineView } from '@/components/views/TimelineView';
 import { CalendarView } from '@/components/views/CalendarView';
 import { ViewSelector } from '@/components/views/ViewSelector';
-import { useUpdateLead, useDeleteLead } from '@/hooks/useLeads';
+import { useUpdateLead } from '@/hooks/useLeads';
+import { DeleteLeadDialog } from '@/components/leads/DeleteLeadDialog';
 import { LeadStats } from '@/components/leads/LeadStats';
 import { LeadFiltersPanel } from '@/components/leads/LeadFiltersPanel';
 import { ActiveFiltersDisplay } from '@/components/leads/ActiveFiltersDisplay';
@@ -19,7 +20,7 @@ import { useFilterPanel } from '@/hooks/useFilterPanel';
 import { useSavedFilters } from '@/hooks/useSavedFilters';
 import { useLeads, useStages } from '@/hooks/useLeads';
 import { ViewType } from '@/types/views';
-import { UpdateLeadDto, LeadStatus } from '@/types/lead';
+import { Lead, UpdateLeadDto, LeadStatus } from '@/types/lead';
 import { CreateLeadModal } from '@/components/leads/import';
 import { exportLeadsToCsv } from '@/utils/csvExport';
 import { leadsApi } from '@/lib/api';
@@ -50,7 +51,7 @@ function LeadsPageContent() {
 
   // Mutation hooks
   const updateLeadMutation = useUpdateLead();
-  const deleteLeadMutation = useDeleteLead();
+  const [leadToDelete, setLeadToDelete] = React.useState<Lead | null>(null);
   
   // Récupérer les données des leads pour les options dynamiques (paginées pour le tableau)
   const { data: leadsData } = useLeads({
@@ -318,7 +319,7 @@ function LeadsPageContent() {
                   await updateLeadMutation.mutateAsync({ id: leadId, data: fullUpdate });
                 }}
                 onLeadDelete={async (leadId) => {
-                  await deleteLeadMutation.mutateAsync(leadId);
+                  setLeadToDelete(leadsData?.data?.find(lead => lead.id === leadId) ?? null);
                 }}
             />
             </div>
@@ -384,6 +385,7 @@ function LeadsPageContent() {
           router.refresh();
         }}
       />
+      {leadToDelete && <DeleteLeadDialog lead={leadToDelete} onClose={() => setLeadToDelete(null)} />}
     </div>
   );
 }

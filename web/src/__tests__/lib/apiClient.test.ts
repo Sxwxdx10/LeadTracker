@@ -1,5 +1,5 @@
 import { apiRequest } from '@/lib/apiClient'
-import { tokenUtils } from '@/lib/auth'
+import { authApi, tokenUtils } from '@/lib/auth'
 import { mockOrganization, mockUser } from '@/__tests__/mocks/handlers'
 
 type FetchMock = jest.MockedFunction<typeof fetch>
@@ -69,6 +69,21 @@ describe('apiRequest', () => {
     expect(url).toBe('http://localhost:8080/api/leads/lead-1')
     expect(init?.credentials).toBe('include')
     expect(lastHeaders()['Content-Type']).toBe('application/json')
+  })
+
+  it('gets a new access token when it is missing or expired, then asks again', async () => {
+    const refresh = jest
+      .spyOn(authApi, 'refreshToken')
+      .mockResolvedValue({ accessToken: 'new-token', refreshToken: '', expiresAt: '2030-01-01T00:00:00Z' })
+    getFetchMock()
+      .mockResolvedValueOnce(createMockResponse({ ok: false, status: 401 }))
+      .mockResolvedValueOnce(createMockResponse({ ok: true, status: 200, jsonBody: { ok: true } }))
+
+    await expect(apiRequest('/api/tasks/my-day')).resolves.toEqual({ ok: true })
+
+    expect(lastHeaders()['Authorization']).toBe('Bearer new-token')
+    expect(tokenUtils.getAccessToken()).toBe('new-token')
+    refresh.mockRestore()
   })
 
   it('uses an absolute URL without prefixing the API base', async () => {

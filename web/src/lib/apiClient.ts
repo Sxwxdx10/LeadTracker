@@ -1,4 +1,4 @@
-import { tokenUtils } from '@/lib/auth';
+import { authApi, tokenUtils } from '@/lib/auth';
 
 // Simple API client wrapper for fetch requests
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -30,11 +30,15 @@ export async function apiRequest<T>(
 
   const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
+  let response = await fetch(url, { ...options, headers, credentials: 'include' });
+
+  // The access token is only kept in memory, so it is missing after a page reload and expires while the page is open.
+  if (response.status === 401) {
+    const refreshed = await authApi.refreshToken();
+    tokenUtils.saveRefreshedTokens(refreshed);
+    headers['Authorization'] = `Bearer ${refreshed.accessToken}`;
+    response = await fetch(url, { ...options, headers, credentials: 'include' });
+  }
 
   if (!response.ok) {
     const error = await response.text();

@@ -170,7 +170,7 @@ public class IntegrityConstraintTests : TestBase
     }
 
     [Fact]
-    public async System.Threading.Tasks.Task Should_Enforce_Restrict_Delete_For_Lead_With_Tasks()
+    public async System.Threading.Tasks.Task Should_Delete_Tasks_With_Their_Lead()
     {
         // Arrange
         var orgId = Guid.NewGuid();
@@ -233,7 +233,7 @@ public class IntegrityConstraintTests : TestBase
         var taskCount = await Context.Tasks.CountAsync(t => t.LeadId == lead.Id);
         Assert.Equal(1, taskCount);
 
-        // LeadId is optional; deleting the lead should detach remaining tasks
+        // Issue 72: a lead is deleted with its tasks (LeadService asks for confirmation first)
         Context.Leads.Remove(lead);
         await Context.SaveChangesAsync();
 
@@ -241,7 +241,7 @@ public class IntegrityConstraintTests : TestBase
         Assert.Equal(0, remainingLeads);
 
         var remainingTasks = await Context.Tasks.CountAsync();
-        Assert.Equal(1, remainingTasks);
+        Assert.Equal(0, remainingTasks);
     }
 
     [Fact]

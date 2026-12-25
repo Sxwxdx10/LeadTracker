@@ -1,5 +1,5 @@
 import axios, { AxiosResponse } from 'axios';
-import { Lead, CreateLeadDto, UpdateLeadDto, LeadQueryParams, PaginatedLeadsResponse, LeadStats, Stage, SearchSuggestion } from '@/types/lead';
+import { Lead, CreateLeadDto, UpdateLeadDto, LeadQueryParams, PaginatedLeadsResponse, LeadStats, Stage, SearchSuggestion, DeleteLeadConfirmation } from '@/types/lead';
 import { tokenUtils } from '@/lib/auth';
 import { hasNoResponse } from '@/lib/requestErrors';
 
@@ -143,8 +143,8 @@ export const leadsApi = {
   },
 
   // Supprimer un lead
-  deleteLead: async (id: string): Promise<void> => {
-    await apiClient.delete(`/api/leads/${id}`);
+  deleteLead: async (id: string, confirmation?: DeleteLeadConfirmation): Promise<void> => {
+    await apiClient.delete(`/api/leads/${id}`, ...(confirmation ? [{ data: confirmation }] : []));
   },
 
   // Récupérer les statistiques des leads

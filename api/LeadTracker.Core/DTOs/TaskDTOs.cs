@@ -39,6 +39,7 @@ public class CreateTaskDto
     
     // Recurrence configuration
     public bool IsRecurring { get; set; } = false;
+    [MaxLength(20)]
     public string? RecurrencePattern { get; set; }
     public int? RecurrenceInterval { get; set; }
     public DateTime? RecurrenceEndDate { get; set; }
@@ -93,6 +94,7 @@ public class UpdateTaskDto
     
     // Recurrence configuration
     public bool IsRecurring { get; set; } = false;
+    [MaxLength(20)]
     public string? RecurrencePattern { get; set; }
     public int? RecurrenceInterval { get; set; }
     public DateTime? RecurrenceEndDate { get; set; }

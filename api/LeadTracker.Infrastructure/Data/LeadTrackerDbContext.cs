@@ -237,7 +237,7 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.HasOne(e => e.Lead)
                   .WithMany(l => l.Tasks)
                   .HasForeignKey(e => e.LeadId)
-                  .OnDelete(DeleteBehavior.Restrict);
+                  .OnDelete(DeleteBehavior.Cascade); // LeadService asks for confirmation first
                   
             entity.HasOne(e => e.AssignedUser)
                   .WithMany(u => u.AssignedTasks)
@@ -247,7 +247,7 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.HasOne(e => e.ParentTask)
                   .WithMany(t => t.RecurringInstances)
                   .HasForeignKey(e => e.ParentTaskId)
-                  .OnDelete(DeleteBehavior.Restrict);
+                  .OnDelete(DeleteBehavior.SetNull); // Keep the tasks a repeating task created
             
             // Indexes
             entity.HasIndex(e => e.OrganizationId);

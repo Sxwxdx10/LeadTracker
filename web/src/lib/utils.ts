@@ -17,6 +17,22 @@ export function formatDate(dateString?: string) {
   }).format(new Date(dateString));
 }
 
+/** The day where the user is, for a moment such as a task's due date. */
+export function formatLocalDate(dateString?: string) {
+  if (!dateString) return '-';
+  return new Intl.DateTimeFormat('fr-CA', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(dateString));
+}
+
+/** The day where the user is, as a date field expects it (yyyy-MM-dd). */
+export function toDateInputValue(date: string | Date) {
+  const day = new Date(date);
+  return [
+    String(day.getFullYear()).padStart(4, '0'),
+    String(day.getMonth() + 1).padStart(2, '0'),
+    String(day.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
 export function formatDateTime(dateString?: string) {
   if (!dateString) return '-';
   return new Intl.DateTimeFormat('fr-CA', {

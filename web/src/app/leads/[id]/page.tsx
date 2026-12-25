@@ -7,11 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Skeleton, SkeletonCard } from '@/components/ui/skeleton';
-import { useLead, useDeleteLead, useStages, useUpdateLead } from '@/hooks/useLeads';
+import { useLead, useStages, useUpdateLead } from '@/hooks/useLeads';
 import { LeadStatus } from '@/types/lead';
 import { useToast } from '@/hooks/useToast';
 import { useTasksByLead } from '@/hooks/useTasks';
 // import { ActivityTimeline } from '@/components/lead/ActivityTimeline';
+import { DeleteLeadDialog } from '@/components/leads/DeleteLeadDialog';
 import { TaskList } from '@/components/lead/TaskList';
 import { CommentSection } from '@/components/lead/CommentSection';
 import { tasksApi } from '@/lib/tasksApi';
@@ -57,7 +58,7 @@ export default function LeadDetailPage() {
   const leadId = params?.id as string;
   
   const { data: lead, isLoading, error } = useLead(leadId);
-  const deleteLeadMutation = useDeleteLead();
+  const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
   const updateLeadMutation = useUpdateLead();
   const { data: stages } = useStages();
   const [comments, setComments] = React.useState<Comment[]>([]);
@@ -98,33 +99,6 @@ export default function LeadDetailPage() {
 
   const handleEdit = () => {
     router.push(`/leads/${leadId}/edit`);
-  };
-
-  const handleDelete = async () => {
-    if (!lead) return;
-    
-    if (window.confirm(`Êtes-vous sûr de vouloir supprimer le lead "${lead.title}" ?`)) {
-      try {
-        await deleteLeadMutation.mutateAsync(leadId);
-        toast.success(
-          'Lead supprimé',
-          `Le lead "${lead.title}" a été supprimé avec succès`
-        );
-        router.push('/leads');
-      } catch (error) {
-        console.error('Erreur lors de la suppression:', error);
-        toast.error(
-          'Erreur de suppression',
-          'Impossible de supprimer le lead. Veuillez réessayer.',
-          {
-            action: {
-              label: 'Réessayer',
-              onClick: () => handleDelete()
-            }
-          }
-        );
-      }
-    }
   };
 
   const handleBack = () => {
@@ -312,11 +286,8 @@ export default function LeadDetailPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleDelete}
+                onClick={() => setIsDeleteOpen(true)}
                 className="flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
-                loading={deleteLeadMutation.isPending}
-                loadingText="Suppression..."
-                disabled={deleteLeadMutation.isPending}
               >
                 <TrashIcon className="h-4 w-4" />
                 Supprimer
@@ -534,6 +505,9 @@ export default function LeadDetailPage() {
           </div>
         </div>
       </div>
+      {isDeleteOpen && (
+        <DeleteLeadDialog lead={lead} onClose={() => setIsDeleteOpen(false)} onDeleted={() => router.push('/leads')} />
+      )}
     </div>
   );
 }

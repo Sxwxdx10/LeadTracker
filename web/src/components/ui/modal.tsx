@@ -69,7 +69,7 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
           aria-label={!title ? ariaLabel : undefined}
           aria-describedby={ariaDescribedBy}
           className={cn(
-            "relative mx-4 w-full rounded-lg bg-white shadow-xl transition-all",
+            "relative mx-4 flex max-h-[calc(100vh-2rem)] w-full flex-col rounded-lg bg-white shadow-xl transition-all",
             sizeClasses[size],
             className
           )}
@@ -97,7 +97,7 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
           )}
           
           {/* Content */}
-          <div className="px-6 py-4">
+          <div className="overflow-y-auto px-6 py-4">
             {children}
           </div>
         </div>

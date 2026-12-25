@@ -12,6 +12,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { leadsApi } from '@/lib/api';
 import { usersApi } from '@/lib/usersApi';
 import { Lead } from '@/types/lead';
+import { toDateInputValue } from '@/lib/utils';
 
 // Option interface pour les selects
 interface SelectOption {
@@ -57,7 +58,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
     title: '',
     description: '',
     type: 'Call' as TaskType,
-    dueDate: new Date().toISOString().split('T')[0],
+    dueDate: toDateInputValue(new Date()),
     dueTime: '', // Optional time field
     priority: 'Medium' as TaskPriority,
     notes: '',
@@ -178,7 +179,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
         title: task.title,
         description: task.description || '',
         type: task.type,
-        dueDate: task.dueDate.split('T')[0],
+        dueDate: toDateInputValue(task.dueDate),
         dueTime: dueTime,
         priority: task.priority,
         notes: task.notes || '',
@@ -193,7 +194,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
         title: '',
         description: '',
         type: 'Call',
-        dueDate: new Date().toISOString().split('T')[0],
+        dueDate: toDateInputValue(new Date()),
         dueTime: '',
         priority: 'Medium',
         notes: '',
@@ -274,8 +275,8 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
       };
       
       // Add optional fields only if they have values
-      if (trimmedDescription) submitData.description = trimmedDescription;
-      if (trimmedNotes) submitData.notes = trimmedNotes;
+      if (trimmedDescription || mode === 'edit') submitData.description = trimmedDescription;
+      if (trimmedNotes || mode === 'edit') submitData.notes = trimmedNotes;
       if (trimmedLeadId) submitData.leadId = trimmedLeadId;
       if (formData.hasReminder) submitData.reminderMinutesBefore = formData.reminderMinutesBefore;
 

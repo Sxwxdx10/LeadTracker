@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
 using FluentAssertions;
@@ -160,7 +161,13 @@ public class AttachmentLifecycleTests : TwoOrganizationsTest
     private async Task DeleteAsync(string path, Guid id)
     {
         using var client = Fixture.CreateClient(First.Member);
-        using var response = await client.DeleteAsync($"/api/{path}/{id}");
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/{path}/{id}");
+        if (path == "leads")
+        {
+            request.Content = JsonContent.Create(new { confirmedTaskIds = new[] { First.Task.Id }, confirmedTwice = true });
+        }
+
+        using var response = await client.SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
     }
 
