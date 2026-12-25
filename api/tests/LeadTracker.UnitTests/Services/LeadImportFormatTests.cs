@@ -25,7 +25,7 @@ public class LeadImportFormatTests : TestBase
     public LeadImportFormatTests()
     {
         var tenant = Mock.Of<ITenantContext>(t => t.UserId == Guid.NewGuid() && t.OrganizationId == Guid.NewGuid());
-        _import = new LeadImportService(Context, tenant, _leads.Object, NullLogger<LeadImportService>.Instance);
+        _import = new LeadImportService(Context, tenant, _leads.Object, NullLogger<LeadImportService>.Instance, new HttpClient());
     }
 
     public static TheoryData<string, string, string> Amounts()

@@ -225,7 +225,7 @@ public static class IsolationCases
             // The other organization's lead is not a duplicate for us, and must not be hinted at.
             var other = await p.SendAsync(null, CsvForm(p.Second.Lead.Email!));
             JsonDocument.Parse(other.Body).RootElement.GetProperty("warnings").GetArrayLength().Should().Be(0);
-            await p.ShowsOnlyOwnData("duplicate", body: CsvForm(p.First.Lead.Email!));
+            await p.ShowsOnlyOwnData("doublon", body: CsvForm(p.First.Lead.Email!));
         },
         ["POST api/lead-import/csv"] = async p =>
         {

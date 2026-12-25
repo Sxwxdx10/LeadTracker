@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/useToast';
 import { leadImportApi } from '@/lib/leadImportApi';
+import { describeImport, leadsToImport } from './importResult';
 import type { ImportPreview, SheetMapping } from '@/lib/leadImportApi';
 import { isValidGoogleSheetsUrl } from '@/lib/googleSheetsService';
 import { CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon, TableCellsIcon } from '@heroicons/react/24/outline';
@@ -75,12 +76,8 @@ export function GoogleSheetsImportForm({ onSuccess, onCancel }: GoogleSheetsImpo
     try {
       const result = await leadImportApi.importGoogleSheets(sheetUrl, sheetMapping);
 
-      toast.success(
-        'Import réussi',
-        `${ result.successCount } leads créés avec succès${
-          result.duplicateCount > 0 ? ` (${result.duplicateCount} doublons ignorés)` : ''
-        }`
-      );
+      const { type, title, description } = describeImport(result);
+      toast.custom(type, title, description);
 
       onSuccess();
       router.refresh();
@@ -303,9 +300,9 @@ export function GoogleSheetsImportForm({ onSuccess, onCancel }: GoogleSheetsImpo
             <Button
               type="button"
               onClick={handleImport}
-              disabled={preview.validRows === 0}
+              disabled={leadsToImport(preview) === 0}
             >
-              Importer {preview.validRows} lead{preview.validRows > 1 ? 's' : ''}
+              Importer {leadsToImport(preview)} lead{leadsToImport(preview) > 1 ? 's' : ''}
             </Button>
           </div>
         </div>

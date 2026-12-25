@@ -3,6 +3,8 @@ import api from './api';
 export interface ImportPreview {
   totalRows: number;
   validRows: number;
+  /** Lignes valides dont le courriel est déjà connu : l'import les ignore */
+  duplicateRows: number;
   previewRows: ImportRow[];
   errors: string[];
   warnings: string[];
@@ -79,6 +81,7 @@ export interface ImportHistory {
   id: string;
   fileName: string;
   source: string;
+  status: string;
   totalRows: number;
   successCount: number;
   errorCount: number;

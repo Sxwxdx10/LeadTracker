@@ -117,24 +117,14 @@ public class LeadImportController : ControllerBase
             _logger.LogWarning(ex, "{RecordType} {RecordId} is missing or belongs to another organization", ex.RecordType, ex.RecordId);
             return BadRequest(new { message = ex.Message });
         }
+        catch (InvalidDataException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error importing from CSV");
-            
-            // Extract detailed error information
-            var errorMessage = ex.Message;
-            if (ex.InnerException != null)
-            {
-                errorMessage += $" | Inner: {ex.InnerException.Message}";
-            }
-            
-            // Check for DbUpdateException
-            if (ex is Microsoft.EntityFrameworkCore.DbUpdateException dbEx && dbEx.InnerException != null)
-            {
-                errorMessage = $"Erreur de base de données: {dbEx.InnerException.Message}";
-            }
-            
-            return StatusCode(500, new { message = "An error occurred while importing leads", error = errorMessage });
+            return StatusCode(500, new { message = "An error occurred while importing leads" });
         }
     }
 
@@ -198,10 +188,14 @@ public class LeadImportController : ControllerBase
             _logger.LogWarning(ex, "{RecordType} {RecordId} is missing or belongs to another organization", ex.RecordType, ex.RecordId);
             return BadRequest(new { message = ex.Message });
         }
+        catch (InvalidDataException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error importing from Google Sheets");
-            return StatusCode(500, new { message = "An error occurred while importing from Google Sheets", error = ex.Message });
+            return StatusCode(500, new { message = "An error occurred while importing from Google Sheets" });
         }
     }
 

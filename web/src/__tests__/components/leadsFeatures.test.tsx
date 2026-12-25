@@ -137,6 +137,7 @@ const secondLead: Lead = {
 const previewPayload = {
   totalRows: 2,
   validRows: 1,
+  duplicateRows: 0,
   previewRows: [
     {
       rowNumber: 1,
@@ -650,6 +651,7 @@ describe('CsvImportForm', () => {
     })
     expect(onSuccess).toHaveBeenCalled()
     expect(await screen.findByText('Import réussi')).toBeInTheDocument()
+    expect(screen.getByText('1 lead créé, 1 doublon ignoré')).toBeInTheDocument()
   })
 
   it('shows a toast when CSV preview fails', async () => {
@@ -693,7 +695,8 @@ describe('GoogleSheetsImportForm', () => {
     const onSuccess = jest.fn()
     jest.mocked(leadImportApi.previewGoogleSheets).mockResolvedValue({
       ...previewPayload,
-      validRows: 2,
+      validRows: 3,
+      duplicateRows: 1,
       errors: [],
       warnings: [],
       previewRows: previewPayload.previewRows.map((row) => ({ ...row, isValid: true, validationErrors: [] })),

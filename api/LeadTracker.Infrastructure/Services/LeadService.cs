@@ -169,7 +169,7 @@ public class LeadService : ILeadService
             JobTitle = createDto.JobTitle,
             EstimatedValue = createDto.EstimatedValue,
             Probability = createDto.Probability,
-            ExpectedCloseDate = createDto.ExpectedCloseDate,
+            ExpectedCloseDate = createDto.ExpectedCloseDate.AsUtc(),
             Notes = createDto.Notes,
             Source = createDto.Source,
             Status = "Open",
