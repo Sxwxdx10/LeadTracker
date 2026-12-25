@@ -255,11 +255,7 @@ public static class IsolationCases
             export["leads"]!.AsArray().Should().ContainSingle();
             export["users"]!.AsArray().Should().HaveCount(2);
         },
-        ["POST api/Organization/logo"] = async p =>
-        {
-            await using var files = new UploadedFiles(p);
-            await p.ShowsOnlyOwnData(p.First.Id, body: LogoForm("first"));
-        },
+        ["POST api/Organization/logo"] = p => p.ShowsOnlyOwnData(p.First.Id, body: LogoForm("first")),
         ["GET api/Organization/logo"] = LogoDownload,
         ["DELETE api/Organization"] = async p =>
         {
@@ -453,7 +449,6 @@ public static class IsolationCases
 
     private static async Task AttachmentUpload(IsolationProbe p)
     {
-        await using var files = new UploadedFiles(p);
         var own = new Dictionary<string, Guid>
         {
             ["leadId"] = p.First.Lead.Id,
@@ -472,17 +467,16 @@ public static class IsolationCases
         foreach (var link in other)
         {
             await p.IsRefusedAndStoresNothing(AttachmentForm("text", new(own) { [link.Key] = link.Value }), link.Key);
-            files.Of(p.First).Should().BeEmpty("a refused upload must not leave a file behind");
+            p.Fixture.AttachmentFiles(p.First).Should().BeEmpty("a refused upload must not leave a file behind");
         }
 
         await p.ExpectSuccessAsync(null, AttachmentForm("text", own));
-        files.Of(p.First).Should().ContainSingle();
-        files.Of(p.Second).Should().BeEmpty();
+        p.Fixture.AttachmentFiles(p.First).Should().ContainSingle();
+        p.Fixture.AttachmentFiles(p.Second).Should().BeEmpty();
     }
 
     private static async Task AttachmentDownload(IsolationProbe p)
     {
-        await using var files = new UploadedFiles(p);
         var ids = new Dictionary<SeededOrganization, Guid>();
         foreach (var organization in new[] { p.First, p.Second })
         {
@@ -499,7 +493,6 @@ public static class IsolationCases
 
     private static async Task LogoDownload(IsolationProbe p)
     {
-        await using var files = new UploadedFiles(p);
         foreach (var organization in new[] { p.First, p.Second })
         {
             var upload = new IsolationProbe("POST api/Organization/logo", p.Fixture, organization, organization);
@@ -580,37 +573,4 @@ public static class IsolationCases
 
     private static async Task<string> AlertIdAsync(IsolationProbe p, SeededOrganization organization) =>
         (await AlertAsync(p, organization)).GetProperty("id").GetString()!;
-
-    /// <summary>
-    /// The files both organizations upload during a case, removed when it ends.
-    /// </summary>
-    private sealed class UploadedFiles : IAsyncDisposable
-    {
-        private static readonly string Root = Path.Combine(Directory.GetCurrentDirectory(), "uploads");
-        private readonly IsolationProbe _probe;
-
-        public UploadedFiles(IsolationProbe probe) => _probe = probe;
-
-        public string[] Of(SeededOrganization organization)
-        {
-            var folder = Path.Combine(Root, organization.Id.ToString());
-            return Directory.Exists(folder) ? Directory.GetFiles(folder) : Array.Empty<string>();
-        }
-
-        public ValueTask DisposeAsync()
-        {
-            foreach (var organization in new[] { _probe.First, _probe.Second })
-            {
-                foreach (var folder in new[] { Path.Combine(Root, organization.Id.ToString()), Path.Combine(Root, "organizations", organization.Id.ToString()) })
-                {
-                    if (Directory.Exists(folder))
-                    {
-                        Directory.Delete(folder, recursive: true);
-                    }
-                }
-            }
-
-            return ValueTask.CompletedTask;
-        }
-    }
 }

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using LeadTracker.Core.DTOs;
@@ -93,7 +94,7 @@ public class AttachmentsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> UploadAttachment(
         [FromForm] IFormFile file,
-        [FromForm] string? description = null,
+        [FromForm, MaxLength(500)] string? description = null,
         [FromForm] Guid? leadId = null,
         [FromForm] Guid? taskId = null,
         [FromForm] Guid? activityId = null,
@@ -227,7 +228,6 @@ public class AttachmentsController : ControllerBase
             }
 
             Response.Headers["X-Content-Type-Options"] = "nosniff";
-            Response.Headers["Content-Disposition"] = $"attachment; filename=\"{result.Value.fileName}\"";
             return File(result.Value.stream, result.Value.contentType, result.Value.fileName);
         }
         catch (Exception ex)

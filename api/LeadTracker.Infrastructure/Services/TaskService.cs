@@ -14,6 +14,7 @@ public class TaskService : ITaskService
     private readonly LeadTrackerDbContext _context;
     private readonly ITenantContext _tenantContext;
     private readonly ILogger<TaskService> _logger;
+    private readonly RecordRemover _remover;
     private readonly ITaskReminderService _taskReminderService;
     private readonly INotificationService _notificationService;
 
@@ -22,8 +23,10 @@ public class TaskService : ITaskService
         ITenantContext tenantContext,
         ILogger<TaskService> logger,
         ITaskReminderService taskReminderService,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        RecordRemover remover)
     {
+        _remover = remover;
         _context = context;
         _tenantContext = tenantContext;
         _logger = logger;
@@ -320,8 +323,7 @@ public class TaskService : ITaskService
             return false;
         }
 
-        _context.Tasks.Remove(task);
-        await _context.SaveChangesAsync();
+        await _remover.RemoveAsync(task);
 
         _logger.LogInformation("Task {TaskId} deleted successfully", id);
 

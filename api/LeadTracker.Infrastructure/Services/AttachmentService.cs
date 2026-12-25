@@ -14,25 +14,21 @@ public class AttachmentService : IAttachmentService
     private readonly LeadTrackerDbContext _context;
     private readonly ITenantContext _tenantContext;
     private readonly ILogger<AttachmentService> _logger;
-    private readonly string _uploadPath;
+    private readonly RecordRemover _remover;
+    private readonly UploadStorage _storage;
 
     public AttachmentService(
         LeadTrackerDbContext context,
         ITenantContext tenantContext,
-        ILogger<AttachmentService> logger)
+        ILogger<AttachmentService> logger,
+        UploadStorage storage,
+        RecordRemover remover)
     {
+        _remover = remover;
         _context = context;
         _tenantContext = tenantContext;
         _logger = logger;
-        
-        // Set upload path - in production, this should come from configuration
-        _uploadPath = Path.Combine(Directory.GetCurrentDirectory(), "uploads");
-        
-        // Ensure upload directory exists
-        if (!Directory.Exists(_uploadPath))
-        {
-            Directory.CreateDirectory(_uploadPath);
-        }
+        _storage = storage;
     }
 
     public async Task<AttachmentListResponseDto> GetAttachmentsAsync(AttachmentQueryDto query)
@@ -161,18 +157,7 @@ public class AttachmentService : IAttachmentService
         // Generate unique filename
         var fileExtension = Path.GetExtension(sanitizedOriginalName);
         var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
-        var organizationFolder = Path.Combine(_uploadPath, _tenantContext.OrganizationId.Value.ToString());
-        
-        // Ensure organization folder exists
-        if (!Directory.Exists(organizationFolder))
-        {
-            Directory.CreateDirectory(organizationFolder);
-        }
-
-        var filePath = Path.Combine(organizationFolder, uniqueFileName);
-
-        // Save file to disk
-        await File.WriteAllBytesAsync(filePath, contentBytes);
+        var filePath = $"{_tenantContext.OrganizationId.Value}/{uniqueFileName}";
 
         // Create attachment entity
         var attachment = new Attachment
@@ -195,7 +180,18 @@ public class AttachmentService : IAttachmentService
         };
 
         _context.Attachments.Add(attachment);
-        await _context.SaveChangesAsync();
+        try
+        {
+            buffer.Position = 0;
+            await _storage.SaveAsync(filePath, buffer);
+            await _context.SaveChangesAsync();
+        }
+        catch
+        {
+            // Neither half a file nor a file without a record may stay behind.
+            _storage.Delete(filePath);
+            throw;
+        }
 
         _logger.LogInformation("Attachment {AttachmentId} uploaded successfully", attachment.Id);
 
@@ -234,21 +230,7 @@ public class AttachmentService : IAttachmentService
             return false;
         }
 
-        // Delete physical file
-        if (File.Exists(attachment.FilePath))
-        {
-            try
-            {
-                File.Delete(attachment.FilePath);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to delete physical file for attachment {AttachmentId}", id);
-            }
-        }
-
-        _context.Attachments.Remove(attachment);
-        await _context.SaveChangesAsync();
+        await _remover.RemoveAsync(attachment);
 
         _logger.LogInformation("Attachment {AttachmentId} deleted successfully", id);
 
@@ -305,12 +287,18 @@ public class AttachmentService : IAttachmentService
             .Where(a => a.OrganizationId == _tenantContext.OrganizationId)
             .FirstOrDefaultAsync(a => a.Id == id);
 
-        if (attachment == null || !File.Exists(attachment.FilePath))
+        if (attachment == null)
         {
             return null;
         }
 
-        var stream = new FileStream(attachment.FilePath, FileMode.Open, FileAccess.Read);
+        var path = _storage.GetFullPath(attachment.FilePath);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        var stream = new FileStream(path, FileMode.Open, FileAccess.Read);
         var safeContentType = AttachmentFileValidator.GetSafeDownloadContentType(attachment.ContentType, attachment.OriginalFileName);
         var safeFileName = AttachmentFileValidator.SanitizeFileName(attachment.OriginalFileName);
         return (stream, safeContentType, safeFileName);

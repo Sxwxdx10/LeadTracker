@@ -5,6 +5,7 @@ using LeadTracker.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -22,6 +23,16 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
     public IServiceProvider Services => _factory.Services;
     public RecordingBackgroundJobClient Jobs => _factory.Jobs;
     public RecordingEmailService Emails => _factory.Emails;
+
+    /// <summary>The upload folder given to the API in its settings, removed after the tests.</summary>
+    public string UploadFolder => _factory.UploadFolder;
+
+    /// <summary>The organization's attachments really on disk.</summary>
+    public string[] AttachmentFiles(SeededOrganization organization)
+    {
+        var folder = Path.Combine(UploadFolder, organization.Id.ToString());
+        return Directory.Exists(folder) ? Directory.GetFiles(folder) : Array.Empty<string>();
+    }
 
     public async Task InitializeAsync()
     {
@@ -41,6 +52,10 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
         }
 
         await _factory.DisposeAsync();
+        if (Directory.Exists(UploadFolder))
+        {
+            Directory.Delete(UploadFolder, recursive: true);
+        }
     }
 
     public HttpClient CreateClient(SeededUser user)
@@ -63,10 +78,13 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
     {
         public RecordingBackgroundJobClient Jobs { get; } = new();
         public RecordingEmailService Emails { get; } = new();
+        public string UploadFolder { get; } = Path.Combine(Path.GetTempPath(), $"leadtracker-uploads-{Guid.NewGuid():N}");
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
+            builder.ConfigureAppConfiguration((_, configuration) =>
+                configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["FileStorage:LocalPath"] = UploadFolder }));
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IBackgroundJobClient>();
