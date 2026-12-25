@@ -45,7 +45,8 @@ export interface ImportError {
 export interface CsvMapping {
   columnMapping: Record<string, string>;
   skipFirstRow: boolean;
-  delimiter: string;
+  /** Sans séparateur, le serveur le trouve dans le fichier */
+  delimiter?: string;
   defaultStageId?: string;
   skipDuplicates: boolean;
 }
@@ -93,10 +94,12 @@ export const leadImportApi = {
   /**
    * Preview CSV import
    */
-  previewCsv: async (file: File, mapping?: CsvMapping, delimiter: string = ',', skipFirstRow: boolean = true): Promise<ImportPreview> => {
+  previewCsv: async (file: File, mapping?: CsvMapping, delimiter?: string, skipFirstRow: boolean = true): Promise<ImportPreview> => {
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('delimiter', delimiter);
+    if (delimiter) {
+      formData.append('delimiter', delimiter);
+    }
     formData.append('skipFirstRow', skipFirstRow.toString());
     
     if (mapping) {

@@ -70,13 +70,17 @@ public class CsvMappingDto
     /// <summary>
     /// Maps CSV column names to Lead entity property names
     /// Key: CSV column name, Value: Lead property name
+    /// Empty: found from the headers
     /// </summary>
     public Dictionary<string, string> ColumnMapping { get; set; } = new();
     
     public bool SkipFirstRow { get; set; } = true;
     
+    /// <summary>
+    /// Empty: found in the file
+    /// </summary>
     [MaxLength(5)]
-    public string Delimiter { get; set; } = ",";
+    public string? Delimiter { get; set; }
     
     public string? Encoding { get; set; } = "UTF-8";
     

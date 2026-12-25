@@ -1,9 +1,5 @@
-using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using CsvHelper;
-using CsvHelper.Configuration;
 using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Entities;
 using LeadTracker.Core.Services;
@@ -37,26 +33,7 @@ public class LeadImportService : ILeadImportService
         
         try
         {
-            // Auto-detect mapping if empty
-            Stream streamToUse = fileStream;
-            if (mapping.ColumnMapping == null || mapping.ColumnMapping.Count == 0)
-            {
-                // If stream is not seekable, copy to MemoryStream
-                if (!fileStream.CanSeek)
-                {
-                    var memoryStream = new MemoryStream();
-                    await fileStream.CopyToAsync(memoryStream);
-                    memoryStream.Position = 0;
-                    streamToUse = memoryStream;
-                }
-                
-                var (_, headers) = await ParseCsvFileWithHeadersAsync(streamToUse, mapping);
-                mapping.ColumnMapping = AutoDetectColumnMapping(headers);
-                // Reset stream position for actual parsing
-                streamToUse.Position = 0;
-            }
-            
-            var rows = await ParseCsvFileAsync(streamToUse, mapping);
+            var rows = await ReadRowsAsync(fileStream, mapping);
             preview.TotalRows = rows.Count;
             
             // Validate and convert rows
@@ -138,26 +115,8 @@ public class LeadImportService : ILeadImportService
         
         try
         {
-            // Auto-detect mapping if empty
-            Stream streamToUse = fileStream;
-            if (mapping.ColumnMapping == null || mapping.ColumnMapping.Count == 0)
-            {
-                // If stream is not seekable, copy to MemoryStream
-                if (!fileStream.CanSeek)
-                {
-                    var memoryStream = new MemoryStream();
-                    await fileStream.CopyToAsync(memoryStream);
-                    memoryStream.Position = 0;
-                    streamToUse = memoryStream;
-                }
-                
-                var (_, headers) = await ParseCsvFileWithHeadersAsync(streamToUse, mapping);
-                mapping.ColumnMapping = AutoDetectColumnMapping(headers);
-                // Reset stream position for actual parsing
-                streamToUse.Position = 0;
-            }
-            
-            var rows = await ParseCsvFileAsync(streamToUse, mapping);
+            var rows = await ReadRowsAsync(fileStream, mapping);
+            importHistory.MappingConfiguration = JsonSerializer.Serialize(mapping);
             result.TotalProcessed = rows.Count;
             importHistory.TotalRows = rows.Count;
             
@@ -557,87 +516,17 @@ public class LeadImportService : ILeadImportService
     // Helper methods
     
     /// <summary>
-    /// Parse CSV file and return rows with headers
+    /// Reads the rows of the file, and finds its columns when none were chosen.
     /// </summary>
-    private async Task<(List<Dictionary<string, string>> rows, string[] headers)> ParseCsvFileWithHeadersAsync(Stream fileStream, CsvMappingDto mapping)
+    private static async Task<List<Dictionary<string, string>>> ReadRowsAsync(Stream fileStream, CsvMappingDto mapping)
     {
-        var rows = new List<Dictionary<string, string>>();
-        string[] headers = Array.Empty<string>();
-        
-        var config = new CsvConfiguration(CultureInfo.InvariantCulture)
+        var file = await ImportedFile.ReadAsync(fileStream, mapping.Delimiter, mapping.SkipFirstRow);
+        if (mapping.ColumnMapping == null || mapping.ColumnMapping.Count == 0)
         {
-            Delimiter = mapping.Delimiter,
-            HasHeaderRecord = mapping.SkipFirstRow,
-            MissingFieldFound = null,
-            BadDataFound = null
-        };
-        
-        using var reader = new StreamReader(fileStream, Encoding.UTF8, leaveOpen: true);
-        using var csv = new CsvReader(reader, config);
-        
-        if (mapping.SkipFirstRow)
-        {
-            await csv.ReadAsync();
-            csv.ReadHeader();
-            headers = csv.HeaderRecord?.ToArray() ?? Array.Empty<string>();
+            mapping.ColumnMapping = ImportedColumns.Detect(file.Headers);
         }
-        
-        while (await csv.ReadAsync())
-        {
-            var row = new Dictionary<string, string>();
-            
-            for (int i = 0; i < headers.Length; i++)
-            {
-                var header = headers[i];
-                var value = csv.GetField(i) ?? string.Empty;
-                row[header] = value;
-            }
-            
-            rows.Add(row);
-        }
-        
-        return (rows, headers);
-    }
-    
-    private async Task<List<Dictionary<string, string>>> ParseCsvFileAsync(Stream fileStream, CsvMappingDto mapping)
-    {
-        var rows = new List<Dictionary<string, string>>();
-        
-        var config = new CsvConfiguration(CultureInfo.InvariantCulture)
-        {
-            Delimiter = mapping.Delimiter,
-            HasHeaderRecord = mapping.SkipFirstRow,
-            MissingFieldFound = null,
-            BadDataFound = null
-        };
-        
-        using var reader = new StreamReader(fileStream, Encoding.UTF8);
-        using var csv = new CsvReader(reader, config);
-        
-        if (mapping.SkipFirstRow)
-        {
-            await csv.ReadAsync();
-            csv.ReadHeader();
-        }
-        
-        while (await csv.ReadAsync())
-        {
-            var row = new Dictionary<string, string>();
-            
-            for (int i = 0; i < csv.HeaderRecord?.Length || i < csv.Parser.Count; i++)
-            {
-                var header = mapping.SkipFirstRow && csv.HeaderRecord != null && i < csv.HeaderRecord.Length
-                    ? csv.HeaderRecord[i]
-                    : $"Column{i}";
-                
-                var value = csv.GetField(i) ?? string.Empty;
-                row[header] = value;
-            }
-            
-            rows.Add(row);
-        }
-        
-        return rows;
+
+        return file.Rows;
     }
     
     private ImportRowDto MapToImportRow(Dictionary<string, string> row, int rowNumber, CsvMappingDto mapping)
@@ -677,15 +566,25 @@ public class LeadImportService : ILeadImportService
                         break;
                     case "estimatedvalue":
                     case "value":
-                        if (decimal.TryParse(value, out var decValue))
+                        if (ImportedNumber.TryReadAmount(value, out var amount))
                         {
-                            importRow.EstimatedValue = decValue;
+                            importRow.EstimatedValue = amount;
+                        }
+                        else if (!string.IsNullOrWhiteSpace(value))
+                        {
+                            importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{map.Key}': Le montant « {value} » est illisible (exemples : 1234,56 ou 1234.56)");
+                            importRow.IsValid = false;
                         }
                         break;
                     case "probability":
-                        if (int.TryParse(value, out var intValue))
+                        if (ImportedNumber.TryReadProbability(value, out var probability))
                         {
-                            importRow.Probability = intValue;
+                            importRow.Probability = probability;
+                        }
+                        else if (!string.IsNullOrWhiteSpace(value))
+                        {
+                            importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{map.Key}': La probabilité « {value} » doit être un nombre entier de 0 à 100");
+                            importRow.IsValid = false;
                         }
                         break;
                     case "source":
@@ -804,55 +703,6 @@ public class LeadImportService : ILeadImportService
         {
             return false;
         }
-    }
-    
-    /// <summary>
-    /// Auto-detect column mapping based on header names
-    /// </summary>
-    private Dictionary<string, string> AutoDetectColumnMapping(string[] headers)
-    {
-        var mapping = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        
-        // Patterns for field detection (case-insensitive)
-        var fieldPatterns = new Dictionary<string, string[]>
-        {
-            ["firstname"] = new[] { "first name", "firstname", "prénom", "prenom", "fname", "first_name" },
-            ["lastname"] = new[] { "last name", "lastname", "nom de famille", "nom", "lname", "last_name", "surname" },
-            ["email"] = new[] { "email", "e-mail", "courriel", "mail" },
-            ["phonenumber"] = new[] { "phone", "phone number", "téléphone", "telephone", "tel", "mobile", "phone_number" },
-            ["company"] = new[] { "company", "company name", "entreprise", "société", "societe", "organization", "organisation" },
-            ["jobtitle"] = new[] { "title", "job title", "position", "poste", "fonction", "job_title" },
-            ["source"] = new[] { "source", "origine" },
-            ["notes"] = new[] { "notes", "note", "comment", "comments", "description" },
-            ["estimatedvalue"] = new[] { "value", "estimated value", "valeur", "amount", "montant", "estimated_value" },
-            ["probability"] = new[] { "probability", "probabilité", "probabilite", "chance" }
-        };
-        
-        foreach (var header in headers)
-        {
-            if (string.IsNullOrWhiteSpace(header))
-                continue;
-                
-            var headerLower = header.Trim().ToLowerInvariant();
-            
-            // Check each field pattern
-            foreach (var (fieldName, patterns) in fieldPatterns)
-            {
-                foreach (var pattern in patterns)
-                {
-                    if (headerLower.Contains(pattern.ToLowerInvariant()))
-                    {
-                        mapping[header] = fieldName;
-                        break;
-                    }
-                }
-                
-                if (mapping.ContainsKey(header))
-                    break;
-            }
-        }
-        
-        return mapping;
     }
     
     private string ConvertToGoogleSheetsCsvUrl(string sheetUrl)

@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/useToast';
 import { leadImportApi } from '@/lib/leadImportApi';
 import type { ImportPreview, SheetMapping } from '@/lib/leadImportApi';
-import { isValidGoogleSheetsUrl, fetchGoogleSheetData, autoDetectColumnMapping } from '@/lib/googleSheetsService';
+import { isValidGoogleSheetsUrl } from '@/lib/googleSheetsService';
 import { CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon, TableCellsIcon } from '@heroicons/react/24/outline';
 
 interface GoogleSheetsImportFormProps {
@@ -22,9 +22,11 @@ export function GoogleSheetsImportForm({ onSuccess, onCancel }: GoogleSheetsImpo
   const [sheetUrl, setSheetUrl] = useState('');
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [loading, setLoading] = useState(false);
-  const [mapping, setMapping] = useState<Record<string, string>>({});
   const [step, setStep] = useState<'input' | 'preview' | 'importing'>('input');
   const [urlError, setUrlError] = useState('');
+
+  // Le serveur trouve lui-même les colonnes de la feuille
+  const sheetMapping: SheetMapping = { sheetUrl, columnMapping: {}, skipFirstRow: true, skipDuplicates: true };
 
   // Handle URL validation
   const validateUrl = (url: string): boolean => {
@@ -46,19 +48,6 @@ export function GoogleSheetsImportForm({ onSuccess, onCancel }: GoogleSheetsImpo
 
     setLoading(true);
     try {
-      // Fetch data locally first
-      const localData = await fetchGoogleSheetData(sheetUrl);
-      const autoMapping = autoDetectColumnMapping(localData.headers);
-      setMapping(autoMapping);
-
-      // Get preview from backend
-      const sheetMapping: SheetMapping = {
-        sheetUrl,
-        columnMapping: autoMapping,
-        skipFirstRow: true,
-        skipDuplicates: true,
-      };
-
       const previewData = await leadImportApi.previewGoogleSheets(sheetUrl, sheetMapping);
       setPreview(previewData);
       setStep('preview');
@@ -83,9 +72,7 @@ export function GoogleSheetsImportForm({ onSuccess, onCancel }: GoogleSheetsImpo
     setLoading(true);
     setStep('importing');
 
-    try { const sheetMapping: SheetMapping = {
-        sheetUrl, columnMapping: mapping, skipFirstRow: true, skipDuplicates: true };
-
+    try {
       const result = await leadImportApi.importGoogleSheets(sheetUrl, sheetMapping);
 
       toast.success(
@@ -116,7 +103,6 @@ export function GoogleSheetsImportForm({ onSuccess, onCancel }: GoogleSheetsImpo
   const handleReset = () => {
     setSheetUrl('');
     setPreview(null);
-    setMapping({});
     setStep('input');
     setUrlError('');
   };
@@ -266,6 +252,9 @@ export function GoogleSheetsImportForm({ onSuccess, onCancel }: GoogleSheetsImpo
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
                     Société
                   </th>
+                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">
+                    Valeur
+                  </th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
                     Statut
                   </th>
@@ -282,6 +271,9 @@ export function GoogleSheetsImportForm({ onSuccess, onCancel }: GoogleSheetsImpo
                     <td className="px-4 py-2 text-gray-900">{row.lastName}</td>
                     <td className="px-4 py-2 text-gray-900">{row.email}</td>
                     <td className="px-4 py-2 text-gray-900">{row.company}</td>
+                    <td className="px-4 py-2 text-right text-gray-900 whitespace-nowrap">
+                      {row.estimatedValue?.toLocaleString('fr-CA')}
+                    </td>
                     <td className="px-4 py-2">
                       {row.isValid ? (
                         <CheckCircleIcon className="w-5 h-5 text-green-500" />
