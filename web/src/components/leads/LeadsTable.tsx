@@ -9,9 +9,8 @@ import { Button } from '@/components/ui/button';
 import ErrorDisplay from '@/components/ui/error';
 import EmptyState from '@/components/ui/empty-state';
 import { SkeletonTable } from '@/components/ui/skeleton';
-import { useDeleteLead } from '@/hooks/useLeads';
+import { DeleteLeadDialog } from '@/components/leads/DeleteLeadDialog';
 import { Lead, LeadQueryParams, LeadStatus } from '@/types/lead';
-import { useToast } from '@/hooks/useToast';
 
 interface LeadsTableProps {
   searchParams?: LeadQueryParams;
@@ -71,7 +70,6 @@ const translateStatus = (status: LeadStatus) => {
 
 export default function LeadsTable({ searchParams, onParamsChange, leads, totalCount }: LeadsTableProps) {
   const router = useRouter();
-  const toast = useToast();
   const [sortBy, setSortBy] = useState(searchParams?.sortBy || 'createdAt');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>(
     searchParams?.sortDirection || 'desc'
@@ -141,7 +139,7 @@ export default function LeadsTable({ searchParams, onParamsChange, leads, totalC
   const isLoading = false; // Pas de loading car les données sont déjà chargées
   const error = null; // Pas d'erreur car les données sont déjà chargées
   
-  const deleteLeadMutation = useDeleteLead();
+  const [leadToDelete, setLeadToDelete] = useState<Lead | null>(null);
 
   const handleSort = (column: string) => {
     const newDirection = sortBy === column && sortDirection === 'asc' ? 'desc' : 'asc';
@@ -165,30 +163,6 @@ export default function LeadsTable({ searchParams, onParamsChange, leads, totalC
 
   const handleEdit = (lead: Lead) => {
     router.push(`/leads/${lead.id}/edit`);
-  };
-
-  const handleDelete = async (lead: Lead) => {
-    if (window.confirm(`Êtes-vous sûr de vouloir supprimer le lead "${lead.title}" ?`)) {
-      try {
-        await deleteLeadMutation.mutateAsync(lead.id);
-        toast.success(
-          'Lead supprimé',
-          `Le lead "${lead.title}" a été supprimé avec succès`
-        );
-      } catch (error) {
-        console.error('Erreur lors de la suppression:', error);
-        toast.error(
-          'Erreur de suppression',
-          'Impossible de supprimer le lead. Veuillez réessayer.',
-          {
-            action: {
-              label: 'Réessayer',
-              onClick: () => handleDelete(lead)
-            }
-          }
-        );
-      }
-    }
   };
 
   const SortableHeader = ({ 
@@ -395,10 +369,8 @@ export default function LeadsTable({ searchParams, onParamsChange, leads, totalC
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleDelete(lead)}
+                    onClick={() => setLeadToDelete(lead)}
                     className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                    loading={deleteLeadMutation.isPending}
-                    disabled={deleteLeadMutation.isPending}
                   >
                     <TrashIcon className="h-4 w-4" />
                   </Button>
@@ -409,6 +381,7 @@ export default function LeadsTable({ searchParams, onParamsChange, leads, totalC
         </TableBody>
       </Table>
       </div>
+      {leadToDelete && <DeleteLeadDialog lead={leadToDelete} onClose={() => setLeadToDelete(null)} />}
     </div>
   );
 }

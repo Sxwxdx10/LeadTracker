@@ -115,3 +115,18 @@ export interface LeadStats {
   averageValue: number;
   conversionRate: number;
 }
+
+// A task that would be deleted with its lead
+export interface LeadTaskToDelete {
+  id: string;
+  title: string;
+  status: string;
+  dueDate: string;
+  assignedUserName?: string;
+}
+
+// What the user confirmed before deleting a lead that has tasks
+export interface DeleteLeadConfirmation {
+  confirmedTaskIds: string[];
+  confirmedTwice: boolean;
+}

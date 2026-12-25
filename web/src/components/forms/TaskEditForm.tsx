@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Task, TaskType, TaskPriority } from '@/types/task';
 import { useToast } from '@/hooks/useToast';
-import { cn } from '@/lib/utils';
+import { cn, toDateInputValue } from '@/lib/utils';
 
 // Validation schema
 const taskEditSchema = z.object({
@@ -77,7 +77,7 @@ export function TaskEditForm({
       description: task.description || '',
       type: task.type,
       priority: task.priority,
-      dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : '',
+      dueDate: task.dueDate ? toDateInputValue(task.dueDate) : '',
       dueTime: task.dueDate ? new Date(task.dueDate).toTimeString().slice(0, 5) : '',
       notes: task.notes || '',
       assignedUserId: task.assignedUserId || '',
@@ -109,15 +109,11 @@ export function TaskEditForm({
         type: data.type,
         dueDate,
         priority: data.priority,
+        description: data.description ?? '',
+        notes: data.notes ?? '',
       };
 
       // Conditionally add optional properties
-      if (data.description) {
-        taskData.description = data.description;
-      }
-      if (data.notes) {
-        taskData.notes = data.notes;
-      }
       if (data.assignedUserId) {
         taskData.assignedUserId = data.assignedUserId;
       }

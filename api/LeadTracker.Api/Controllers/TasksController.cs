@@ -229,15 +229,16 @@ public class TasksController : ControllerBase
     /// <summary>
     /// Get tasks for "My Day" view (today, this week, overdue)
     /// </summary>
+    /// <param name="timeZone">Where the user is, such as America/Toronto. Without it, the organization's time zone decides which day it is.</param>
     /// <returns>Tasks grouped by today, this week, and overdue</returns>
     [HttpGet("my-day")]
     [ProducesResponseType(typeof(MyDayTasksResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetMyDayTasks()
+    public async Task<IActionResult> GetMyDayTasks([FromQuery] string? timeZone = null)
     {
         try
         {
-            var tasks = await _taskService.GetMyDayTasksAsync();
+            var tasks = await _taskService.GetMyDayTasksAsync(timeZone);
             return Ok(tasks);
         }
         catch (Exception ex)

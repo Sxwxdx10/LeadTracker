@@ -17,7 +17,7 @@ namespace LeadTracker.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.0")
+                .HasAnnotation("ProductVersion", "8.0.34")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1653,7 +1653,7 @@ namespace LeadTracker.Infrastructure.Migrations
                     b.HasOne("LeadTracker.Core.Entities.Lead", "Lead")
                         .WithMany("Tasks")
                         .HasForeignKey("LeadId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("LeadTracker.Core.Entities.Organization", "Organization")
                         .WithMany()
@@ -1664,7 +1664,7 @@ namespace LeadTracker.Infrastructure.Migrations
                     b.HasOne("LeadTracker.Core.Entities.Task", "ParentTask")
                         .WithMany("RecurringInstances")
                         .HasForeignKey("ParentTaskId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("AssignedUser");
 

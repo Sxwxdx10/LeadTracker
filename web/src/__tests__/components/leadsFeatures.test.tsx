@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { AxiosError, AxiosResponse } from 'axios'
 import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor, within, requireItem } from '@/__tests__/utils/test-utils'
 import { AuthProvider } from '@/contexts/AuthContext'
@@ -14,7 +15,7 @@ import { CsvImportForm } from '@/components/leads/import/CsvImportForm'
 import { GoogleSheetsImportForm } from '@/components/leads/import/GoogleSheetsImportForm'
 import { ScreenshotImportForm } from '@/components/leads/import/ScreenshotImportForm'
 import { FilterState } from '@/hooks/useFilterPanel'
-import { Lead } from '@/types/lead'
+import { Lead, LeadTaskToDelete } from '@/types/lead'
 import { SavedFilter } from '@/hooks/useSavedFilters'
 import { leadsApi } from '@/lib/api'
 import { leadImportApi } from '@/lib/leadImportApi'
@@ -24,6 +25,15 @@ import { fetchGoogleSheetData } from '@/lib/googleSheetsService'
 const mockUseLeadStats = jest.fn()
 const mockDeleteLead = jest.fn()
 const mockPush = jest.fn()
+const mockGetTasksByLead = jest.fn()
+
+const taskToDelete = (id: string, title: string): LeadTaskToDelete => ({
+  id,
+  title,
+  status: 'Pending',
+  dueDate: '2024-06-01T14:00:00Z',
+  assignedUserName: 'Ada Lovelace',
+})
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -58,6 +68,10 @@ jest.mock('@/lib/api', () => ({
   stagesApi: {
     getStages: jest.fn().mockResolvedValue([{ id: 's1', name: 'New', order: 1, organizationId: 'org-1' }]),
   },
+}))
+
+jest.mock('@/lib/tasksApi', () => ({
+  tasksApi: { getTasksByLead: (leadId: string) => mockGetTasksByLead(leadId) },
 }))
 
 jest.mock('@/lib/leadImportApi', () => ({
@@ -217,6 +231,7 @@ describe('LeadsTable', () => {
   beforeEach(() => {
     mockPush.mockReset()
     mockDeleteLead.mockReset()
+    mockGetTasksByLead.mockReset()
     mockDeleteLead.mockResolvedValue(undefined)
   })
 
@@ -288,34 +303,8 @@ describe('LeadsTable', () => {
     expect(onParamsChange).toHaveBeenCalledWith(expect.objectContaining({ sortBy: 'title', sortDirection: 'desc' }))
   })
 
-  it('deletes a lead after confirmation and reports failures', async () => {
+  const openDeleteDialog = async () => {
     const user = userEvent.setup()
-    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true)
-    render(
-      <Providers>
-        <LeadsTable leads={[lead]} totalCount={1} />
-      </Providers>
-    )
-    const row = screen.getByText('Enterprise deal').closest('tr')
-    if (!row) {
-      throw new Error('Expected a table row')
-    }
-    const actionButtons = within(row).getAllByRole('button')
-    await user.click(requireItem(actionButtons, 2))
-    await waitFor(() => {
-      expect(mockDeleteLead).toHaveBeenCalledWith('lead-1')
-    })
-    expect(await screen.findByText('Lead supprimé')).toBeInTheDocument()
-
-    mockDeleteLead.mockRejectedValueOnce(new Error('nope'))
-    await user.click(requireItem(actionButtons, 2))
-    expect(await screen.findByText('Erreur de suppression')).toBeInTheDocument()
-    confirmSpy.mockRestore()
-  })
-
-  it('does not delete when confirmation is cancelled', async () => {
-    const user = userEvent.setup()
-    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false)
     render(
       <Providers>
         <LeadsTable leads={[lead]} totalCount={1} />
@@ -326,8 +315,82 @@ describe('LeadsTable', () => {
       throw new Error('Expected a table row')
     }
     await user.click(requireItem(within(row).getAllByRole('button'), 2))
+    return { user, dialog: within(await screen.findByRole('dialog')) }
+  }
+
+  it('deletes a lead without tasks after one confirmation and reports failures', async () => {
+    mockGetTasksByLead.mockResolvedValue([])
+    const { user, dialog } = await openDeleteDialog()
+    const confirm = await dialog.findByRole('button', { name: 'Supprimer définitivement' })
     expect(mockDeleteLead).not.toHaveBeenCalled()
-    confirmSpy.mockRestore()
+
+    mockDeleteLead.mockRejectedValueOnce(new Error('nope'))
+    await user.click(confirm)
+    expect(await dialog.findByText('Impossible de supprimer le lead. Veuillez réessayer.')).toBeInTheDocument()
+
+    await user.click(confirm)
+    expect(await screen.findByText('Lead supprimé')).toBeInTheDocument()
+    expect(mockDeleteLead).toHaveBeenLastCalledWith({ id: 'lead-1' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows every task and asks twice before deleting a lead that has tasks', async () => {
+    mockGetTasksByLead.mockResolvedValue([taskToDelete('task-1', 'Call Ada'), taskToDelete('task-2', 'Send quote')])
+    const { user, dialog } = await openDeleteDialog()
+
+    expect(await dialog.findByText(/supprimera aussi 2 tâches/)).toBeInTheDocument()
+    expect(dialog.getByText('Call Ada')).toBeInTheDocument()
+    expect(dialog.getByText('Send quote')).toBeInTheDocument()
+    expect(dialog.queryByRole('button', { name: 'Supprimer définitivement' })).not.toBeInTheDocument()
+
+    await user.click(dialog.getByRole('button', { name: 'Continuer' }))
+    expect(dialog.getByText(/Dernière confirmation/)).toBeInTheDocument()
+    expect(mockDeleteLead).not.toHaveBeenCalled()
+
+    await user.click(dialog.getByRole('button', { name: 'Supprimer définitivement' }))
+    expect(mockDeleteLead).toHaveBeenCalledWith({
+      id: 'lead-1',
+      confirmation: { confirmedTaskIds: ['task-1', 'task-2'], confirmedTwice: true },
+    })
+  })
+
+  it('starts over when a task was added since the list was shown', async () => {
+    mockGetTasksByLead.mockResolvedValue([])
+    const { user, dialog } = await openDeleteDialog()
+    mockDeleteLead.mockRejectedValueOnce(
+      new AxiosError('Conflict', '409', undefined, undefined, {
+        status: 409,
+        data: { tasks: [taskToDelete('task-3', 'Brand new')] },
+      } as AxiosResponse)
+    )
+
+    await user.click(await dialog.findByRole('button', { name: 'Supprimer définitivement' }))
+
+    expect(await dialog.findByText('Brand new')).toBeInTheDocument()
+    expect(dialog.getByRole('button', { name: 'Continuer' })).toBeInTheDocument()
+    expect(dialog.queryByRole('button', { name: 'Supprimer définitivement' })).not.toBeInTheDocument()
+  })
+
+  it('does not offer to delete when the tasks cannot be checked, until they are', async () => {
+    mockGetTasksByLead.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([])
+    const { user, dialog } = await openDeleteDialog()
+
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Impossible de vérifier les tâches')
+    expect(dialog.queryByRole('button', { name: 'Supprimer définitivement' })).not.toBeInTheDocument()
+
+    await user.click(dialog.getByRole('button', { name: 'Réessayer' }))
+    expect(await dialog.findByRole('button', { name: 'Supprimer définitivement' })).toBeInTheDocument()
+  })
+
+  it('does not delete when a confirmation is cancelled', async () => {
+    mockGetTasksByLead.mockResolvedValue([taskToDelete('task-1', 'Call Ada')])
+    const { user, dialog } = await openDeleteDialog()
+    await user.click(await dialog.findByRole('button', { name: 'Continuer' }))
+
+    await user.click(dialog.getByRole('button', { name: 'Annuler' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(mockDeleteLead).not.toHaveBeenCalled()
   })
 })
 

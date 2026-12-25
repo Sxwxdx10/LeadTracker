@@ -121,8 +121,9 @@ Voir la section [Import et export](#import-et-export)
 ⚠️ **Attention** : Cette action est irréversible !
 
 1. Ouvrez la page de détail du lead
-2. Cliquez sur le bouton **"Supprimer"** (en bas de la page)
-3. Confirmez la suppression
+2. Cliquez sur le bouton **"Supprimer"** (en haut de la page)
+3. Si le lead a des tâches, elles seront supprimées avec lui : vérifiez la liste affichée, puis cliquez sur **"Continuer"**
+4. Cliquez sur **"Supprimer définitivement"**
 
 ### Assigner un lead
 

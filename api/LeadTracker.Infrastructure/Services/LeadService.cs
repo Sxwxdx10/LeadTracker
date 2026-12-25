@@ -317,17 +317,35 @@ public class LeadService : ILeadService
         return MapToResponseDto(updatedLead);
     }
 
-    public async Task<bool> DeleteLeadAsync(Guid id)
+    public async Task<List<LeadTaskToDeleteDto>?> DeleteLeadAsync(Guid id, DeleteLeadDto? confirmation)
     {
         var lead = await _context.GetLeadsForCurrentTenant()
             .FirstOrDefaultAsync(l => l.Id == id);
 
         if (lead == null)
-            return false;
+            return null;
+
+        var tasks = await _context.GetTasksForCurrentTenant()
+            .Where(task => task.LeadId == id)
+            .OrderBy(task => task.DueDate)
+            .Select(task => new LeadTaskToDeleteDto
+            {
+                Id = task.Id,
+                Title = task.Title,
+                Status = task.Status,
+                DueDate = task.DueDate,
+                AssignedUserName = task.AssignedUser.FirstName + " " + task.AssignedUser.LastName
+            })
+            .ToListAsync();
+
+        // A task added since the list was shown was never confirmed, so the whole list is shown again.
+        var confirmed = confirmation is { ConfirmedTwice: true } ? confirmation.ConfirmedTaskIds : new List<Guid>();
+        if (tasks.Any(task => !confirmed.Contains(task.Id)))
+            return tasks;
 
         await _remover.RemoveAsync(lead);
 
-        return true;
+        return new List<LeadTaskToDeleteDto>();
     }
 
     public async Task<LeadStatsDto> GetLeadStatsAsync()

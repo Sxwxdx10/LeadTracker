@@ -199,14 +199,24 @@ public class LeadsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> DeleteLead(Guid id)
+    [ProducesResponseType(typeof(LeadDeletionToConfirmDto), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteLead(Guid id, [FromBody] DeleteLeadDto? confirmation = null)
     {
         try
         {
-            var deleted = await _leadService.DeleteLeadAsync(id);
-            if (!deleted)
+            var tasksToConfirm = await _leadService.DeleteLeadAsync(id, confirmation);
+            if (tasksToConfirm == null)
             {
                 return NotFound();
+            }
+
+            if (tasksToConfirm.Count > 0)
+            {
+                return Conflict(new LeadDeletionToConfirmDto
+                {
+                    Message = "This lead has tasks. Confirm twice to delete them with it.",
+                    Tasks = tasksToConfirm
+                });
             }
 
             return NoContent();

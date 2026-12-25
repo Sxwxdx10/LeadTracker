@@ -23,6 +23,7 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
     public IServiceProvider Services => _factory.Services;
     public RecordingBackgroundJobClient Jobs => _factory.Jobs;
     public RecordingEmailService Emails => _factory.Emails;
+    public SettableClock Clock => _factory.Clock;
 
     /// <summary>The upload folder given to the API in its settings, removed after the tests.</summary>
     public string UploadFolder => _factory.UploadFolder;
@@ -78,6 +79,7 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
     {
         public RecordingBackgroundJobClient Jobs { get; } = new();
         public RecordingEmailService Emails { get; } = new();
+        public SettableClock Clock { get; } = new();
         public string UploadFolder { get; } = Path.Combine(Path.GetTempPath(), $"leadtracker-uploads-{Guid.NewGuid():N}");
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -91,6 +93,8 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
                 services.AddSingleton<IBackgroundJobClient>(Jobs);
                 services.RemoveAll<IEmailService>();
                 services.AddSingleton<IEmailService>(Emails);
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton<TimeProvider>(Clock);
             });
         }
     }
@@ -104,7 +108,7 @@ public sealed class TwoOrganizationsCollection : ICollectionFixture<TwoOrganizat
 
 /// <summary>
 /// Base class for API tests. The database is shared, but every test gets two new organizations
-/// and empty job and email records, so a test may change or delete anything it was given.
+/// empty job and email records and the real time, so a test may change or delete anything it was given.
 /// </summary>
 [Collection(TwoOrganizationsCollection.Name)]
 public abstract class TwoOrganizationsTest : IAsyncLifetime
@@ -124,6 +128,7 @@ public abstract class TwoOrganizationsTest : IAsyncLifetime
         Second = await OrganizationSeeder.CreateAsync(Fixture.Services, "Second");
         Fixture.Jobs.Clear();
         Fixture.Emails.Clear();
+        Fixture.Clock.Now = null;
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

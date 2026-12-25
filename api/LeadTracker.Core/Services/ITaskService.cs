@@ -50,7 +50,7 @@ public interface ITaskService
     /// <summary>
     /// Get tasks due today and this week for "My Day" view
     /// </summary>
-    Task<MyDayTasksResponseDto> GetMyDayTasksAsync();
+    Task<MyDayTasksResponseDto> GetMyDayTasksAsync(string? timeZone);
     
     /// <summary>
     /// Get upcoming tasks for the next N days

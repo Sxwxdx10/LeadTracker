@@ -147,8 +147,9 @@ test.describe('Leads - CRUD Operations', () => {
 
     test('should cancel lead deletion', async ({ page }) => {
       await openLeadDetails(page, created.name);
-      page.once('dialog', (dialog) => dialog.dismiss());
       await page.click('button:has-text("Supprimer"), button:has-text("Delete")');
+      await expect(page.getByRole('dialog').getByRole('button', { name: 'Supprimer définitivement' })).toBeVisible();
+      await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click();
 
       await verifyLeadExists(page, created.name);
     });

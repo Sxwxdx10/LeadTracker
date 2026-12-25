@@ -91,9 +91,23 @@ export const tasksApi = {
     return response.data;
   },
 
-  // Mettre à jour une tâche
-  updateTask: async (id: string, data: UpdateTaskDto): Promise<Task> => {
-    const response = await apiClient.put(`/api/tasks/${id}`, data);
+  // Mettre à jour une tâche. L'API remplace toute la tâche : ce qui n'est pas envoyé serait effacé.
+  updateTask: async (id: string, changes: UpdateTaskDto): Promise<Task> => {
+    const { data: current } = await apiClient.get<Task>(`/api/tasks/${id}`);
+    const updated = { ...current, ...changes };
+    if (
+      new Date(updated.dueDate).getTime() !== new Date(current.dueDate).getTime() ||
+      updated.hasReminder !== current.hasReminder ||
+      updated.reminderMinutesBefore !== current.reminderMinutesBefore
+    ) {
+      // Un nouveau rappel doit partir
+      updated.reminderSent = false;
+    }
+    if (updated.reminderMinutesBefore != null) {
+      // L'API recalcule le moment du rappel à partir de l'échéance
+      delete updated.reminderAt;
+    }
+    const response = await apiClient.put(`/api/tasks/${id}`, updated);
     return response.data;
   },
 

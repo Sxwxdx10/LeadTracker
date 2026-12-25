@@ -200,6 +200,7 @@ describe('tasksApi', () => {
       leadId: 'lead-1',
     }
     mockAxiosInstance.post.mockResolvedValue({ data: task })
+    mockAxiosInstance.get.mockResolvedValue({ data: task })
     mockAxiosInstance.put.mockResolvedValue({ data: { ...task, title: 'Updated' } })
     mockAxiosInstance.delete.mockResolvedValue({})
 
@@ -210,8 +211,47 @@ describe('tasksApi', () => {
     await tasksApi.deleteTask('task-1')
 
     expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/tasks', payload)
-    expect(mockAxiosInstance.put).toHaveBeenCalledWith('/api/tasks/task-1', { title: 'Updated' })
+    expect(mockAxiosInstance.put).toHaveBeenCalledWith('/api/tasks/task-1', { ...task, title: 'Updated' })
     expect(mockAxiosInstance.delete).toHaveBeenCalledWith('/api/tasks/task-1')
+  })
+
+  describe('updating a task with a reminder', () => {
+    const stored = {
+      ...task,
+      status: 'Completed',
+      isRecurring: true,
+      recurrencePattern: 'Weekly',
+      hasReminder: true,
+      reminderMinutesBefore: 60,
+      reminderAt: '2024-12-30T23:00:00Z',
+      reminderSent: true,
+    }
+    const { reminderAt: _oldReminder, ...kept } = stored
+
+    it.each([
+      ['another due date', stored, { dueDate: '2025-01-05T00:00:00Z' }, false],
+      ['another delay', stored, { reminderMinutesBefore: 15 }, false],
+      ['a reminder turned back on', { ...stored, hasReminder: false }, { hasReminder: true }, false],
+      ['only the notes', stored, { notes: 'Edited' }, true],
+      [
+        'the same due date written another way',
+        { ...stored, dueDate: '2024-12-31T00:00:00Z' },
+        { dueDate: '2024-12-31T00:00:00.000Z' },
+        true,
+      ],
+    ])('%s: keeps the rest, and only a new reminder is sent again', async (_change, current, changes, reminderSent) => {
+      mockAxiosInstance.get.mockResolvedValue({ data: current })
+      mockAxiosInstance.put.mockResolvedValue({ data: current })
+
+      await tasksApi.updateTask('task-1', changes)
+
+      expect(mockAxiosInstance.put).toHaveBeenCalledWith('/api/tasks/task-1', {
+        ...kept,
+        dueDate: current.dueDate,
+        ...changes,
+        reminderSent,
+      })
+    })
   })
 
   it('loads activities and comments, then mutates comments', async () => {

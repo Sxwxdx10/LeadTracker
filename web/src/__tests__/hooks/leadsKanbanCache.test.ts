@@ -250,9 +250,21 @@ describe('useLeads hooks', () => {
     expect(mockedToast.error).toHaveBeenCalledWith('Bad update')
 
     await act(async () => {
-      await expect(remove.result.current.mutateAsync('lead-1')).rejects.toBeTruthy()
+      await expect(remove.result.current.mutateAsync({ id: 'lead-1' })).rejects.toBeTruthy()
     })
     expect(mockedToast.error).toHaveBeenCalledWith('Erreur lors de la suppression du lead')
+  })
+
+  it('leaves it to the dialog when the lead still has tasks to confirm', async () => {
+    mockedLeadsApi.deleteLead.mockRejectedValue({ response: { status: 409, data: { message: 'Has tasks', tasks: [] } } })
+    mockedToast.error.mockClear()
+    const { Wrapper } = createWrapper()
+    const { result } = renderHook(() => useDeleteLead(), { wrapper: Wrapper })
+
+    await act(async () => {
+      await expect(result.current.mutateAsync({ id: 'lead-1' })).rejects.toBeTruthy()
+    })
+    expect(mockedToast.error).not.toHaveBeenCalled()
   })
 
   it('deletes a lead and toasts success', async () => {
@@ -260,7 +272,7 @@ describe('useLeads hooks', () => {
     const { result } = renderHook(() => useDeleteLead(), { wrapper: Wrapper })
 
     await act(async () => {
-      await result.current.mutateAsync('lead-1')
+      await result.current.mutateAsync({ id: 'lead-1' })
     })
     expect(mockedToast.success).toHaveBeenCalledWith('Lead supprimé avec succès')
   })

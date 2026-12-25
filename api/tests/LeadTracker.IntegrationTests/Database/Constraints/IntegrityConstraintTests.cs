@@ -230,7 +230,7 @@ public class IntegrityConstraintTests : IntegrityConstraintTestBase
         await Context.Tasks.AddAsync(task);
         await Context.SaveChangesAsync();
 
-        // Delete lead - should succeed in multi-tenant architecture
+        // Delete lead - its tasks go with it
         Context.Leads.Remove(lead);
         await Context.SaveChangesAsync();
 
@@ -239,7 +239,7 @@ public class IntegrityConstraintTests : IntegrityConstraintTestBase
         var remainingLeads = await Context.Leads.Where(l => l.OrganizationId == orgId).CountAsync();
         var remainingStages = await Context.Stages.Where(s => s.OrganizationId == orgId).CountAsync();
         
-        remainingTasks.Should().Be(1); // Tasks should remain with null LeadId
+        remainingTasks.Should().Be(0); // Tasks are deleted with their lead (issue 72)
         remainingLeads.Should().Be(0); // Lead should be deleted
         remainingStages.Should().Be(1); // Stage should remain
     }

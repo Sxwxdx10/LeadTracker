@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Task, TaskPriority } from '@/types/task';
 import EmptyState from '@/components/ui/empty-state';
 import Loading from '@/components/ui/loading';
-import { formatDate } from '@/lib/utils';
+import { formatLocalDate } from '@/lib/utils';
 
 interface TasksListProps {
   tasks: Task[];
@@ -121,7 +121,7 @@ export default function TasksList({ tasks, loading = false, onEdit, onDelete, on
             <div className="flex items-center gap-4 text-sm text-gray-500">
               <div className="flex items-center gap-1">
                 <CalendarDaysIcon className="h-4 w-4" />
-                {formatDate(task.dueDate)}
+                {formatLocalDate(task.dueDate)}
               </div>
               {task.assignedUserName && (
                 <div className="flex items-center gap-1">

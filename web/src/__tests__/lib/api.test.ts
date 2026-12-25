@@ -160,6 +160,15 @@ describe('leadsApi', () => {
       
       expect(mockAxiosInstance.delete).toHaveBeenCalledWith('/api/leads/1')
     })
+
+    it('sends what the user confirmed when the lead has tasks', async () => {
+      mockAxiosInstance.delete.mockResolvedValue({})
+      const confirmation = { confirmedTaskIds: ['task-1'], confirmedTwice: true }
+
+      await leadsApi.deleteLead('1', confirmation)
+
+      expect(mockAxiosInstance.delete).toHaveBeenCalledWith('/api/leads/1', { data: confirmation })
+    })
   })
 
   describe('getLeadStats', () => {

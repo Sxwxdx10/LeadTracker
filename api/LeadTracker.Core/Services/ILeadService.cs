@@ -29,9 +29,10 @@ public interface ILeadService
     Task<LeadResponseDto?> UpdateLeadAsync(Guid id, UpdateLeadDto updateDto);
     
     /// <summary>
-    /// Delete a lead
+    /// Delete a lead and its tasks. If it has tasks, nothing is deleted unless every one of them was confirmed, twice.
     /// </summary>
-    Task<bool> DeleteLeadAsync(Guid id);
+    /// <returns>The tasks still to confirm, empty once the lead is deleted, or null if there is no such lead</returns>
+    Task<List<LeadTaskToDeleteDto>?> DeleteLeadAsync(Guid id, DeleteLeadDto? confirmation);
     
     /// <summary>
     /// Get lead statistics for the current organization
