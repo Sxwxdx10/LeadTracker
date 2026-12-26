@@ -34,6 +34,13 @@ public interface IEmailService
     /// <param name="reminder">Task reminder details</param>
     /// <returns>True if email was sent successfully</returns>
     Task<bool> SendTaskReminderEmailAsync(TaskReminderEmail reminder);
+
+    /// <summary>
+    /// Send the digest of the day
+    /// </summary>
+    /// <param name="digest">The tasks of the day</param>
+    /// <returns>True if email was sent successfully</returns>
+    Task<bool> SendDailyDigestEmailAsync(DailyDigestEmail digest);
 }
 
 /// <summary>
@@ -87,4 +94,28 @@ public class TaskReminderEmail
     public string? LeadTitle { get; set; }
     public string OrganizationName { get; set; } = string.Empty;
     public string TaskUrl { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Daily digest email model. Its dates are in the organization's time zone.
+/// </summary>
+public class DailyDigestEmail
+{
+    public string ToEmail { get; set; } = string.Empty;
+    public string ToName { get; set; } = string.Empty;
+    public string OrganizationName { get; set; } = string.Empty;
+    public DateTime Day { get; set; }
+    public List<DailyDigestTask> Tasks { get; set; } = new();
+    public string TasksUrl { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// A task of the daily digest
+/// </summary>
+public class DailyDigestTask
+{
+    public string Title { get; set; } = string.Empty;
+    public DateTime DueDate { get; set; }
+    public string Priority { get; set; } = string.Empty;
+    public string? LeadTitle { get; set; }
 }

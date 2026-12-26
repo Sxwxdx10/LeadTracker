@@ -22,15 +22,15 @@ internal static class DateTimeExtensions
     public static string ToText(this DateTime date, TimeZoneInfo timeZone) =>
         TimeZoneInfo.ConvertTimeFromUtc(date.AsUtc(), timeZone).ToString("dd/MM/yyyy 'à' HH:mm", CultureInfo.InvariantCulture);
 
-    /// <summary>The moment, in UTC, when a day starts in this time zone.</summary>
-    public static DateTime StartOfDay(this TimeZoneInfo timeZone, DateTime day)
+    /// <summary>The moment, in UTC, when the clocks of this time zone show this time, such as the start of a day.</summary>
+    public static DateTime ToUtc(this TimeZoneInfo timeZone, DateTime localTime)
     {
-        // Where the clock moves forward at midnight, the day starts later.
-        while (timeZone.IsInvalidTime(day))
+        // Where the clock moves forward, some times do not exist: the next one that does is used.
+        while (timeZone.IsInvalidTime(localTime))
         {
-            day = day.AddMinutes(30);
+            localTime = localTime.AddMinutes(30);
         }
 
-        return TimeZoneInfo.ConvertTimeToUtc(day, timeZone);
+        return TimeZoneInfo.ConvertTimeToUtc(localTime, timeZone);
     }
 }

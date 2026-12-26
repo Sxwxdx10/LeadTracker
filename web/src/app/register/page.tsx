@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Loading from '@/components/ui/loading';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import { browserTimeZone } from '@/lib/timeZones';
 
 function RegisterForm() {
   const router = useRouter();
@@ -109,7 +110,7 @@ function RegisterForm() {
         await registerWithInvitation(invitationRequest);
       } else {
         // Inscription normale (création d'organisation)
-        await register(formData);
+        await register({ ...formData, timeZone: browserTimeZone() });
       }
       router.push('/leads');
     } catch (error: any) {

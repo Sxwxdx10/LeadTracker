@@ -67,6 +67,8 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
         }
     }
 
+    public HttpClient CreateAnonymousClient() => _factory.CreateClient();
+
     public HttpClient CreateClient(SeededUser user)
     {
         var client = _factory.CreateClient();
@@ -161,7 +163,7 @@ public abstract class TwoOrganizationsTest : IAsyncLifetime
     protected SeededOrganization First { get; private set; } = null!;
     protected SeededOrganization Second { get; private set; } = null!;
 
-    public async Task InitializeAsync()
+    public virtual async Task InitializeAsync()
     {
         First = await OrganizationSeeder.CreateAsync(Fixture.Services, "First");
         Second = await OrganizationSeeder.CreateAsync(Fixture.Services, "Second");

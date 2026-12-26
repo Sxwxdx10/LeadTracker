@@ -16,6 +16,7 @@ export interface RegisterRequest {
   organizationName: string;
   organizationDescription?: string;
   organizationDomain?: string;
+  timeZone?: string;
 }
 
 export interface ResetPasswordRequest {

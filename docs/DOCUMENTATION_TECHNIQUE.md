@@ -380,7 +380,7 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 **Types de jobs** :
 
 1. **Recurring** : Tâches planifiées
-   - Résumés quotidiens à 7h00 (timezone utilisateur)
+   - Résumés quotidiens à 7h00 (fuseau horaire de l'organisation)
    - Calcul métriques hebdomadaires
 
 2. **Fire-and-forget** : Tâches immédiates

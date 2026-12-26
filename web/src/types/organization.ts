@@ -229,16 +229,3 @@ export const SUPPORTED_CURRENCIES = [
   { code: 'CAD', name: 'Dollar canadien', symbol: 'CA$' },
   { code: 'GBP', name: 'Livre sterling', symbol: '£' }
 ] as const;
-
-// Fuseaux horaires
-export const TIMEZONES = [
-  { value: 'UTC', label: 'UTC' },
-  { value: 'America/New_York', label: 'Eastern Time (ET)' },
-  { value: 'America/Chicago', label: 'Central Time (CT)' },
-  { value: 'America/Denver', label: 'Mountain Time (MT)' },
-  { value: 'America/Los_Angeles', label: 'Pacific Time (PT)' },
-  { value: 'America/Toronto', label: 'Toronto (EST/EDT)' },
-  { value: 'Europe/London', label: 'London (GMT/BST)' },
-  { value: 'Europe/Paris', label: 'Paris (CET/CEST)' },
-  { value: 'Europe/Berlin', label: 'Berlin (CET/CEST)' }
-] as const;

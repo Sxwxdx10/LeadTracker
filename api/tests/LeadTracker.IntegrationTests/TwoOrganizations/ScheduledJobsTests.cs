@@ -82,6 +82,22 @@ public class ScheduledJobsTests : TwoOrganizationsTest
         (await CopiesAsync(task)).Select(copy => copy.DueDate).Should().Equal(next.Select(At));
     }
 
+    [Theory]
+    [InlineData("Daily", "2027-03-13T14:00:00Z", "2027-03-14T13:00:00Z")] // 9:00 in Toronto, before and after the clock change
+    [InlineData("Weekly", "2027-03-10T04:59:59.999Z", "2027-03-17T03:59:59.999Z")] // The end of 9 March, for a task with no time
+    [InlineData("Weekly", "2027-03-07T07:30:00Z", "2027-03-14T07:00:00Z")] // 2:30 does not exist on 14 March: 3:00 is next
+    [InlineData("Monthly", "2027-01-31T04:59:59.999Z", "2027-03-01T04:59:59.999Z")] // The end of 30 January, then of 28 February
+    public async Task RepeatedTask_KeepsItsLocalTime(string pattern, string first, string next)
+    {
+        await ChangeAsync(context => context.Organizations.Where(o => o.Id == First.Id).ExecuteUpdateAsync(o => o.SetProperty(x => x.TimeZone, "America/Toronto")));
+        DateTime Utc(string date) => DateTime.Parse(date, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal);
+        var task = await CreateAsync(Utc(first), new { isRecurring = true, recurrencePattern = pattern });
+
+        await RepeatAsync(Utc(next).AddDays(-1));
+
+        (await CopiesAsync(task)).First().DueDate.Should().Be(Utc(next));
+    }
+
     [Fact]
     public async Task CopyThatWasDeletedOrMoved_IsNotCreatedAgain()
     {

@@ -46,7 +46,7 @@ The owner supplied no numeric objective, baseline, or Passable / Good / Excellen
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OKR-1 — Tester path | A registered Admin finishes the [#38](https://github.com/Sxwxdx10/LeadTracker/issues/38) path with no mock screen | First path shipped (PR #50, #59); remaining issues open | Not set | Not set | Not set | Manual path + CI e2e | E01, E04 |
 | OKR-2 — Beta gate | Remaining [#47](https://github.com/Sxwxdx10/LeadTracker/issues/47) Done-when checks are true | Partial after PR #59 | Not set | Not set | Not set | Security checks, restore, deploy | E02 |
-| OKR-3 — Follow-up | Single-tenant reminder proven; real digest email | Jobs scheduled; digest is in-app only ([#48](https://github.com/Sxwxdx10/LeadTracker/issues/48)) | Not set | Not set | Not set | Live proof + SMTP receipt | E03 |
+| OKR-3 — Follow-up | Single-tenant reminder proven; real digest email | Jobs scheduled; digest in the app and by email, no real SMTP proof yet ([#48](https://github.com/Sxwxdx10/LeadTracker/issues/48)) | Not set | Not set | Not set | Live proof + SMTP receipt | E03 |
 | OKR-4 — Reviewed capture | A tester saves lead + next step from each source | Not shipped ([#51](https://github.com/Sxwxdx10/LeadTracker/issues/51)–[#57](https://github.com/Sxwxdx10/LeadTracker/issues/57)) | Not set | Not set | Not set | Tester path per source | E05 |
 
 Counter-metrics: none were chosen. OQ-P2.
@@ -183,7 +183,7 @@ Saved for this epic:
 CAP-3. Proof of reminder isolation; real digest email. Done when [#48](https://github.com/Sxwxdx10/LeadTracker/issues/48) is closed. OKR-3. Waits on E02 for production SMTP/TLS email.
 
 Saved for this epic:
-- Digest via Brevo free plan over SMTP, existing MailKit EmailService.
+- Digest via Brevo free plan over SMTP, existing MailKit EmailService. It leaves at 7:00 in the organization's time zone, taken from the browser at sign-up and editable in the settings.
 - Same SMTP setup as invitation/reset.
 
 ### E04: Remaining product and Relansly brand
@@ -215,8 +215,7 @@ Saved for this epic:
 | OQ-P7 | Voice transcription: where and which service (#56) | E05 | Before #56 |
 | OQ-P8 | Off-server backup destination | E02 | Before the beta gate |
 | OQ-P9 | TLS proxy name (Nginx exists locally) | E02 | Before beta deploy |
-| OQ-P10 | Digest timezone outside Toronto standard time | E03 | With #48 |
 | OQ-P11 | Application Insights in beta, or Serilog logs only | E02 | Before the VPS |
 | OQ-P12 | Should full-browser e2e on `main` get its own GitHub issue? | Owner | Before E01 |
 
-Risks: `deploy.yml` and ADR-008 still describe Azure; following them as-is would miss the OVH/GHCR target. `LanguageProvider` is not mounted in the app. Default currency display is still USD. The digest is scheduled at 11:00 UTC.
+Risks: `deploy.yml` and ADR-008 still describe Azure; following them as-is would miss the OVH/GHCR target. `LanguageProvider` is not mounted in the app. Default currency display is still USD.

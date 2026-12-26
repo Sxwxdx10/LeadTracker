@@ -204,6 +204,10 @@ Chaque colonne du Kanban affiche :
 3. Modifiez la date du rappel si nécessaire
 4. Enregistrez
 
+### Résumé du jour
+
+Chaque matin à 7 h, vous recevez une notification et un email avec vos tâches de la journée. Si vous n'avez rien de prévu, rien n'est envoyé. L'heure suit le fuseau horaire de l'organisation, qu'un administrateur peut changer dans **Paramètres** > **Organisation**.
+
 ### Répéter une tâche
 
 En créant une tâche, activez **"Récurrence"** et choisissez la fréquence, l'intervalle et, si besoin, la date de fin (ce jour est inclus). Les tâches de la semaine à venir sont ajoutées chaque nuit, chacune avec son propre rappel. Une tâche ajoutée que vous déplacez ou supprimez n'est pas créée à nouveau, et déplacer la première tâche ne change pas les suivantes.
@@ -417,6 +421,7 @@ Disponibles uniquement pour les administrateurs :
    - **Logo** (optionnel)
    - **Adresse** (optionnel)
    - **Téléphone** (optionnel)
+   - **Fuseau horaire** : pour les dates des notifications, les rappels et le résumé du jour
 
 ### Paramètres du pipeline
 
