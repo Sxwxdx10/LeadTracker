@@ -3,8 +3,8 @@
 Index des documents de planification BMAD, versionnés dans le dépôt.  
 Index of the BMAD planning documents, versioned in the repository.
 
-Le produit s’appelle **Relansly**. Le dépôt, les dossiers, les projets .NET et une partie de l’UI utilisent encore LeadTracker / Lead Tracker.  
-The product is named **Relansly**. The repository, folders, .NET projects, and some UI copy still use LeadTracker / Lead Tracker.
+Le produit s’appelle **Relansly**. Le dépôt, les dossiers, les projets .NET et les images Docker gardent le nom LeadTracker.  
+The product is named **Relansly**. The repository, folders, .NET projects, and Docker images keep the name LeadTracker.
 
 Chaque document existe en français (`*.fr.md`) puis en anglais (`*.en.md`).  
 Each document exists in French (`*.fr.md`) and English (`*.en.md`).

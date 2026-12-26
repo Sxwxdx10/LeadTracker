@@ -1,8 +1,8 @@
-# Documentation Technique - LeadTracker
+# Documentation Technique - Relansly
 
 **Version:** 1.0  
 **Date:** Décembre 2025  
-**Équipe:** LeadTracker (EQ24)  
+**Équipe:** Relansly (EQ24)  
 **Projet:** IFT696 - Projet d'informatique
 
 ---
@@ -30,7 +30,7 @@
 
 ### Description du projet
 
-LeadTracker est une application web de gestion de leads (prospects) conçue pour les petites organisations (PME, associations, clubs). L'application permet de gérer un pipeline de ventes via un tableau Kanban, de créer des tâches et rappels, de rechercher et filtrer des leads, et de générer des rapports simples.
+Relansly est une application web de gestion de leads (prospects) conçue pour les petites organisations (PME, associations, clubs). L'application permet de gérer un pipeline de ventes via un tableau Kanban, de créer des tâches et rappels, de rechercher et filtrer des leads, et de générer des rapports simples.
 
 ### Objectifs techniques
 
@@ -651,5 +651,5 @@ docker-compose logs -f api
 
 **Dernière mise à jour :** Décembre 2025  
 **Version :** 1.0  
-**Équipe LeadTracker (EQ24)**
+**Équipe Relansly (EQ24)**
 

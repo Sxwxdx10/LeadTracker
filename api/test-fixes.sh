@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# Script to test the fixes applied to the Lead Tracker API
+# Script to test the fixes applied to the Relansly API
 # This script runs specific test categories to verify our fixes
 
-echo "🔧 Testing Lead Tracker API Fixes"
+echo "🔧 Testing Relansly API Fixes"
 echo "=================================="
 
 # Set environment variables

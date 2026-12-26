@@ -3,6 +3,7 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { Logo } from '@/components/ui/logo';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoginRequest } from '@/types/auth';
 import { Button } from '@/components/ui/button';
@@ -92,10 +93,7 @@ export default function LoginPage() {
               className="flex items-center hover:opacity-80 transition-opacity"
               aria-label="Retour à la page d'accueil"
             >
-              <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center mr-3">
-                <span className="text-white font-bold text-sm">LT</span>
-              </div>
-              <span className="text-xl font-bold text-gray-900">Lead Tracker</span>
+              <Logo />
             </Link>
             </div>
           </div>

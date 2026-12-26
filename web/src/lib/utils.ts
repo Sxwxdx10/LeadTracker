@@ -44,10 +44,16 @@ export function formatDateTime(dateString?: string) {
   }).format(new Date(dateString));
 }
 
-export function formatCurrency(value?: number) {
-  if (!value) return '-';
-  return new Intl.NumberFormat('en-US', {
+/** An amount in Canadian dollars, the currency of the product. */
+export function formatAmount(value: number, fractionDigits = 2) {
+  return new Intl.NumberFormat('fr-CA', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'CAD',
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(value);
+}
+
+export function formatCurrency(value?: number) {
+  return value ? formatAmount(value) : '-';
 }

@@ -140,7 +140,7 @@ Fait. La fiche affiche activités, commentaires avec réponses et pièces jointe
 
 ### S-E04-3 — Issue #49 — marque UI Relansly
 
-Nom décidé le 2026-12-23. L’UI, `layout.tsx`, manifeste et README disent encore Lead Tracker. Logo aligné sur Relansly encore ouvert.
+Fait. Le nom est décidé depuis le 2026-12-23. Logo choisi le 2026-12-26 : un y qui monte en flèche, et « Relansly » dont le trait souligne le nom puis remonte par le y (`web/src/components/ui/logo.tsx`).
 
 ### S-E04-4 — Issue #49 + décision — UI bilingue, français d’abord
 
@@ -148,11 +148,11 @@ Nom décidé le 2026-12-23. L’UI, `layout.tsx`, manifeste et README disent enc
 
 ### S-E04-5 — Issue #49 + décision — devise CAD
 
-Le code formate encore souvent en USD. CAD est déjà une option d’organisation.
+Fait. Tous les montants s’affichent en dollars canadiens (`formatAmount`).
 
 ### S-E04-6 — Issue #49 — indexation de production
 
-Rester noindex tant que le nom n’est pas public. Domaine : OQ-P3. USPTO / marques / réseaux : OQ-P4.
+Prêt : construire l’image web avec `NEXT_PUBLIC_ALLOW_INDEXING=true` et `NEXT_PUBLIC_APP_URL`. Rester noindex tant que le nom n’est pas public. Domaine : OQ-P3. USPTO / marques / réseaux : OQ-P4.
 
 ## E05 — Capture
 

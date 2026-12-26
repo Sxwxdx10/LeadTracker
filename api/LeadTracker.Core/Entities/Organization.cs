@@ -22,7 +22,7 @@ public class Organization : BaseEntity
     public string? TimeZone { get; set; } = "UTC";
     
     [MaxLength(5)]
-    public string? Currency { get; set; } = "USD";
+    public string? Currency { get; set; } = "CAD";
     
     public bool IsActive { get; set; } = true;
     

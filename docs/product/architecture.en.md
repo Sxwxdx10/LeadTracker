@@ -155,7 +155,7 @@ The choice of a transcription service, server OCR, or an LLM is not made (OQ-P6,
 | Routes | `/api/...` |
 | IDs | GUID |
 | UI language | FR first, then EN; keep `web/src/locales/fr.json` and `en.json` in sync |
-| Currency | CAD (decision 2026-12-23; code still often displays USD) |
+| Currency | CAD (decision 2026-12-23) |
 | Browser auth | Bearer + `X-Org-Id` from the stored organization (`web/src/lib/api.ts`) |
 | Jobs | Hangfire + PostgreSQL; dashboard off unless `Hangfire__EnableDashboard=true` |
 | Logs | Serilog |

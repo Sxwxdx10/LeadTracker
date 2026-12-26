@@ -1,6 +1,6 @@
-# Guide des États de Chargement - Lead Tracker
+# Guide des États de Chargement - Relansly
 
-Ce guide présente les améliorations apportées aux états de chargement dans l'application Lead Tracker, incluant les squelettes de chargement, les indicateurs de progression, et les boutons avec états de chargement.
+Ce guide présente les améliorations apportées aux états de chargement dans l'application Relansly, incluant les squelettes de chargement, les indicateurs de progression, et les boutons avec états de chargement.
 
 ## Composants Disponibles
 

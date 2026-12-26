@@ -1,8 +1,8 @@
-# Manuel Utilisateur - LeadTracker
+# Manuel Utilisateur - Relansly
 
 **Version:** 1.0  
 **Date:** Décembre 2025  
-**Équipe:** LeadTracker (EQ24)
+**Équipe:** Relansly (EQ24)
 
 ---
 
@@ -24,9 +24,9 @@
 
 ## Introduction
 
-### Qu'est-ce que LeadTracker ?
+### Qu'est-ce que Relansly ?
 
-LeadTracker est une application web de gestion de leads (prospects) conçue spécialement pour les petites organisations (PME, associations, clubs). Elle vous permet de suivre vos prospects, gérer votre pipeline de ventes, planifier des tâches et générer des rapports simples.
+Relansly est une application web de gestion de leads (prospects) conçue spécialement pour les petites organisations (PME, associations, clubs). Elle vous permet de suivre vos prospects, gérer votre pipeline de ventes, planifier des tâches et générer des rapports simples.
 
 ### Fonctionnalités principales
 
@@ -44,7 +44,7 @@ LeadTracker est une application web de gestion de leads (prospects) conçue spé
 
 ### Créer un compte
 
-1. Accédez à la page d'inscription de LeadTracker
+1. Accédez à la page d'inscription de Relansly
 2. Remplissez le formulaire :
    - **Email** : Votre adresse email professionnelle
    - **Mot de passe** : Minimum 8 caractères avec majuscules, minuscules et chiffres
@@ -64,7 +64,7 @@ Lors de votre première connexion, vous verrez :
 
 ### Interface principale
 
-L'interface de LeadTracker est organisée en plusieurs sections :
+L'interface de Relansly est organisée en plusieurs sections :
 
 - **Menu latéral** : Navigation entre les différentes sections
 - **Zone principale** : Contenu de la section active
@@ -326,7 +326,7 @@ Sélectionnez la période à analyser :
 
 #### Format du fichier
 
-La première ligne contient les en-têtes, en français ou en anglais. LeadTracker trouve lui-même les colonnes et le séparateur (virgule, point-virgule ou tabulation), et lit les accents d'un fichier enregistré par Excel.
+La première ligne contient les en-têtes, en français ou en anglais. Relansly trouve lui-même les colonnes et le séparateur (virgule, point-virgule ou tabulation), et lit les accents d'un fichier enregistré par Excel.
 
 Chaque ligne doit contenir :
 - **Courriel** ou **Téléphone**
@@ -459,7 +459,7 @@ Configurez comment vous recevez les notifications :
 **Q: Combien de leads puis-je créer ?**  
 R: Il n'y a pas de limite au nombre de leads que vous pouvez créer.
 
-**Q: Puis-je utiliser LeadTracker avec plusieurs organisations ?**  
+**Q: Puis-je utiliser Relansly avec plusieurs organisations ?**  
 R: Non, chaque compte est lié à une seule organisation. Si vous travaillez pour plusieurs organisations, vous devrez créer un compte séparé pour chacune.
 
 **Q: Mes données sont-elles sécurisées ?**  
@@ -467,11 +467,11 @@ R: Oui, chaque organisation a son propre espace isolé. Vos données ne sont acc
 
 ### Questions techniques
 
-**Q: Puis-je accéder à LeadTracker depuis mon téléphone ?**  
-R: Oui, LeadTracker est une application web responsive qui fonctionne sur mobile, tablette et ordinateur.
+**Q: Puis-je accéder à Relansly depuis mon téléphone ?**  
+R: Oui, Relansly est une application web responsive qui fonctionne sur mobile, tablette et ordinateur.
 
 **Q: Puis-je synchroniser mes données avec d'autres outils ?**  
-R: Actuellement, LeadTracker supporte l'import/export CSV. Les intégrations avec d'autres outils (Google Sheets, etc.) sont prévues pour une version future.
+R: Actuellement, Relansly supporte l'import/export CSV. Les intégrations avec d'autres outils (Google Sheets, etc.) sont prévues pour une version future.
 
 **Q: Que se passe-t-il si j'oublie mon mot de passe ?**  
 R: Cliquez sur "Mot de passe oublié" sur la page de connexion. Vous recevrez un email avec un lien pour réinitialiser votre mot de passe.
@@ -507,5 +507,5 @@ Si vous rencontrez un bug ou un problème :
 
 **Dernière mise à jour :** Décembre 2025  
 **Version du manuel :** 1.0  
-**Équipe LeadTracker (EQ24)**
+**Équipe Relansly (EQ24)**
 

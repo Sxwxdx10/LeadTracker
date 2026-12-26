@@ -155,7 +155,7 @@ Le choix d’un service de transcription, d’un OCR serveur, ou d’un LLM n’
 | Routes | `/api/...` |
 | IDs | GUID |
 | Langue UI | FR d’abord, EN ensuite ; `web/src/locales/fr.json` et `en.json` synchronisés |
-| Devise | CAD (décision 2026-12-23 ; le code affiche encore souvent USD) |
+| Devise | CAD (décision 2026-12-23) |
 | Auth navigateur | Bearer + `X-Org-Id` depuis l’organisation stockée (`web/src/lib/api.ts`) |
 | Jobs | Hangfire + PostgreSQL ; dashboard off sauf `Hangfire__EnableDashboard=true` |
 | Logs | Serilog |

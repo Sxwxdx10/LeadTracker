@@ -33,7 +33,7 @@ public class EmailService : IEmailService
         _smtpUser = _configuration["Email:SmtpUser"] ?? string.Empty;
         _smtpPassword = _configuration["Email:SmtpPassword"] ?? string.Empty;
         _fromAddress = _configuration["Email:FromAddress"] ?? "noreply@leadtracker.local";
-        _fromName = _configuration["Email:FromName"] ?? "Lead Tracker";
+        _fromName = _configuration["Email:FromName"] ?? "Relansly";
     }
 
     private SecureSocketOptions SmtpSecurity()
@@ -57,7 +57,7 @@ public class EmailService : IEmailService
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(_fromName, _fromAddress));
             message.To.Add(new MailboxAddress(invitation.ToName, invitation.ToEmail));
-            message.Subject = $"Invitation to join {invitation.OrganizationName} on Lead Tracker";
+            message.Subject = $"Invitation to join {invitation.OrganizationName} on Relansly";
 
             var bodyBuilder = new BodyBuilder();
             bodyBuilder.HtmlBody = GenerateInvitationEmailHtml(invitation);
@@ -93,7 +93,7 @@ public class EmailService : IEmailService
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(_fromName, _fromAddress));
             message.To.Add(new MailboxAddress(resetRequest.ToName, resetRequest.ToEmail));
-            message.Subject = "Reset your Lead Tracker password";
+            message.Subject = "Reset your Relansly password";
 
             var bodyBuilder = new BodyBuilder();
             bodyBuilder.HtmlBody = GeneratePasswordResetEmailHtml(resetRequest);
@@ -129,7 +129,7 @@ public class EmailService : IEmailService
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(_fromName, _fromAddress));
             message.To.Add(new MailboxAddress(verification.ToName, verification.ToEmail));
-            message.Subject = "Verify your Lead Tracker email address";
+            message.Subject = "Verify your Relansly email address";
 
             var bodyBuilder = new BodyBuilder();
             bodyBuilder.HtmlBody = GenerateEmailVerificationHtml(verification);
@@ -182,8 +182,8 @@ public class EmailService : IEmailService
         </div>
         <div class='content'>
             <p>Hello {invitation.ToName},</p>
-            <p>{invitation.InviterName} has invited you to join <strong>{invitation.OrganizationName}</strong> on Lead Tracker as a <strong>{invitation.Role}</strong>.</p>
-            <p>Lead Tracker is a powerful CRM tool that will help you manage your leads and grow your business.</p>
+            <p>{invitation.InviterName} has invited you to join <strong>{invitation.OrganizationName}</strong> on Relansly as a <strong>{invitation.Role}</strong>.</p>
+            <p>Relansly is a powerful CRM tool that will help you manage your leads and grow your business.</p>
             <p>Click the button below to accept your invitation and get started:</p>
             <p style='text-align: center;'>
                 <a href='{invitation.InvitationUrl}' class='button'>Accept Invitation</a>
@@ -194,7 +194,7 @@ public class EmailService : IEmailService
         </div>
         <div class='footer'>
             <p>If you didn't expect this invitation, you can safely ignore this email.</p>
-            <p>© 2024 Lead Tracker. All rights reserved.</p>
+            <p>© {DateTime.UtcNow.Year} Relansly. All rights reserved.</p>
         </div>
     </div>
 </body>
@@ -208,9 +208,9 @@ You're invited to join {invitation.OrganizationName}
 
 Hello {invitation.ToName},
 
-{invitation.InviterName} has invited you to join {invitation.OrganizationName} on Lead Tracker as a {invitation.Role}.
+{invitation.InviterName} has invited you to join {invitation.OrganizationName} on Relansly as a {invitation.Role}.
 
-Lead Tracker is a powerful CRM tool that will help you manage your leads and grow your business.
+Relansly is a powerful CRM tool that will help you manage your leads and grow your business.
 
 To accept your invitation, click this link:
 {invitation.InvitationUrl}
@@ -219,7 +219,7 @@ This invitation will expire in 7 days.
 
 If you didn't expect this invitation, you can safely ignore this email.
 
-© 2024 Lead Tracker. All rights reserved.";
+© {DateTime.UtcNow.Year} Relansly. All rights reserved.";
     }
 
     private string GeneratePasswordResetEmailHtml(PasswordResetEmail resetRequest)
@@ -246,7 +246,7 @@ If you didn't expect this invitation, you can safely ignore this email.
         </div>
         <div class='content'>
             <p>Hello {resetRequest.ToName},</p>
-            <p>We received a request to reset your password for your Lead Tracker account.</p>
+            <p>We received a request to reset your password for your Relansly account.</p>
             <p>Click the button below to reset your password:</p>
             <p style='text-align: center;'>
                 <a href='{resetRequest.ResetUrl}' class='button'>Reset Password</a>
@@ -257,7 +257,7 @@ If you didn't expect this invitation, you can safely ignore this email.
             <p>If you didn't request a password reset, you can safely ignore this email.</p>
         </div>
         <div class='footer'>
-            <p>© 2024 Lead Tracker. All rights reserved.</p>
+            <p>© {DateTime.UtcNow.Year} Relansly. All rights reserved.</p>
         </div>
     </div>
 </body>
@@ -271,7 +271,7 @@ Reset your password
 
 Hello {resetRequest.ToName},
 
-We received a request to reset your password for your Lead Tracker account.
+We received a request to reset your password for your Relansly account.
 
 To reset your password, click this link:
 {resetRequest.ResetUrl}
@@ -280,7 +280,7 @@ This link will expire in 1 hour for security reasons.
 
 If you didn't request a password reset, you can safely ignore this email.
 
-© 2024 Lead Tracker. All rights reserved.";
+© {DateTime.UtcNow.Year} Relansly. All rights reserved.";
     }
 
     private string GenerateEmailVerificationHtml(EmailVerificationEmail verification)
@@ -307,7 +307,7 @@ If you didn't request a password reset, you can safely ignore this email.
         </div>
         <div class='content'>
             <p>Hello {verification.ToName},</p>
-            <p>Welcome to Lead Tracker! Please verify your email address to complete your account setup.</p>
+            <p>Welcome to Relansly! Please verify your email address to complete your account setup.</p>
             <p>Click the button below to verify your email:</p>
             <p style='text-align: center;'>
                 <a href='{verification.VerificationUrl}' class='button'>Verify Email</a>
@@ -317,7 +317,7 @@ If you didn't request a password reset, you can safely ignore this email.
             <p>This verification link will expire in 24 hours.</p>
         </div>
         <div class='footer'>
-            <p>© 2024 Lead Tracker. All rights reserved.</p>
+            <p>© {DateTime.UtcNow.Year} Relansly. All rights reserved.</p>
         </div>
     </div>
 </body>
@@ -331,14 +331,14 @@ Verify your email address
 
 Hello {verification.ToName},
 
-Welcome to Lead Tracker! Please verify your email address to complete your account setup.
+Welcome to Relansly! Please verify your email address to complete your account setup.
 
 To verify your email, click this link:
 {verification.VerificationUrl}
 
 This verification link will expire in 24 hours.
 
-© 2024 Lead Tracker. All rights reserved.";
+© {DateTime.UtcNow.Year} Relansly. All rights reserved.";
     }
 
     public async Task<bool> SendTaskReminderEmailAsync(TaskReminderEmail reminder)
@@ -441,7 +441,7 @@ This verification link will expire in 24 hours.
         </div>
         <div class='footer'>
             <p>Vous recevez cet email car vous êtes assigné à cette tâche dans {reminder.OrganizationName}.</p>
-            <p>© 2024 Lead Tracker. Tous droits réservés.</p>
+            <p>© {DateTime.UtcNow.Year} Relansly. Tous droits réservés.</p>
         </div>
     </div>
 </body>
@@ -479,7 +479,7 @@ Assurez-vous de compléter cette tâche avant l'échéance pour rester organisé
 ---
 Vous recevez cet email car vous êtes assigné à cette tâche dans {reminder.OrganizationName}.
 
-© 2024 Lead Tracker. Tous droits réservés.";
+© {DateTime.UtcNow.Year} Relansly. Tous droits réservés.";
     }
 
     public async Task<bool> SendDailyDigestEmailAsync(DailyDigestEmail digest)

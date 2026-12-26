@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Lead } from '@/types/lead';
-import { cn } from '@/lib/utils';
+import { cn, formatAmount } from '@/lib/utils';
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 
 interface CalendarViewProps {
@@ -346,7 +346,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                             )}
                             {lead.estimatedValue && (
                               <div className="text-xs font-semibold mt-1">
-                                ${lead.estimatedValue.toLocaleString()}
+                                {formatAmount(lead.estimatedValue, 0)}
                               </div>
                             )}
                           </div>
@@ -448,13 +448,13 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                                 <span className="font-medium">{lead.phoneNumber}</span>
                               </div>
                             )}
-                            {lead.estimatedValue !== undefined && (
+                            {lead.estimatedValue != null && (
                               <div>
                                 <span className="text-gray-500">Valeur estimée:</span>{' '}
-                                <span className="font-medium">${lead.estimatedValue.toLocaleString()}</span>
+                                <span className="font-medium">{formatAmount(lead.estimatedValue)}</span>
                               </div>
                             )}
-                            {lead.probability !== undefined && (
+                            {lead.probability != null && (
                               <div>
                                 <span className="text-gray-500">Probabilité:</span>{' '}
                                 <span className="font-medium">{lead.probability}%</span>

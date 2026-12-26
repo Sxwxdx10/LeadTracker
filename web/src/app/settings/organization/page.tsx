@@ -185,7 +185,7 @@ export default function OrganizationSettingsPage() {
         contactPhone: organization.contactPhone || '',
         website: organization.website || '',
         timeZone: organization.timeZone || 'UTC',
-        currency: organization.currency || 'USD',
+        currency: organization.currency || 'CAD',
         address: {
           street: organization.address?.street || organization.addressStreet || '',
           city: organization.address?.city || organization.addressCity || '',
@@ -222,7 +222,7 @@ export default function OrganizationSettingsPage() {
         contactPhone: organization.contactPhone || '',
         website: organization.website || '',
         timeZone: organization.timeZone || 'UTC',
-        currency: organization.currency || 'USD',
+        currency: organization.currency || 'CAD',
         address: {
           street: organization.address?.street || organization.addressStreet || '',
           city: organization.address?.city || organization.addressCity || '',
@@ -457,9 +457,9 @@ export default function OrganizationSettingsPage() {
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Domaine
+                      Identifiant de l&apos;organisation
                     </label>
-                    <p className="text-gray-900">{organization?.domain || ''}.leadtracker.app</p>
+                    <p className="text-gray-900">{organization?.domain || ''}</p>
                   </div>
 
                   <div className="md:col-span-2">

@@ -76,12 +76,7 @@ export const formatPercentage = (value: number): string => {
 /**
  * Format currency
  */
-export const formatCurrency = (value: number): string => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(value);
-};
+export { formatAmount as formatCurrency } from '@/lib/utils';
 
 /**
  * Format days

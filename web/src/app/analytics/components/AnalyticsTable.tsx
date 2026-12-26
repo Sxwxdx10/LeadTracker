@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { formatAmount } from '@/lib/utils';
 
 // Données simulées pour le tableau
 const tableData = [
@@ -61,7 +62,7 @@ export default function AnalyticsTable() {
                   </span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  ${row.revenue.toLocaleString('en-US')}
+                  {formatAmount(row.revenue, 0)}
                 </td>
               </tr>
             ))}

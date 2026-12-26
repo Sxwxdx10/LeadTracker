@@ -76,7 +76,7 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
             className={`${metric.bgColor} rounded-lg p-4 text-center`}
           >
             <metric.icon className={`h-6 w-6 ${metric.color} mx-auto mb-2`} />
-            <div className={`text-2xl font-bold ${metric.color} mb-1`}>
+            <div className={`text-lg sm:text-2xl font-bold ${metric.color} mb-1`}>
               {metric.value}
             </div>
             <div className="text-xs text-gray-600 font-medium">

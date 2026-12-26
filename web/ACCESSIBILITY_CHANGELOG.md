@@ -6,7 +6,7 @@
 
 ## Objectif
 
-Améliorer l'accessibilité de l'application Lead Tracker pour atteindre la conformité WCAG 2.1 Level AA.
+Améliorer l'accessibilité de l'application Relansly pour atteindre la conformité WCAG 2.1 Level AA.
 
 ## Nouveautés
 
@@ -305,5 +305,5 @@ logContrastResults();
 
 ## License
 
-Conforme aux standards du projet Lead Tracker.
+Conforme aux standards du projet Relansly.
 

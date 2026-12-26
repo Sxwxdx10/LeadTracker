@@ -1,6 +1,6 @@
 {
-  "name": "Lead Tracker",
-  "short_name": "Lead Tracker",
+  "name": "Relansly",
+  "short_name": "Relansly",
   "start_url": "/leads",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -11,6 +11,16 @@
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
     }
   ]
 }

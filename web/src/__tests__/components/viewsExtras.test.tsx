@@ -61,7 +61,7 @@ describe('TimelineView', () => {
     const onLeadClick = jest.fn()
     render(<TimelineView leads={[lead]} onLeadClick={onLeadClick} />)
     expect(screen.getByText(/Enterprise deal/)).toBeInTheDocument()
-    expect(screen.getByText('$25,000')).toBeInTheDocument()
+    expect(screen.getByText('25 000,00 $')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Jour' }))
     await user.click(screen.getByRole('button', { name: 'Semaine' }))
     await user.click(screen.getByRole('button', { name: 'Trimestre' }))
@@ -129,6 +129,19 @@ describe('CalendarView', () => {
     await user.click(screen.getByRole('button', { name: 'Date précédente' }))
     await user.click(screen.getByRole('button', { name: 'Date suivante' }))
     await user.click(screen.getByRole('button', { name: "Aujourd'hui" }))
+  })
+
+  it('shows the exact value of a lead, and no figure for one that has none', async () => {
+    const user = userEvent.setup()
+    // The API answers null for a value or a probability that was never entered
+    const unknown = { ...lead, id: 'lead-4', estimatedValue: null, probability: null } as unknown as Lead
+    const { rerender } = render(<CalendarView leads={[{ ...lead, estimatedValue: 1234.56 }]} />)
+    await user.click(screen.getByRole('button', { name: 'Jour' }))
+    expect(screen.getByText('1 234,56 $')).toBeInTheDocument()
+
+    rerender(<CalendarView leads={[unknown]} />)
+    expect(screen.queryByText('Valeur estimée:')).not.toBeInTheDocument()
+    expect(screen.queryByText('Probabilité:')).not.toBeInTheDocument()
   })
 
   it('shows an empty day state when no leads close that day', async () => {

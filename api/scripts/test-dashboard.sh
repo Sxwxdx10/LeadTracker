@@ -114,7 +114,7 @@ test_endpoint "/monitoring/alerts?count=5" "GET" "" true
 
 # Test du dashboard
 echo -e "${YELLOW}9. Test du dashboard...${NC}"
-if curl -s "$DASHBOARD_URL" | grep -q "Lead Tracker Monitoring"; then
+if curl -s "$DASHBOARD_URL" | grep -q "Relansly Monitoring"; then
     echo -e "${GREEN}✅ Dashboard accessible${NC}"
     echo "URL: $DASHBOARD_URL"
 else

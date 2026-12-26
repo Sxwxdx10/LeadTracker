@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { Logo } from '@/components/ui/logo';
 import { usePathname } from 'next/navigation';
-import { UserGroupIcon, ChartBarIcon, Cog6ToothIcon, BuildingOfficeIcon, PresentationChartLineIcon, CalendarIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import { UserGroupIcon, ChartBarIcon, Cog6ToothIcon, PresentationChartLineIcon, CalendarIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import UserMenu from '@/components/auth/UserMenu';
 import { NotificationCenter } from '@/components/notifications/NotificationCenter';
 import { useAuth } from '@/contexts/AuthContext';
@@ -80,10 +81,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ title, description, action
             {/* Logo/Brand */}
             <Link 
               href="/leads" 
-              className="flex items-center space-x-2 font-bold text-xl text-gray-900"
+              className="flex items-center"
             >
-              <BuildingOfficeIcon className="h-8 w-8 text-brand-500" />
-              <span>Lead Tracker</span>
+              <Logo />
             </Link>
 
             {/* Navigation */}

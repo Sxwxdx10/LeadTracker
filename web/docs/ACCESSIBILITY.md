@@ -1,8 +1,8 @@
-# Guide d'accessibilité - Lead Tracker
+# Guide d'accessibilité - Relansly
 
 ## 📋 Vue d'ensemble
 
-Ce document décrit les améliorations d'accessibilité implémentées dans l'application Lead Tracker pour assurer la conformité aux normes WCAG 2.1 Level AA.
+Ce document décrit les améliorations d'accessibilité implémentées dans l'application Relansly pour assurer la conformité aux normes WCAG 2.1 Level AA.
 
 ## 🎯 Objectifs
 

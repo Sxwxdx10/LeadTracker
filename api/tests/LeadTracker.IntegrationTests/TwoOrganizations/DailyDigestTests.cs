@@ -172,7 +172,7 @@ public class DailyDigestTests : TwoOrganizationsTest
     [InlineData("America/Toronto", "America/Toronto")]
     [InlineData("Not/AZone", "UTC")]
     [InlineData(null, "UTC")]
-    public async Task NewOrganization_KeepsTheTimeZoneOfItsCreator(string? sent, string stored)
+    public async Task NewOrganization_KeepsTheTimeZoneOfItsCreator_AndCountsInCanadianDollars(string? sent, string stored)
     {
         using var client = Fixture.CreateAnonymousClient();
         var suffix = Guid.NewGuid().ToString("N");
@@ -182,7 +182,9 @@ public class DailyDigestTests : TwoOrganizationsTest
             organizationName = suffix, organizationDomain = suffix, timeZone = sent
         });
         answer.StatusCode.Should().Be(HttpStatusCode.OK, await answer.Content.ReadAsStringAsync());
-        (await answer.Content.ReadFromJsonAsync<AuthResponse>())!.Organization.TimeZone.Should().Be(stored);
+        var organization = (await answer.Content.ReadFromJsonAsync<AuthResponse>())!.Organization;
+        organization.TimeZone.Should().Be(stored);
+        organization.Currency.Should().Be("CAD");
     }
 
     [Fact]

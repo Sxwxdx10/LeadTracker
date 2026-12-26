@@ -113,7 +113,7 @@ describe('layout AppHeader', () => {
       />
     )
 
-    expect(screen.getByText('Lead Tracker')).toBeInTheDocument()
+    expect(screen.getByText('Relansly')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Ma Journée/ })).toHaveAttribute('href', '/my-day')
     expect(screen.getByRole('link', { name: /Tâches/ })).toHaveAttribute('href', '/tasks')
     expect(screen.getByRole('link', { name: /Leads/ })).toHaveAttribute('href', '/leads')
@@ -153,7 +153,7 @@ describe('MainLayout', () => {
     )
 
     expect(screen.getByText('Contenu principal')).toBeInTheDocument()
-    expect(await screen.findByText('Lead Tracker')).toBeInTheDocument()
+    expect(await screen.findByText('Relansly')).toBeInTheDocument()
   })
 
   it('omits the header on authentication pages', async () => {
@@ -166,7 +166,7 @@ describe('MainLayout', () => {
 
     expect(screen.getByText('Formulaire de connexion')).toBeInTheDocument()
     await waitFor(() => {
-      expect(screen.queryByText('Lead Tracker')).not.toBeInTheDocument()
+      expect(screen.queryByText('Relansly')).not.toBeInTheDocument()
     })
   })
 
@@ -180,7 +180,7 @@ describe('MainLayout', () => {
 
     expect(screen.getByText('Page publique')).toBeInTheDocument()
     await waitFor(() => {
-      expect(screen.queryByText('Lead Tracker')).not.toBeInTheDocument()
+      expect(screen.queryByText('Relansly')).not.toBeInTheDocument()
     })
   })
 })
@@ -199,8 +199,7 @@ describe('navigation AppHeader', () => {
   it('renders brand, links, title, subtitle, and user menu', () => {
     render(<NavigationAppHeader title="Kanban" subtitle="Vue tableau" />)
 
-    expect(screen.getByText('LT')).toBeInTheDocument()
-    expect(screen.getByText('Lead Tracker')).toBeInTheDocument()
+    expect(screen.getByText('Relansly')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Leads' })).toHaveAttribute('href', '/leads')
     expect(screen.getByRole('link', { name: 'Kanban' })).toHaveAttribute('href', '/kanban')
     expect(screen.getByRole('link', { name: 'Analytics' })).toHaveAttribute('href', '/analytics')

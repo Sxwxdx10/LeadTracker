@@ -39,7 +39,7 @@ describe('kanban helpers and cache hooks', () => {
     expect(columns.length).toBeGreaterThan(0)
     expect(getLeadsForStage([kanbanLead], 's1')).toHaveLength(1)
     expect(getStageById(columns, columns[0]!.id)?.id).toBe(columns[0]!.id)
-    expect(formatCurrency(10)).toContain('10')
+    expect(formatCurrency(10)).toBe('10,00\u00a0$')
     expect(formatPercentage(10.2)).toBe('10%')
     expect(formatDays(2)).toBe('2 jours')
     const metrics = transformStatsToKanbanMetrics({

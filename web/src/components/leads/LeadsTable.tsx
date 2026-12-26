@@ -10,6 +10,7 @@ import ErrorDisplay from '@/components/ui/error';
 import EmptyState from '@/components/ui/empty-state';
 import { SkeletonTable } from '@/components/ui/skeleton';
 import { DeleteLeadDialog } from '@/components/leads/DeleteLeadDialog';
+import { formatCurrency } from '@/lib/utils';
 import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
 import { Lead, LeadQueryParams, LeadStatus } from '@/types/lead';
 
@@ -19,15 +20,6 @@ interface LeadsTableProps {
   leads?: Lead[];
   totalCount?: number;
 }
-
-// Fonction utilitaire pour formater la devise
-const formatCurrency = (value?: number) => {
-  if (!value) return '-';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(value);
-};
 
 // Fonction utilitaire pour formater la date
 const formatDate = (dateString?: string) => {

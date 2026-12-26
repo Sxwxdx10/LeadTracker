@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { formatAmount } from '@/lib/utils';
 import { ChartBarIcon, ArrowTrendingUpIcon, UserGroupIcon, CalendarIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -34,11 +35,7 @@ export default function AnalyticsPage() {
   };
 
   const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: 0,
-    }).format(value);
+    return formatAmount(value, 0);
   };
 
   const handleExportAnalytics = (format: 'pdf' | 'excel' | 'csv') => {
@@ -74,7 +71,7 @@ export default function AnalyticsPage() {
       {/* Page Header with Title, Description, Filters and Export */}
       <div className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Analytics Avancés</h1>
               <p className="text-sm text-gray-600 mt-1">
@@ -82,7 +79,7 @@ export default function AnalyticsPage() {
               </p>
             </div>
             
-            <div className="flex items-center space-x-4">
+            <div className="flex flex-wrap items-center gap-4">
               {/* Filtres de période */}
               <div className="flex items-center space-x-2">
                 <CalendarIcon className="h-4 w-4 text-gray-500" />

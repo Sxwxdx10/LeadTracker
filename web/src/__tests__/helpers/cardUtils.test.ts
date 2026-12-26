@@ -57,7 +57,7 @@ describe('cardUtils', () => {
     expect(getTaskProgress(lead({ taskCount: 0 }))).toBe(0)
     expect(getTaskProgress(lead({ taskCount: 4, completedTaskCount: 1 }))).toBe(25)
     expect(formatPercentage(12.6)).toBe('13%')
-    expect(formatCurrency(10)).toContain('10')
+    expect(formatCurrency(10)).toBe('10,00\u00a0$')
     expect(formatDays(0.5)).toBe('< 1 jour')
     expect(formatDays(1)).toBe('1 jour')
     expect(formatDays(3.2)).toBe('3 jours')
