@@ -156,6 +156,19 @@ public class TaskService : ITaskService
 
         await _context.EnsureInCurrentTenantAsync<Lead>(createDto.LeadId);
 
+        return await SaveNewTaskAsync(createDto);
+    }
+
+    public async Task<TaskResponseDto> CreateTaskWithLeadAsync(CreateTaskDto createDto, Lead newLead)
+    {
+        createDto.LeadId = newLead.Id;
+        _context.Leads.Add(newLead);
+        return await SaveNewTaskAsync(createDto);
+    }
+
+    private async Task<TaskResponseDto> SaveNewTaskAsync(CreateTaskDto createDto)
+    {
+        var organizationId = _tenantContext.OrganizationId ?? throw new InvalidOperationException("Organization context is not available");
         var task = new Core.Entities.Task
         {
             Id = Guid.NewGuid(),
@@ -177,7 +190,7 @@ public class TaskService : ITaskService
             RecurrenceInterval = createDto.RecurrenceInterval,
             RecurrenceEndDate = createDto.RecurrenceEndDate.AsUtc(),
             RecurrenceStart = createDto.IsRecurring ? createDto.DueDate.AsUtc() : null,
-            OrganizationId = _tenantContext.OrganizationId.Value,
+            OrganizationId = organizationId,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -193,10 +206,17 @@ public class TaskService : ITaskService
 
         _logger.LogInformation("Task {TaskId} created successfully", task.Id);
 
-        // Schedule reminder if enabled
+        // The task is saved from here on: a failure below must not tell the caller that it was not, or they save it twice
         if (task.HasReminder)
         {
-            await _taskReminderService.ScheduleTaskReminderAsync(task.Id);
+            try
+            {
+                await _taskReminderService.ScheduleTaskReminderAsync(task.Id);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to schedule the reminder of task {TaskId}", task.Id);
+            }
         }
 
         // Create notification for assigned user

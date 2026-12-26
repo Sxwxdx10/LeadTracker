@@ -11,9 +11,8 @@ import {
   extractLeadFromImage,
   extractTextFromImage,
   normalizePhoneNumber,
-  validateExtractedLead,
+  validateCapturedLead,
 } from '@/lib/ocrService'
-import type { ExtractedLead } from '@/lib/leadImportApi'
 
 jest.mock('tesseract.js', () => ({
   __esModule: true,
@@ -23,14 +22,6 @@ jest.mock('tesseract.js', () => ({
 }))
 
 const mockedRecognize = Tesseract.recognize as jest.Mock
-
-function extractedLead(overrides: Partial<ExtractedLead> = {}): ExtractedLead {
-  return {
-    confidence: 0.8,
-    fieldConfidence: {},
-    ...overrides,
-  }
-}
 
 describe('ocrService', () => {
   beforeEach(() => {
@@ -183,34 +174,19 @@ describe('ocrService', () => {
     ).rejects.toThrow('Failed to extract text from image: Unknown error')
   })
 
-  it('validates extracted leads for email, phone, contact presence, and confidence', () => {
-    expect(
-      validateExtractedLead(
-        extractedLead({ email: 'ada@example.com', phoneNumber: '+15145551212', confidence: 0.8 })
-      )
-    ).toEqual({ isValid: true, errors: [] })
+  it('needs a name or a company to save a captured lead, and a valid email and phone when there are any', () => {
+    const noName = 'Aucun nom ni entreprise. Entrez un nom ou une entreprise pour enregistrer.'
 
-    expect(validateExtractedLead(extractedLead({ email: 'not-an-email', confidence: 0.8 })).errors).toContain(
-      'Format email invalide'
-    )
+    expect(validateCapturedLead({ firstName: 'Ada' })).toEqual([])
+    expect(validateCapturedLead({ lastName: 'Lovelace' })).toEqual([])
+    expect(validateCapturedLead({ company: 'Acme', email: 'ada@example.com', phoneNumber: '5145551212' })).toEqual([])
 
-    expect(
-      validateExtractedLead(extractedLead({ phoneNumber: '123', confidence: 0.8 })).errors
-    ).toContain('Format de téléphone invalide. Format attendu : + et 8 à 15 chiffres')
-
-    expect(validateExtractedLead(extractedLead({ confidence: 0.8 })).errors).toContain(
-      'Au moins un email ou un numéro de téléphone est requis'
-    )
-
-    expect(
-      validateExtractedLead(extractedLead({ email: 'ada@example.com', confidence: 0.2 })).errors
-    ).toContain('La confiance OCR est trop faible. Veuillez vérifier et corriger les données extraites.')
-
-    expect(
-      validateExtractedLead(
-        extractedLead({ phoneNumber: '5145551212', confidence: 0.9 })
-      ).isValid
-    ).toBe(true)
+    expect(validateCapturedLead({ email: 'ada@example.com', phoneNumber: '+15145551212' })).toEqual([noName])
+    expect(validateCapturedLead({ firstName: '  ', company: '' })).toEqual([noName])
+    expect(validateCapturedLead({ firstName: 'Ada', email: 'not-an-email' })).toEqual(['Format email invalide'])
+    expect(validateCapturedLead({ firstName: 'Ada', phoneNumber: '123' })).toEqual([
+      'Format de téléphone invalide. Format attendu : + et 8 à 15 chiffres',
+    ])
   })
 })
 

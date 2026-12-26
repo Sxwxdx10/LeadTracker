@@ -1,4 +1,5 @@
 using LeadTracker.Core.DTOs;
+using LeadTracker.Core.Entities;
 
 namespace LeadTracker.Core.Services;
 
@@ -21,6 +22,11 @@ public interface ITaskService
     /// Create a new task
     /// </summary>
     Task<TaskResponseDto> CreateTaskAsync(CreateTaskDto createDto);
+
+    /// <summary>
+    /// Create a task and the new lead it belongs to, in one save. The caller has checked that both belong to the organization.
+    /// </summary>
+    Task<TaskResponseDto> CreateTaskWithLeadAsync(CreateTaskDto createDto, Lead newLead);
     
     /// <summary>
     /// Update an existing task

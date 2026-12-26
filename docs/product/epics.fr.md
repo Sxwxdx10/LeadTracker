@@ -167,7 +167,7 @@ Prêt : construire l’image web avec `NEXT_PUBLIC_ALLOW_INDEXING=true` et `NEXT
 
 ### S-E05-1 — Issue #52 — revue partagée avant enregistrement
 
-Rien n’est sauvé avant confirmation. Confirmation crée le lead et une tâche liée.
+Fait, avec la capture d’écran comme première source (`CaptureReview`). Rien n’est sauvé avant confirmation. Confirmation crée le lead et une tâche liée.
 
 ### S-E05-2 — Issue #53 — capture d’écran vers la revue
 

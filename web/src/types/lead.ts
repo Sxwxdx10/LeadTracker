@@ -1,3 +1,5 @@
+import type { CreateTaskDto } from './task';
+
 // LeadStatus aligné avec le backend (LeadStatus.cs)
 // Backend enum: Open = 1, Qualified = 2, Won = 3, Lost = 4, Cancelled = 5
 export type LeadStatus = 'Open' | 'Qualified' | 'InProgress' | 'Won' | 'Lost' | 'Cancelled';
@@ -56,6 +58,12 @@ export interface CreateLeadDto {
   notes?: string;
   source?: string;
   stageId: string;
+}
+
+/** A captured lead and its next step, once the user confirmed them */
+export interface CaptureLeadRequest {
+  lead: CreateLeadDto;
+  nextStep: Pick<CreateTaskDto, 'title' | 'type' | 'dueDate'> & { assignedUserId?: string };
 }
 
 export interface UpdateLeadDto {

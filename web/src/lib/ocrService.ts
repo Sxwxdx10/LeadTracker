@@ -261,7 +261,7 @@ function extractJobTitle(text: string): string | null {
 /**
  * Normalize website URL (add https:// if missing)
  */
-function normalizeWebsite(url: string): string {
+export function normalizeWebsite(url: string): string {
   const trimmed = url.trim();
   if (!trimmed) return trimmed;
   
@@ -366,45 +366,24 @@ export async function extractLeadFromImage(
 }
 
 /**
- * Validate extracted lead data
- * Requires either email or phone number (or both), but not neither
+ * What is wrong with a captured lead, once the user changed it. Without a name or a company, there is no lead to save.
  */
-export function validateExtractedLead(lead: ExtractedLead): { isValid: boolean; errors: string[] } {
+export function validateCapturedLead(
+  lead: Partial<Pick<ExtractedLead, 'firstName' | 'lastName' | 'company' | 'email' | 'phoneNumber'>>
+): string[] {
   const errors: string[] = [];
-  
-  // Validate email if provided
-  if (lead.email) {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) {
-      errors.push(t('common.formatEmailInvalide'));
-    }
-  }
-  
-  // Validate phone number if provided
-  if (lead.phoneNumber) {
-    const phoneRegex = /^\+[1-9]\d{7,14}$/;
-    const normalized = normalizePhoneNumber(lead.phoneNumber);
-    const phoneToValidate = normalized || lead.phoneNumber;
-    
-    if (!phoneRegex.test(phoneToValidate)) {
-      errors.push(t('common.formatTelephoneInvalideFormatAttendu'));
-    }
-  }
-  
-  // Require either email or phone number (or both), but not neither
-  if (!lead.email && !lead.phoneNumber) {
-    errors.push(t('common.moinsEmailOuNumeroTelephone'));
-  }
-  
-  // First name and last name are optional for screenshot imports
-  // (they can be extracted from company name or other fields)
-  
-  if (lead.confidence < 0.3) {
-    errors.push(t('common.confianceOcrTropFaibleVeuillez'));
-  }
-  
-  return {
-    isValid: errors.length === 0,
-    errors,
-  };
-}
+  const email = lead.email?.trim();
+  const phoneNumber = lead.phoneNumber?.trim();
 
+  if (![lead.firstName, lead.lastName, lead.company].some((name) => name?.trim())) {
+    errors.push(t('leads.nomOuEntrepriseRequis'));
+  }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.push(t('common.formatEmailInvalide'));
+  }
+  if (phoneNumber && !/^\+[1-9]\d{7,14}$/.test(normalizePhoneNumber(phoneNumber) || phoneNumber)) {
+    errors.push(t('common.formatTelephoneInvalideFormatAttendu'));
+  }
+
+  return errors;
+}
