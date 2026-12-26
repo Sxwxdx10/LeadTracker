@@ -6,19 +6,23 @@ import { useDropzone } from 'react-dropzone';
 import { Button } from '@/components/ui/button';
 import { CaptureReview } from '@/components/leads/capture/CaptureReview';
 import { useToast } from '@/hooks/useToast';
+import { toStorableImage } from '@/lib/captureFile';
 import { extractLeadFromImage, type ScreenshotReading } from '@/lib/ocrService';
 import { CameraIcon, ExclamationTriangleIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import { t } from '@/lib/i18nScreens';
 
 interface ScreenshotImportFormProps {
   onSuccess: () => void;
+  onSaving?: (saving: boolean) => void;
   onCancel: () => void;
 }
 
-export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFormProps) {
+export function ScreenshotImportForm({ onSuccess, onSaving, onCancel }: ScreenshotImportFormProps) {
   const router = useRouter();
   const showToast = useToast();
   const [preview, setPreview] = useState<string>('');
+  /** Null when the image can be read but not stored */
+  const [image, setImage] = useState<File | null>(null);
   /** 'failed' when the image could not be read: the user fills the fields next to it */
   const [reading, setReading] = useState<ScreenshotReading | 'failed' | null>(null);
   const [loading, setLoading] = useState(false);
@@ -42,6 +46,7 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
     setPreview(URL.createObjectURL(imageFile));
     setLoading(true);
     setOcrProgress(0);
+    setImage(await toStorableImage(imageFile));
 
     try {
       setReading(await extractLeadFromImage(imageFile, (progress) => setOcrProgress(Math.round(progress * 100))));
@@ -213,9 +218,11 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
     <CaptureReview
       extracted={lead}
       sourceText={text}
+      image={image}
       source={t('leads.screenshotOcr')}
       restart={{ label: t('leads.autreImage'), onClick: handleReset }}
       onSaved={handleSaved}
+      onSaving={onSaving}
       onCancel={onCancel}
     >
       <img

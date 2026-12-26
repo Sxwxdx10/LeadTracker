@@ -228,6 +228,7 @@ public class AttachmentsController : ControllerBase
             }
 
             Response.Headers["X-Content-Type-Options"] = "nosniff";
+            Response.Headers.CacheControl = "no-store"; // A customer's file must not stay on a shared computer
             return File(result.Value.stream, result.Value.contentType, result.Value.fileName);
         }
         catch (Exception ex)

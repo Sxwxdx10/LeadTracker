@@ -5,6 +5,7 @@ import { CaptureReview } from '@/components/leads/capture/CaptureReview'
 import { ToastProvider } from '@/components/ui/toast'
 import { leadsApi } from '@/lib/api'
 import { nextWorkingDay, toDueDate } from '@/lib/dueDate'
+import { tasksApi } from '@/lib/tasksApi'
 import { usersApi } from '@/lib/usersApi'
 import type { CapturedLead } from '@/types/lead'
 
@@ -17,16 +18,19 @@ jest.mock('@/hooks/useLeads', () => ({
 }))
 jest.mock('@/lib/api', () => ({ leadsApi: { captureLead: jest.fn() } }))
 jest.mock('@/lib/usersApi', () => ({ usersApi: { getSimpleUsers: jest.fn() } }))
+jest.mock('@/lib/tasksApi', () => ({ tasksApi: { uploadAttachment: jest.fn() } }))
 
 const captureLead = jest.mocked(leadsApi.captureLead)
+const uploadAttachment = jest.mocked(tasksApi.uploadAttachment)
+const image = new File(['image'], 'card.png', { type: 'image/png' })
 const confirm = () => screen.getByRole('button', { name: 'Confirmer et enregistrer' })
 const field = (label: string) => screen.getByLabelText(label)
 
-function show(extracted: CapturedLead) {
-  const props = { onSaved: jest.fn(), onCancel: jest.fn(), restart: { label: 'Autre image', onClick: jest.fn() } }
+function show(extracted: CapturedLead, file?: File | null) {
+  const props = { onSaved: jest.fn(), onSaving: jest.fn(), onCancel: jest.fn(), restart: { label: 'Autre image', onClick: jest.fn() } }
   const { unmount } = render(
     <ToastProvider>
-      <CaptureReview extracted={extracted} source="Note vocale" sourceText="Rappelle Ada demain" {...props} />
+      <CaptureReview extracted={extracted} source="Note vocale" sourceText="Rappelle Ada demain" image={file} {...props} />
     </ToastProvider>
   )
   return { ...props, unmount }
@@ -34,6 +38,7 @@ function show(extracted: CapturedLead) {
 
 beforeEach(() => {
   captureLead.mockReset()
+  uploadAttachment.mockReset()
   mockRefetchStages.mockReset()
   jest.mocked(usersApi.getSimpleUsers).mockResolvedValue([
     { id: 'me', firstName: 'Mia', lastName: 'Roy', fullName: 'Mia Roy', email: 'mia@example.com' },
@@ -85,6 +90,68 @@ describe('CaptureReview', () => {
       },
       nextStep: { title: 'Envoyer le devis', type: 'Meeting', assignedUserId: 'luc', dueDate: new Date(2027, 1, 3, 14, 30).toISOString() },
     })
+  })
+
+  it('says that the image will be kept, and saves it on the lead once the lead is saved', async () => {
+    captureLead.mockResolvedValue({ lead: { id: 'lead-9' } } as never)
+    const props = show({ firstName: 'Ada' }, image)
+
+    expect(screen.getByRole('checkbox', { name: "Garder l'image avec le lead" })).toHaveAccessibleDescription(/Seuls les membres de votre organisation/)
+    expect(screen.getByText(/Il n'est pas enregistré/)).toBeInTheDocument()
+    expect(uploadAttachment).not.toHaveBeenCalled()
+    await userEvent.click(confirm())
+
+    await waitFor(() => expect(props.onSaved).toHaveBeenCalledTimes(1))
+    expect(uploadAttachment.mock.calls).toEqual([[{ leadId: 'lead-9', file: image }, 120000]])
+  })
+
+  it('does not send the image when the user leaves it out, or when the lead is refused', async () => {
+    captureLead.mockResolvedValueOnce({ lead: { id: 'lead-9' } } as never).mockRejectedValueOnce({ response: { status: 400 } })
+    const first = show({ firstName: 'Ada' }, image)
+    await userEvent.click(screen.getByRole('checkbox', { name: "Garder l'image avec le lead" }))
+    expect(screen.getByText("L'image ne sera pas enregistrée.")).toBeInTheDocument()
+    await userEvent.click(confirm())
+    await waitFor(() => expect(first.onSaved).toHaveBeenCalled())
+    first.unmount()
+
+    show({ firstName: 'Ada' }, image)
+    await userEvent.click(confirm())
+    expect(await screen.findByText(/Rien n'a été enregistré/)).toBeInTheDocument()
+    expect(uploadAttachment).not.toHaveBeenCalled()
+  })
+
+  it('closes a saved capture whose image was refused, and says that only the image is missing', async () => {
+    captureLead.mockResolvedValue({ lead: { id: 'lead-9' } } as never)
+    uploadAttachment.mockRejectedValue(new Error('offline'))
+    const props = show({ firstName: 'Ada' }, image)
+    await userEvent.click(confirm())
+
+    expect(await screen.findByText(/L'image n'a pas pu être enregistrée/)).toBeInTheDocument()
+    expect(screen.getByText('Le lead et sa prochaine étape sont enregistrés')).toBeInTheDocument()
+    expect(props.onSaved).toHaveBeenCalledTimes(1)
+    expect(captureLead).toHaveBeenCalledTimes(1)
+  })
+
+  it('says that the lead is saved while its image is still being sent', async () => {
+    captureLead.mockResolvedValue({ lead: { id: 'lead-9' } } as never)
+    let sent: (value: never) => void = () => undefined
+    uploadAttachment.mockReturnValue(new Promise((resolve) => { sent = resolve }))
+    const props = show({ firstName: 'Ada' }, image)
+    await userEvent.click(confirm())
+
+    expect(await screen.findByText('Le lead et sa prochaine étape sont enregistrés')).toBeInTheDocument()
+    expect(screen.getByText(/Envoi de l'image en cours/)).toBeInTheDocument()
+    expect(props.onSaving.mock.calls).toEqual([[true]])
+    expect(props.onSaved).not.toHaveBeenCalled()
+    sent({} as never)
+    await waitFor(() => expect(props.onSaved).toHaveBeenCalledTimes(1))
+    expect(props.onSaving).toHaveBeenLastCalledWith(false)
+  })
+
+  it('says beforehand that an image cannot be stored', () => {
+    show({ firstName: 'Ada' }, null)
+    expect(screen.getByText(/elle dépasse 10 Mo ou son format n'est pas accepté/)).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
   it('says that no name was found, and cannot save until a name or a company is entered', async () => {

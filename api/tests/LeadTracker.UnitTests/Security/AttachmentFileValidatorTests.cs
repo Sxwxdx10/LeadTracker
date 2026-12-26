@@ -39,6 +39,31 @@ public class AttachmentFileValidatorTests
         Assert.EndsWith("notes.txt", sanitized);
     }
 
+    [Theory]
+    [InlineData("Acme Inc..png", "Acme Inc.png")]
+    [InlineData("..png", "png")]
+    [InlineData("report.pdf", "report.pdf")]
+    public void SanitizeFileName_KeepsTheExtension_WithoutRepeatedDots(string name, string expected)
+    {
+        Assert.Equal(expected, AttachmentFileValidator.SanitizeFileName(name));
+    }
+
+    [Fact]
+    public void SanitizeFileName_CutsALongName_BeforeItsExtension()
+    {
+        var sanitized = AttachmentFileValidator.SanitizeFileName(new string('a', 250) + ".png");
+
+        Assert.Equal(new string('a', 196) + ".png", sanitized);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("..")]
+    public void SanitizeFileName_RefusesANameMadeOfNothing(string name)
+    {
+        Assert.Throws<ArgumentException>(() => AttachmentFileValidator.SanitizeFileName(name));
+    }
+
     [Fact]
     public void GetSafeDownloadContentType_DoesNotEchoUnknownTypes()
     {

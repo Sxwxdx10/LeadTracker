@@ -641,7 +641,15 @@
     "problemeDate": "{{column}} : « {{value}} » n'est pas une date lisible (exemple : 2027-01-31)",
     "problemeColonneNom": "Aucune colonne ne donne le nom complet ou l'entreprise",
     "datesContradictoires": "Certaines dates ne se lisent que jour / mois, et d'autres que mois / jour. Les lignes de l'autre ordre sont ignorées : corrigez-les dans le fichier.",
-    "datesPassees": "Leads dont la date est déjà passée : {{count}}. Leur tâche sera en retard dès l'import. Pour l'éviter, choisissez « Ne pas importer » pour la colonne de dates."
+    "datesPassees": "Leads dont la date est déjà passée : {{count}}. Leur tâche sera en retard dès l'import. Pour l'éviter, choisissez « Ne pas importer » pour la colonne de dates.",
+    "garderImage": "Garder l'image avec le lead",
+    "garderImageAide": "Elle sera dans les pièces jointes du lead. Seuls les membres de votre organisation peuvent l'ouvrir, et elle est supprimée avec le lead.",
+    "imageNonEnregistree": "L'image ne sera pas enregistrée.",
+    "imageImpossibleAGarder": "L'image ne sera pas enregistrée : elle dépasse 10 Mo ou son format n'est pas accepté.",
+    "imageNonGardee": "L'image n'a pas pu être enregistrée. Vous pouvez l'ajouter dans les pièces jointes du lead.",
+    "texteNonEnregistre": "Ce texte vous aide à vérifier. Il n'est pas enregistré.",
+    "imageManquante": "Image non enregistrée",
+    "enregistrementImage": "Le lead est enregistré. Envoi de l'image en cours..."
   },
   "myDay": {
     "echecChargementTaches": "Échec du chargement des tâches",
