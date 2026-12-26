@@ -199,7 +199,7 @@ export function KanbanColumnComponent({
                 </div>
               </>
             )}
-            {column.showAverageTime && (
+            {column.showAverageTime && column.averageTimeInStageDays > 0 && (
               <div>
                 <span className="font-medium">Temps moyen:</span>
                 <br />
@@ -219,11 +219,13 @@ export function KanbanColumnComponent({
               <br />
               <span className="text-gray-900">{formatCurrency(column.potentialValue)}</span>
           </div>
-          <div>
-            <span className="font-medium">Temps moyen:</span>
-            <br />
+          {column.averageTimeInStageDays > 0 && ( // Not shown while it is not known
+            <div>
+              <span className="font-medium">Temps moyen:</span>
+              <br />
               <span className="text-gray-900">{formatDays(column.averageTimeInStageDays)}</span>
-          </div>
+            </div>
+          )}
           <div>
             <span className="font-medium">Utilisation:</span>
             <br />

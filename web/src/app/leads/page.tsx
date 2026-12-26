@@ -18,6 +18,7 @@ import { LeadSearch } from '@/components/leads/LeadSearch';
 import { useSignalR } from '@/hooks/useSignalR';
 import { useFilterPanel } from '@/hooks/useFilterPanel';
 import { useSavedFilters } from '@/hooks/useSavedFilters';
+import { useAuth } from '@/contexts/AuthContext';
 import { useLeads, useStages } from '@/hooks/useLeads';
 import { ViewType } from '@/types/views';
 import { Lead, UpdateLeadDto, LeadStatus } from '@/types/lead';
@@ -48,6 +49,7 @@ function LeadsPageContent() {
   // Filter panel hooks
   const filterPanel = useFilterPanel();
   const savedFilters = useSavedFilters();
+  const { user } = useAuth();
 
   // Mutation hooks
   const updateLeadMutation = useUpdateLead();
@@ -68,6 +70,14 @@ function LeadsPageContent() {
     ...filterPanel.toQueryParams(),
   });
   
+  // Les choix des filtres viennent de tous les leads, pour pouvoir en cocher plusieurs
+  const { data: unfilteredLeadsData } = useLeads({
+    page: 1,
+    pageSize: 1000,
+    sortBy: queryParams.sortBy,
+    sortDirection: queryParams.sortDirection,
+  });
+
   // Récupérer les stages pour la logique Kanban
   const { data: stagesData } = useStages();
 
@@ -147,6 +157,7 @@ function LeadsPageContent() {
       console.log(`Filtre "${name}" sauvegardé avec succès`);
     } catch (error) {
       console.error('Erreur de sauvegarde:', error);
+      toast.error('Impossible de sauvegarder le filtre');
     }
   };
 
@@ -376,8 +387,9 @@ function LeadsPageContent() {
         savedFilters={savedFilters.savedFilters}
         onLoadSavedFilter={handleLoadSavedFilter}
         onSaveFilter={handleSaveFilter}
-        leads={leadsData?.data || []}
+        leads={unfilteredLeadsData?.data || []}
         stages={stagesData || []}
+        currentUserId={user?.id}
       />
 
       {/* Modal de création de leads */}

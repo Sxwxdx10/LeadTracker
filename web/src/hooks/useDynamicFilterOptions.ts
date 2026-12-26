@@ -14,6 +14,16 @@ export interface DynamicFilterOptions {
   companies: FilterOption[];
 }
 
+export const leadStatusLabels: Record<string, string> = {
+  Open: 'Ouvert',
+  InProgress: 'En cours',
+  Qualified: 'Qualifié',
+  Won: 'Gagné',
+  Lost: 'Perdu',
+  Cancelled: 'Annulé',
+  Unqualified: 'Non qualifié',
+};
+
 // Hook pour extraire les options de filtres dynamiquement depuis les données des leads
 export const useDynamicFilterOptions = (leads: Lead[] = [], stages: Stage[] = []) => {
   return useMemo(() => {
@@ -40,15 +50,7 @@ export const useDynamicFilterOptions = (leads: Lead[] = [], stages: Stage[] = []
     const statusMap = new Map<string, string>();
     leads.forEach(lead => {
       if (lead.status) {
-        const statusLabels: Record<string, string> = {
-          'Open': 'Ouvert',
-          'InProgress': 'En cours',
-          'Qualified': 'Qualifié',
-          'Won': 'Gagné',
-          'Lost': 'Perdu',
-          'Unqualified': 'Non qualifié',
-        };
-        statusMap.set(lead.status, statusLabels[lead.status] || lead.status);
+        statusMap.set(lead.status, leadStatusLabels[lead.status] || lead.status);
       }
     });
     const statuses: FilterOption[] = Array.from(statusMap.entries()).map(([value, label]) => ({

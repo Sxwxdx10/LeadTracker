@@ -116,6 +116,14 @@ export const leadsApi = {
     if (params?.status) queryParams.append('status', params.status);
     if (params?.createdFrom) queryParams.append('createdFrom', params.createdFrom);
     if (params?.createdTo) queryParams.append('createdTo', params.createdTo);
+    params?.stageIds?.forEach((id) => queryParams.append('stageIds', id));
+    params?.assignedUserIds?.forEach((id) => queryParams.append('assignedUserIds', id));
+    params?.statuses?.forEach((status) => queryParams.append('statuses', status));
+    params?.companies?.forEach((company) => queryParams.append('companies', company));
+    if (params?.minValue !== undefined) queryParams.append('minValue', params.minValue.toString());
+    if (params?.maxValue !== undefined) queryParams.append('maxValue', params.maxValue.toString());
+    if (params?.minProbability !== undefined) queryParams.append('minProbability', params.minProbability.toString());
+    if (params?.maxProbability !== undefined) queryParams.append('maxProbability', params.maxProbability.toString());
     
     const response: AxiosResponse<PaginatedLeadsResponse> = await apiClient.get(
       `/api/leads?${queryParams.toString()}`

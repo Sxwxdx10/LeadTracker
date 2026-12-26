@@ -484,6 +484,7 @@ describe('useSignalR', () => {
       totalLeads: 1,
       openLeads: 1,
       qualifiedLeads: 0,
+      inProgressLeads: 0,
       wonLeads: 0,
       lostLeads: 0,
       totalValue: 0,

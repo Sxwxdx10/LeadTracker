@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using LeadTracker.Api.Attributes;
 using LeadTracker.Core.Entities;
+using LeadTracker.Core.Services;
 using LeadTracker.Infrastructure;
 
 namespace LeadTracker.Api.Controllers;
@@ -16,11 +17,13 @@ namespace LeadTracker.Api.Controllers;
 public class StagesController : ControllerBase
 {
     private readonly LeadTrackerDbContext _context;
+    private readonly ITenantContext _tenantContext;
     private readonly ILogger<StagesController> _logger;
 
-    public StagesController(LeadTrackerDbContext context, ILogger<StagesController> logger)
+    public StagesController(LeadTrackerDbContext context, ITenantContext tenantContext, ILogger<StagesController> logger)
     {
         _context = context;
+        _tenantContext = tenantContext;
         _logger = logger;
     }
 
@@ -84,8 +87,7 @@ public class StagesController : ControllerBase
     [RequireAdmin]
     public async Task<IActionResult> CreateStage([FromBody] StageWriteRequest request)
     {
-        var organizationId = await _context.GetStagesForCurrentTenant().Select(s => s.OrganizationId).FirstOrDefaultAsync();
-        if (organizationId == Guid.Empty)
+        if (_tenantContext.OrganizationId is not { } organizationId)
         {
             return BadRequest(new { message = "Organization not found" });
         }

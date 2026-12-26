@@ -47,13 +47,14 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
       color: 'text-indigo-600',
       bgColor: 'bg-indigo-100',
     },
-    {
+    // Not shown when it is not known
+    ...(metrics.averageSalesCycle === undefined ? [] : [{
       title: 'Cycle de Vente',
-      value: formatDays(metrics.averageSalesCycle || 0),
+      value: formatDays(metrics.averageSalesCycle),
       icon: ClockIcon,
       color: 'text-red-600',
       bgColor: 'bg-red-100',
-    },
+    }]),
   ];
 
   return (
@@ -68,7 +69,7 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
       </div>
 
       {/* Main Metrics Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+      <div className={`grid grid-cols-2 md:grid-cols-3 ${metricCards.length > 5 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'} gap-4 mb-6`}>
         {metricCards.map((metric, index) => (
           <div
             key={index}
@@ -115,6 +116,7 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
                 data={[
                   { name: 'Ouverts', value: metrics.openLeads },
                   { name: 'Qualifiés', value: metrics.qualifiedLeads },
+                  { name: 'En cours', value: metrics.inProgressLeads },
                   { name: 'Gagnés', value: metrics.wonLeads },
                   { name: 'Perdus', value: metrics.lostLeads }
                 ]}
@@ -132,6 +134,7 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
               >
                 <Cell fill="#3B82F6" />
                 <Cell fill="#10B981" />
+                <Cell fill="#F59E0B" />
                 <Cell fill="#22C55E" />
                 <Cell fill="#EF4444" />
               </Pie>

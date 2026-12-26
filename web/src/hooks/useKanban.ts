@@ -1,7 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api';
 import { leadsApi, stagesApi } from '@/lib/api';
-import { Lead, LeadStats } from '@/types/lead';
+import { stageKeys } from '@/hooks/useLeads';
+import { getBoardStageId } from '@/utils/kanbanFilterUtils';
+import { DeleteStageConfirmation, Lead, LeadStats, Stage } from '@/types/lead';
 import { KanbanBoard, KanbanColumn, KanbanLead, KanbanMetrics, MoveLeadRequest, UpdateKanbanLeadRequest, CreateStageRequest, UpdateStageRequest } from '@/types/kanban';
 import { toast } from 'react-hot-toast';
 
@@ -43,114 +45,46 @@ export const transformLeadToKanbanLead = (lead: Lead): KanbanLead => {
   };
 };
 
-// Create detailed columns based on stage names but grouped by status
-export const createVirtualColumns = (leads: Lead[], stages: any[]): KanbanColumn[] => {
-  const calculateColumnMetrics = (leads: Lead[]) => {
-    const totalValue = leads.reduce((sum, lead) => sum + (lead.estimatedValue || 0), 0);
-    const potentialValue = leads.reduce((sum, lead) => sum + ((lead.estimatedValue || 0) * (lead.probability || 0) / 100), 0);
-    return { totalValue, potentialValue };
-  };
+// Les colonnes du tableau, avec les totaux de leurs leads : les étapes ordinaires, puis les gagnées, puis les perdues
+export const createVirtualColumns = (leads: Lead[], stages: Stage[]): KanbanColumn[] => {
+  const byOrder = [...stages].sort((a, b) => a.order - b.order);
+  const closed = (stage: Stage) => stage.isWonStage || stage.isLostStage;
 
-  // Create columns for each stage, but filter leads based on status
-  const columns: KanbanColumn[] = [];
-  
-  // Add detailed open stages (all stages except Won/Lost)
-  const openStages = stages.filter(stage => 
-    !stage.isWonStage && !stage.isLostStage
-  ).sort((a, b) => a.order - b.order);
-
-  openStages.forEach((stage, index) => {
-    // RÈGLE IMPORTANTE : Un lead fermé ne peut PAS conserver son stage d'origine
-    // Seuls les leads avec des statuts "ouverts" peuvent rester dans leur stage d'origine
-    
-    // CRITICAL: Un lead ne peut apparaître que dans UNE seule colonne
-    // On utilise uniquement le stageId pour déterminer dans quelle colonne afficher le lead
-    // Le statut est utilisé uniquement pour valider que le lead peut être dans cette colonne
-    const stageLeads = leads.filter(lead => {
-      // Exclude Won/Lost leads from normal stages
-      if (lead.status === 'Won' || lead.status === 'Lost') {
-        return false;
-      }
-      
-      // Un lead apparaît dans une colonne UNIQUEMENT s'il est dans cette étape (stageId)
-      const isInThisStage = lead.stageId === stage.id;
-      if (!isInThisStage) {
-        return false;
-      }
-      
-      // Vérifier que le statut est compatible avec cette étape
-      // Statuts ouverts: Open et Qualified (aligné avec le backend)
-      const hasOpenStatus = lead.status === 'Open' || lead.status === 'Qualified';
-      return hasOpenStatus;
-    });
-    
-    
-    const metrics = calculateColumnMetrics(stageLeads);
-    
-    columns.push({
+  return [
+    ...byOrder.filter((stage) => !closed(stage)),
+    ...byOrder.filter((stage) => stage.isWonStage),
+    ...byOrder.filter((stage) => stage.isLostStage && !stage.isWonStage),
+  ].map((stage, index) => {
+    const stageLeads = leads.filter((lead) => getBoardStageId(lead, stages) === stage.id);
+    return {
       id: stage.id,
       name: stage.name,
-      description: stage.description || '',
-      color: stage.color || '#3B82F6',
+      description: stage.description || (stage.isWonStage ? 'Leads gagnés' : stage.isLostStage ? 'Leads perdus' : ''),
+      color: stage.color || (stage.isWonStage ? '#10B981' : stage.isLostStage ? '#EF4444' : '#3B82F6'),
       order: index + 1,
       isActive: true,
-      isWonStage: false,
-      isLostStage: false,
+      isWonStage: Boolean(stage.isWonStage),
+      isLostStage: Boolean(stage.isLostStage),
       leadCount: stageLeads.length,
-      totalValue: metrics.totalValue,
-      potentialValue: metrics.potentialValue,
+      totalValue: stageLeads.reduce((sum, lead) => sum + (lead.estimatedValue || 0), 0),
+      potentialValue: stageLeads.reduce((sum, lead) => sum + ((lead.estimatedValue || 0) * (lead.probability || 0)) / 100, 0),
       averageTimeInStageDays: 0,
-    });
+    };
   });
-
-
-  // Add Won and Lost stages from the database
-  const wonStages = stages.filter(stage => stage.isWonStage);
-  const lostStages = stages.filter(stage => stage.isLostStage);
-  
-  // Add Won stages
-  wonStages.forEach((stage, index) => {
-    // RÈGLE IMPORTANTE : Un lead fermé ne peut PAS conserver son stage d'origine
-    // Pour les colonnes Won, montrer TOUS les leads avec status 'Won'
-    // Peu importe leur stageId d'origine, ils sont maintenant dans le stage Won
-    const stageLeads = leads.filter(lead => lead.status === 'Won');
-    const metrics = calculateColumnMetrics(stageLeads);
-    
-    columns.push({ id: stage.id, name: stage.name, description: stage.description || 'Leads gagnés', color: stage.color || '#10B981', order: openStages.length + index + 1, isActive: true, isWonStage: true, isLostStage: false, leadCount: stageLeads.length, totalValue: metrics.totalValue, potentialValue: metrics.potentialValue, averageTimeInStageDays: 0 });
-  });
-  
-  // Add Lost stages
-  lostStages.forEach((stage, index) => {
-    // RÈGLE IMPORTANTE : Un lead fermé ne peut PAS conserver son stage d'origine
-    // Pour les colonnes Lost, montrer TOUS les leads avec status 'Lost'
-    // Peu importe leur stageId d'origine, ils sont maintenant dans le stage Lost
-    const stageLeads = leads.filter(lead => lead.status === 'Lost');
-    const metrics = calculateColumnMetrics(stageLeads);
-    
-    columns.push({ id: stage.id, name: stage.name, description: stage.description || 'Leads perdus', color: stage.color || '#EF4444', order: openStages.length + wonStages.length + index + 1, isActive: true, isWonStage: false, isLostStage: true, leadCount: stageLeads.length, totalValue: metrics.totalValue, potentialValue: metrics.potentialValue, averageTimeInStageDays: 0 });
-  });
-
-  // Final columns created
-  
-  return columns;
 };
 
-export const transformStatsToKanbanMetrics = (stats: LeadStats & { lostLeads?: number }): KanbanMetrics => ({
+export const transformStatsToKanbanMetrics = (stats: LeadStats): KanbanMetrics => ({
   totalLeads: stats.totalLeads,
   openLeads: stats.openLeads,
   qualifiedLeads: stats.qualifiedLeads,
+  inProgressLeads: stats.inProgressLeads,
   wonLeads: stats.wonLeads,
-  lostLeads: stats.lostLeads ?? 0, // Calculé dans KanbanBoard
+  lostLeads: stats.lostLeads,
   totalValue: stats.totalValue,
-  wonValue: 0, // Not available in LeadStats
-  potentialValue: stats.totalValue * 0.7, // Estimate if not available
+  wonValue: stats.wonValue,
+  potentialValue: stats.potentialValue,
   overallConversionRate: stats.conversionRate,
-  averageDealSize: stats.averageValue,
-  averageSalesCycle: 0, // Calculate if needed
-  leadCountByStage: {}, // Calculate from leads if needed
-  valueByStage: {}, // Calculate from leads if needed
-  conversionRatesByStage: {}, // Calculate from leads if needed
-  averageTimeByStage: {}, // Calculate from leads if needed
+  averageDealSize: stats.averageDealSize,
 });
 
 // API Functions
@@ -210,6 +144,12 @@ const kanbanApi = {
     // First, get the current lead to preserve all required fields
     const currentLead = await leadsApi.getLead(request.leadId);
     
+    // A sale left in an ordinary stage is shown in the won one. Dropped on its own stage, only its status changes
+    if (currentLead.stageId === request.toStageId) {
+      const response = await apiClient.post('/api/kanban/leads/move', { leadId: request.leadId, toStageId: request.toStageId });
+      return response.data;
+    }
+
     // Get available stages to validate the target
     const stages = await stagesApi.getStages();
     const validStageIds = new Set(stages.map(s => s.id));
@@ -331,8 +271,8 @@ const kanbanApi = {
     return response.data;
   },
 
-  deleteStage: async (stageId: string): Promise<void> => {
-    await apiClient.delete(`/api/kanban/stages/${stageId}`);
+  deleteStage: async ({ id, confirmation }: { id: string; confirmation?: DeleteStageConfirmation }): Promise<void> => {
+    await apiClient.delete(`/api/kanban/stages/${id}`, ...(confirmation ? [{ data: confirmation }] : []));
   },
 
   reorderStages: async (stageIds: string[]): Promise<void> => {
@@ -469,9 +409,10 @@ export const useDeleteStage = () => {
   return useMutation({
     mutationFn: kanbanApi.deleteStage,
     onSuccess: () => {
-      // Invalidate stages and board data
-      queryClient.invalidateQueries({ queryKey: kanbanKeys.stages() });
-      queryClient.invalidateQueries({ queryKey: kanbanKeys.board() });
+      // The leads of the stage have moved too
+      queryClient.invalidateQueries({ queryKey: stageKeys.all });
+      queryClient.invalidateQueries({ queryKey: kanbanKeys.all });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
     },
     onError: (error) => {
       console.error('Error deleting stage:', error);

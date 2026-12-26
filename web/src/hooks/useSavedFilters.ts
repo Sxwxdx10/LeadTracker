@@ -12,6 +12,20 @@ export interface SavedFilter {
   updatedAt: string;
 }
 
+interface SearchCriteria {
+  searchQuery?: string | null;
+  stageIds?: string[] | null;
+  ownerIds?: string[] | null;
+  statuses?: string[] | null;
+  companies?: string[] | null;
+  createdFrom?: string | null;
+  createdTo?: string | null;
+  minValue?: number | null;
+  maxValue?: number | null;
+  minProbability?: number | null;
+  maxProbability?: number | null;
+}
+
 interface SavedFilterResponse {
   id: string;
   name: string;
@@ -19,7 +33,7 @@ interface SavedFilterResponse {
   usageCount: number;
   createdAt: string;
   updatedAt: string;
-  searchCriteria?: { searchQuery?: string | null };
+  searchCriteria?: SearchCriteria;
 }
 
 const emptyFilters = (): FilterState => ({
@@ -33,16 +47,29 @@ const emptyFilters = (): FilterState => ({
   probabilityRange: {},
 });
 
+function fromCriteria(criteria: SearchCriteria = {}): FilterState {
+  return {
+    searchTerm: criteria.searchQuery ?? '',
+    stageIds: criteria.stageIds ?? [],
+    ownerIds: criteria.ownerIds ?? [],
+    statuses: criteria.statuses ?? [],
+    companies: criteria.companies ?? [],
+    dateRange: { from: criteria.createdFrom?.slice(0, 10), to: criteria.createdTo?.slice(0, 10) },
+    valueRange: { min: criteria.minValue ?? undefined, max: criteria.maxValue ?? undefined },
+    probabilityRange: { min: criteria.minProbability ?? undefined, max: criteria.maxProbability ?? undefined },
+  };
+}
+
 function toSavedFilter(payload: SavedFilterResponse): SavedFilter {
-  let filters = emptyFilters();
+  let filters = fromCriteria(payload.searchCriteria);
   let isFavorite = false;
   if (payload.description) {
     try {
       const parsed = JSON.parse(payload.description) as { isFavorite?: boolean; filters?: FilterState };
-      if (parsed.filters) filters = { ...emptyFilters(), ...parsed.filters };
+      if (parsed.filters) filters = { ...emptyFilters(), ...parsed.filters }; // Saved before the criteria held every filter
       isFavorite = Boolean(parsed.isFavorite);
     } catch {
-      filters = { ...emptyFilters(), searchTerm: payload.searchCriteria?.searchQuery || '' };
+      // A description written by hand
     }
   }
   return {
@@ -59,12 +86,19 @@ function toSavedFilter(payload: SavedFilterResponse): SavedFilter {
 function toRequest(name: string, filters: FilterState, isFavorite: boolean) {
   return {
     name,
-    description: JSON.stringify({ isFavorite, filters }),
+    description: JSON.stringify({ isFavorite }),
     searchCriteria: {
       searchQuery: filters.searchTerm || null,
       stageIds: filters.stageIds,
       ownerIds: filters.ownerIds,
       statuses: filters.statuses,
+      companies: filters.companies,
+      createdFrom: filters.dateRange.from || null,
+      createdTo: filters.dateRange.to || null,
+      minValue: filters.valueRange.min ?? null,
+      maxValue: filters.valueRange.max ?? null,
+      minProbability: filters.probabilityRange.min ?? null,
+      maxProbability: filters.probabilityRange.max ?? null,
     },
     isShared: false,
   };

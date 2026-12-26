@@ -483,8 +483,8 @@ public class LeadsController : ControllerBase
                     new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Qualifié", Description = "Lead qualifié et intéressé", Color = "#10B981", Order = 2, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow },
                     new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Proposition", Description = "Proposition envoyée", Color = "#F59E0B", Order = 3, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow },
                     new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Négociation", Description = "En cours de négociation", Color = "#8B5CF6", Order = 4, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow },
-                    new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Fermé - Gagné", Description = "Deal conclu avec succès", Color = "#059669", Order = 5, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow },
-                    new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Fermé - Perdu", Description = "Deal perdu", Color = "#DC2626", Order = 6, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow }
+                    new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Fermé - Gagné", Description = "Deal conclu avec succès", Color = "#059669", Order = 5, IsWonStage = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow },
+                    new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Fermé - Perdu", Description = "Deal perdu", Color = "#DC2626", Order = 6, IsLostStage = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow }
                 };
 
                 _context.Stages.AddRange(defaultStages);

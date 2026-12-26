@@ -1,16 +1,22 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { stagesApi } from '@/lib/api';
+import { DeleteStageDialog } from '@/components/kanban/DeleteStageDialog';
+import { stageKeys } from '@/hooks/useLeads';
 import type { Stage } from '@/types/lead';
 import { useToast } from '@/hooks/useToast';
 
 export default function StagesManagementPage() {
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [stages, setStages] = useState<Stage[]>([]);
   const [name, setName] = useState('');
+  const [stageToDelete, setStageToDelete] = useState<Stage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,6 +41,7 @@ export default function StagesManagementPage() {
     try {
       await stagesApi.createStage({ name: name.trim() });
       setName('');
+      void queryClient.invalidateQueries({ queryKey: stageKeys.all }); // The board and the filters show it at once
       await loadStages();
       toast.success('Étape créée', 'La nouvelle étape est dans le pipeline.');
     } catch {
@@ -50,6 +57,7 @@ export default function StagesManagementPage() {
         ...(stage.description ? { description: stage.description } : {}),
         ...(stage.color ? { color: stage.color } : {}),
       });
+      void queryClient.invalidateQueries({ queryKey: stageKeys.all });
       await loadStages();
     } catch {
       toast.error('Erreur', "Impossible de renommer l'étape.");
@@ -80,11 +88,24 @@ export default function StagesManagementPage() {
                 defaultValue={stage.name}
                 onBlur={(event) => void renameStage(stage, event.target.value)}
               />
-              <span className="text-xs text-gray-500">Ordre {stage.order}</span>
+              <span className="whitespace-nowrap text-xs text-gray-500">Ordre {stage.order}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={`Supprimer l'étape ${stage.name}`}
+                title="Supprimer"
+                onClick={() => setStageToDelete(stage)}
+              >
+                <Trash2 className="h-4 w-4 text-red-600" aria-hidden="true" />
+              </Button>
             </li>
           ))}
         </ul>
       </div>
+      {stageToDelete && (
+        <DeleteStageDialog stage={stageToDelete} onClose={() => setStageToDelete(null)} onDeleted={() => void loadStages()} />
+      )}
     </div>
   );
 }

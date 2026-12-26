@@ -13,8 +13,12 @@ jest.mock('@/lib/api', () => ({
       openLeads: 1,
       qualifiedLeads: 0,
       wonLeads: 0,
+      inProgressLeads: 0,
+      lostLeads: 0,
       totalValue: 1000,
-      averageValue: 1000,
+      wonValue: 0,
+      potentialValue: 400,
+      averageDealSize: 1000,
       conversionRate: 0,
     }),
     getLeads: jest.fn().mockResolvedValue({ data: [], totalCount: 0 }),
@@ -49,5 +53,11 @@ describe('KanbanBoard', () => {
     render(<KanbanBoard leads={[lead]} stages={stages} />)
     expect(await screen.findByText('Enterprise deal')).toBeInTheDocument()
     expect(screen.getByText('Nouveau')).toBeInTheDocument()
+  })
+
+  it('shows a sale with its real status when no stage is for won leads', async () => {
+    const { container } = render(<KanbanBoard leads={[{ ...lead, status: 'Won', stageId: 'unassigned' }]} stages={[{ id: 'unassigned', name: 'Non assigné', order: 1, organizationId: 'org-1' }]} />)
+    expect(await screen.findByText('Enterprise deal')).toBeInTheDocument()
+    expect(container.querySelector('svg.h-4.w-4.text-green-500')).toBeInTheDocument() // The mark of a won lead
   })
 })

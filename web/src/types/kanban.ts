@@ -73,6 +73,7 @@ export interface KanbanMetrics {
   totalLeads: number;
   openLeads: number;
   qualifiedLeads: number;
+  inProgressLeads: number;
   wonLeads: number;
   lostLeads: number;
   totalValue: number;

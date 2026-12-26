@@ -10,6 +10,7 @@ import ErrorDisplay from '@/components/ui/error';
 import EmptyState from '@/components/ui/empty-state';
 import { SkeletonTable } from '@/components/ui/skeleton';
 import { DeleteLeadDialog } from '@/components/leads/DeleteLeadDialog';
+import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
 import { Lead, LeadQueryParams, LeadStatus } from '@/types/lead';
 
 interface LeadsTableProps {
@@ -43,6 +44,8 @@ const getStatusBadgeVariant = (status: LeadStatus) => {
   switch (status) {
     case 'Open':
       return 'info';
+    case 'InProgress':
+      return 'warning';
     case 'Qualified':
       return 'success';
     case 'Won':
@@ -54,18 +57,6 @@ const getStatusBadgeVariant = (status: LeadStatus) => {
     default:
       return 'default';
   }
-};
-
-// Fonction utilitaire pour traduire le statut
-const translateStatus = (status: LeadStatus) => {
-  const translations: Record<LeadStatus, string> = {
-    'Open': 'Ouvert',
-    'Qualified': 'Qualifié',
-    'Won': 'Gagné',
-    'Lost': 'Perdu',
-    'Cancelled': 'Annulé',
-  };
-  return translations[status] || status;
 };
 
 export default function LeadsTable({ searchParams, onParamsChange, leads, totalCount }: LeadsTableProps) {
@@ -332,7 +323,7 @@ export default function LeadsTable({ searchParams, onParamsChange, leads, totalC
               
               <TableCell>
                 <Badge variant={getStatusBadgeVariant(lead.status)}>
-                  {translateStatus(lead.status)}
+                  {leadStatusLabels[lead.status] ?? lead.status}
                 </Badge>
               </TableCell>
               

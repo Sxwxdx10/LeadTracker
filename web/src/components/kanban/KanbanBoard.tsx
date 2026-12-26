@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, DragOverEvent, PointerSensor, useSensor, useSensors, closestCorners, pointerWithin, type CollisionDetection } from '@dnd-kit/core';
 import { useMoveLead, transformLeadToKanbanLead, createVirtualColumns, transformStatsToKanbanMetrics } from '@/hooks/useKanban';
+import { getBoardStageId } from '@/utils/kanbanFilterUtils';
 import { useSignalR } from '@/hooks/useSignalR';
 import { useLeadStats } from '@/hooks/useLeads';
 import { Lead, Stage } from '@/types/lead';
@@ -71,82 +72,27 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
   
   // Utiliser les données passées en props au lieu de l'API
   const board = leads && stages ? (() => {
-    // Create a map of stage types for quick lookup
-    const stageTypeMap = new Map<string, { isWonStage: boolean; isLostStage: boolean }>();
-    stages.forEach(stage => {
-      stageTypeMap.set(stage.id, { 
-        isWonStage: stage.isWonStage || false, 
-        isLostStage: stage.isLostStage || false 
-      });
-    });
-
-    // CRITICAL: Auto-correct inconsistent leads on display
-    const correctedLeads = leads.map(lead => {
-      const stageType = stageTypeMap.get(lead.stageId);
-      
-      // If stage type is known, check for inconsistencies
-      if (stageType) {
-        // If in a Won stage but status is not Won, correct it
-        if (stageType.isWonStage && lead.status !== 'Won') {
-          console.warn(`🔄 Auto-correcting lead ${lead.id}: stage is Won but status is ${lead.status} → changing to 'Won'`);
-          return { ...lead, status: 'Won' as const };
-        }
-        // If in a Lost stage but status is not Lost, correct it
-        if (stageType.isLostStage && lead.status !== 'Lost') {
-          console.warn(`🔄 Auto-correcting lead ${lead.id}: stage is Lost but status is ${lead.status} → changing to 'Lost'`);
-          return { ...lead, status: 'Lost' as const };
-        }
-        // If in a normal stage but status is Won/Lost, change to Open
-        if (!stageType.isWonStage && !stageType.isLostStage && 
-            (lead.status === 'Won' || lead.status === 'Lost')) {
-          console.warn(`🔄 Auto-correcting lead ${lead.id}: normal stage but status is ${lead.status} → changing to 'Open'`);
-          return { ...lead, status: 'Open' as const };
-        }
-      }
-      return lead;
-    });
-
-    // Create columns first to calculate max leads per column
-    const columns = createVirtualColumns(correctedLeads, stages);
-    
-    // Use API stats for metrics (all leads, not just the ones passed)
-    // If stats are not available yet, calculate from current leads as fallback
-    const metrics = leadStats ? transformStatsToKanbanMetrics({
-      totalLeads: leadStats.totalLeads,
-      openLeads: leadStats.openLeads,
-      qualifiedLeads: leadStats.qualifiedLeads,
-      wonLeads: leadStats.wonLeads,
-      lostLeads: leadStats.lostLeads || 0,
-      totalValue: leadStats.totalValue,
-      averageValue: leadStats.averageValue || 0,
-      conversionRate: leadStats.conversionRate
-    }) : (() => {
-      // Fallback: calculate from current leads if stats not available
-      const totalLeads = correctedLeads.length;
-      const totalValue = correctedLeads.reduce((sum, lead) => sum + (lead.estimatedValue || 0), 0);
-      const openLeads = correctedLeads.filter(lead => lead.status === 'Open').length;
-      const qualifiedLeads = correctedLeads.filter(lead => lead.status === 'Qualified').length;
-      const wonLeads = correctedLeads.filter(lead => lead.status === 'Won').length;
-      const lostLeads = correctedLeads.filter(lead => lead.status === 'Lost').length;
-      const averageValue = totalLeads > 0 ? totalValue / totalLeads : 0;
-      const conversionRate = totalLeads > 0 ? (wonLeads / totalLeads) * 100 : 0;
-      
-      return transformStatsToKanbanMetrics({
-        totalLeads,
-        openLeads,
-        qualifiedLeads,
-        wonLeads,
-        lostLeads,
-        totalValue,
-        averageValue,
-        conversionRate
-      });
-    })();
+    const averageOf = (total: number) => (leads.length > 0 ? total / leads.length : 0);
+    const count = (status: string) => leads.filter((lead) => lead.status === status).length;
+    const valueOf = (counted: Lead[]) => counted.reduce((sum, lead) => sum + (lead.estimatedValue || 0), 0);
 
     return {
-      columns,
-      leads: correctedLeads.map(lead => transformLeadToKanbanLead(lead)),
-      metrics
+      columns: createVirtualColumns(leads, stages),
+      leads: leads.map((lead) => ({ ...transformLeadToKanbanLead(lead), stageId: getBoardStageId(lead, stages) })),
+      // The API counts every lead, not just the ones shown here, which only serve until it has answered
+      metrics: transformStatsToKanbanMetrics(leadStats ?? {
+        totalLeads: leads.length,
+        openLeads: count('Open'),
+        qualifiedLeads: count('Qualified'),
+        inProgressLeads: count('InProgress'),
+        wonLeads: count('Won'),
+        lostLeads: count('Lost'),
+        totalValue: valueOf(leads),
+        wonValue: valueOf(leads.filter((lead) => lead.status === 'Won')),
+        potentialValue: leads.reduce((sum, lead) => sum + ((lead.estimatedValue || 0) * (lead.probability || 0)) / 100, 0),
+        averageDealSize: averageOf(valueOf(leads)),
+        conversionRate: averageOf(count('Won')) * 100,
+      }),
     };
   })() : null;
   const isLoading = false; // Pas de loading car les données sont déjà chargées
@@ -582,36 +528,8 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
             {board.columns
               .sort((a, b) => a.order - b.order)
               .map((column) => {
-                // Filter leads for this column with strict validation
                 let columnLeads = board.leads
-                  .filter(lead => {
-                    if (column.isWonStage) {
-                      // For Won columns: must have Won status AND be in this specific Won stage
-                      // This prevents leads with Won status but wrong stageId from appearing elsewhere
-                      return lead.status === 'Won' && lead.stageId === column.id;
-                    } else if (column.isLostStage) {
-                      // For Lost columns: must have Lost status AND be in this specific Lost stage
-                      // This prevents leads with Lost status but wrong stageId from appearing elsewhere
-                      return lead.status === 'Lost' && lead.stageId === column.id;
-                    } else {
-                      // For normal stages (Nouveau, Qualifié, Proposition, Négociation)
-                      // CRITICAL: Explicitly exclude leads with Won/Lost status to prevent them from appearing
-                      if (lead.status === 'Won' || lead.status === 'Lost') {
-                        return false;
-                      }
-                      
-                      // CRITICAL: Un lead ne peut apparaître que dans UNE seule colonne
-                      // On utilise uniquement le stageId pour déterminer dans quelle colonne afficher le lead
-                      const isInThisStage = lead.stageId === column.id;
-                      if (!isInThisStage) {
-                        return false;
-                      }
-                      
-                      // Vérifier que le statut est compatible avec cette étape
-                      const hasOpenStatus = lead.status === 'Open' || lead.status === 'Qualified' || lead.status === 'InProgress';
-                      return hasOpenStatus;
-                    }
-                  })
+                  .filter(lead => lead.stageId === column.id)
                   .map(lead => ({
                     ...lead,
                     isSelected: selectedLeads.includes(lead.id)

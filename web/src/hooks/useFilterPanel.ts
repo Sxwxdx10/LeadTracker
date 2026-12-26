@@ -59,7 +59,7 @@ export function useFilterPanel() {
       stageIds: searchParams.get('stages')?.split(',').filter(Boolean) || [],
       ownerIds: searchParams.get('owners')?.split(',').filter(Boolean) || [],
       statuses: searchParams.get('statuses')?.split(',').filter(Boolean) || [],
-      companies: searchParams.get('companies')?.split(',').filter(Boolean) || [],
+      companies: searchParams.getAll('companies').filter(Boolean),
       dateRange: {
         from: searchParams.get('dateFrom') ?? undefined,
         to: searchParams.get('dateTo') ?? undefined,
@@ -86,28 +86,21 @@ export function useFilterPanel() {
       params.searchTerm = filterState.searchTerm.trim();
     }
     
-    // Only add stageId if we have at least one valid stage (take the first one)
-    if (filterState.stageIds.length > 0 && filterState.stageIds[0]) {
-      params.stageId = filterState.stageIds[0];
-    }
+    if (filterState.stageIds.length) params.stageIds = filterState.stageIds;
+    if (filterState.ownerIds.length) params.assignedUserIds = filterState.ownerIds;
+    if (filterState.statuses.length) params.statuses = filterState.statuses;
+    if (filterState.companies.length) params.companies = filterState.companies;
     
-    // Only add assignedUserId if we have at least one valid owner (take the first one)
-    if (filterState.ownerIds.length > 0 && filterState.ownerIds[0]) {
-      params.assignedUserId = filterState.ownerIds[0];
-    }
+    // The days are those of the user, from the start of the first to the end of the last
+    const from = new Date(`${filterState.dateRange.from}T00:00:00`);
+    const to = new Date(`${filterState.dateRange.to}T23:59:59.999`);
+    if (!isNaN(from.getTime())) params.createdFrom = from.toISOString();
+    if (!isNaN(to.getTime())) params.createdTo = to.toISOString();
     
-    // Only add status if we have at least one valid status (take the first one)
-    if (filterState.statuses.length > 0 && filterState.statuses[0]) {
-      params.status = filterState.statuses[0];
-    }
-    
-    // Add date filters if they exist
-    if (filterState.dateRange.from) {
-      params.createdFrom = filterState.dateRange.from;
-    }
-    if (filterState.dateRange.to) {
-      params.createdTo = filterState.dateRange.to;
-    }
+    if (filterState.valueRange.min !== undefined) params.minValue = filterState.valueRange.min;
+    if (filterState.valueRange.max !== undefined) params.maxValue = filterState.valueRange.max;
+    if (filterState.probabilityRange.min !== undefined) params.minProbability = filterState.probabilityRange.min;
+    if (filterState.probabilityRange.max !== undefined) params.maxProbability = filterState.probabilityRange.max;
     
     return params;
   }, []);
@@ -120,7 +113,7 @@ export function useFilterPanel() {
     if (filterState.stageIds.length) params.set('stages', filterState.stageIds.join(','));
     if (filterState.ownerIds.length) params.set('owners', filterState.ownerIds.join(','));
     if (filterState.statuses.length) params.set('statuses', filterState.statuses.join(','));
-    if (filterState.companies.length) params.set('companies', filterState.companies.join(','));
+    filterState.companies.forEach((company) => params.append('companies', company)); // A name may have a comma
     if (filterState.dateRange.from) params.set('dateFrom', filterState.dateRange.from);
     if (filterState.dateRange.to) params.set('dateTo', filterState.dateRange.to);
     if (filterState.valueRange.min !== undefined) params.set('valueMin', filterState.valueRange.min.toString());

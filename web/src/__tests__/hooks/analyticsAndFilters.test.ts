@@ -310,9 +310,9 @@ describe('useFilterPanel', () => {
 
     act(() => {
       result.current.updateFilter('searchTerm', '  acme  ')
-      result.current.updateFilter('stageIds', ['s1'])
+      result.current.updateFilter('stageIds', ['s1', 's2'])
       result.current.updateFilter('ownerIds', ['u1'])
-      result.current.updateFilter('statuses', ['Open'])
+      result.current.updateFilter('statuses', ['Open', 'Won'])
       result.current.updateFilter('companies', ['Acme'])
       result.current.updateFilter('dateRange', { from: '2024-01-01', to: '2024-01-31' })
       result.current.updateFilter('valueRange', { min: 50, max: 500 })
@@ -325,11 +325,16 @@ describe('useFilterPanel', () => {
     expect(result.current.getActiveFiltersCount).toBe(8)
     expect(result.current.toQueryParams()).toEqual({
       searchTerm: 'acme',
-      stageId: 's1',
-      assignedUserId: 'u1',
-      status: 'Open',
-      createdFrom: '2024-01-01',
-      createdTo: '2024-01-31',
+      stageIds: ['s1', 's2'],
+      assignedUserIds: ['u1'],
+      statuses: ['Open', 'Won'],
+      companies: ['Acme'],
+      createdFrom: new Date(2024, 0, 1).toISOString(),
+      createdTo: new Date(2024, 0, 31, 23, 59, 59, 999).toISOString(),
+      minValue: 50,
+      maxValue: 500,
+      minProbability: 20,
+      maxProbability: 90,
     })
 
     act(() => {
@@ -385,6 +390,16 @@ describe('useFilterPanel', () => {
     expect(result.current.filters.searchTerm).toBe('')
     expect(result.current.isOpen).toBe(false)
     expect(mockReplace).toHaveBeenCalledWith('', { scroll: false })
+  })
+
+  it('keeps company names that have a comma in the URL, and ignores a date that does not exist', () => {
+    mockSearchParams = new URLSearchParams('companies=Acme%2C+Inc.&companies=Beta&dateFrom=20261-01-01&dateTo=')
+    const { result } = renderHook(() => useFilterPanel())
+    expect(result.current.toQueryParams()).toEqual({ companies: ['Acme, Inc.', 'Beta'] })
+
+    act(() => result.current.applyFilters())
+    const url = mockReplace.mock.lastCall?.[0] as string
+    expect(new URLSearchParams(url).getAll('companies')).toEqual(['Acme, Inc.', 'Beta'])
   })
 
   it('loads a saved filter and reports inactive defaults', () => {
@@ -574,6 +589,39 @@ describe('useSavedFilters', () => {
       await result.current.deleteFilter(createdId)
     })
     expect(result.current.savedFilters.find((filter) => filter.id === createdId)).toBeUndefined()
+  })
+
+  it('keeps every filter, however many are chosen, and finds them again', async () => {
+    const filters: FilterState = {
+      searchTerm: 'vip',
+      stageIds: Array.from({ length: 12 }, (_, index) => `00000000-0000-0000-0000-0000000000${10 + index}`),
+      ownerIds: ['u1', 'u2'],
+      statuses: ['Open', 'Won'],
+      companies: ['Acme'],
+      dateRange: { from: '2024-01-01', to: '2024-01-31' },
+      valueRange: { min: 0, max: 500 },
+      probabilityRange: { min: 20 },
+    }
+    // The API stores the criteria as they are, and gives the days back with a time
+    mockedPost.mockImplementationOnce(async (_url, body) => {
+      const sent = body as { description: string; searchCriteria: Record<string, unknown> }
+      return {
+        data: savedFilterPayload({
+          description: sent.description,
+          searchCriteria: { ...sent.searchCriteria, createdFrom: '2024-01-01T00:00:00', createdTo: '2024-01-31T00:00:00' },
+        }),
+      }
+    })
+    const { result } = renderHook(() => useSavedFilters())
+
+    await act(async () => {
+      await result.current.saveFilter('All of it', filters, true)
+    })
+
+    const sent = mockedPost.mock.lastCall?.[1] as { description: string; searchCriteria: Record<string, unknown> }
+    expect(sent.description.length).toBeLessThanOrEqual(500) // The API refuses more
+    expect(sent.searchCriteria).toMatchObject({ companies: ['Acme'], createdFrom: '2024-01-01', createdTo: '2024-01-31', minValue: 0, maxValue: 500, minProbability: 20 })
+    expect(result.current.savedFilters[0]).toMatchObject({ isFavorite: true, filters })
   })
 
   it('does nothing when toggling a missing filter and can clear errors', async () => {

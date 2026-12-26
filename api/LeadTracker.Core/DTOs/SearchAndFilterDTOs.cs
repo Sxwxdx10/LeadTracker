@@ -64,6 +64,25 @@ public class LeadSearchRequest
     public List<string>? Priorities { get; set; }
 
     /// <summary>
+    /// Companies to filter by
+    /// </summary>
+    public List<string>? Companies { get; set; }
+
+    /// <summary>
+    /// Estimated value range. A lead without a value counts as 0.
+    /// </summary>
+    public decimal? MinValue { get; set; }
+
+    public decimal? MaxValue { get; set; }
+
+    /// <summary>
+    /// Probability range, from 0 to 100
+    /// </summary>
+    public int? MinProbability { get; set; }
+
+    public int? MaxProbability { get; set; }
+
+    /// <summary>
     /// Sort field
     /// </summary>
     public string? SortBy { get; set; } = "CreatedAt";

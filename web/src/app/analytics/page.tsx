@@ -298,11 +298,11 @@ export default function AnalyticsPage() {
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart 
                           data={conversionFunnelData} 
-                          layout="horizontal"
+                          layout="vertical"
                           margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
                         >
                           <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis type="number" />
+                          <XAxis type="number" allowDecimals={false} />
                           <YAxis dataKey="stage" type="category" width={100} />
                           <Tooltip 
                             formatter={(value: number, name: string, props: any) => [
@@ -341,8 +341,8 @@ export default function AnalyticsPage() {
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
                           {conversionFunnelData.map((step, index) => {
-                            const previousValue = index > 0 ? conversionFunnelData[index - 1]?.value || step.value : step.value;
-                            const conversionRate = ((step.value / previousValue) * 100).toFixed(1);
+                            const previousValue = conversionFunnelData[index - 1]?.value;
+                            const conversionRate = previousValue ? `${((step.value / previousValue) * 100).toFixed(1)}%` : '-';
                             
                             return (
                               <tr key={step.stage}>
@@ -364,7 +364,7 @@ export default function AnalyticsPage() {
                                   {step.percentage}%
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                  {index === 0 ? '100%' : `${conversionRate}%`}
+                                  {index === 0 ? '100%' : conversionRate}
                                 </td>
                               </tr>
                             );

@@ -33,8 +33,8 @@ describe('kanban helpers and cache hooks', () => {
     const kanbanLead = transformLeadToKanbanLead(lead)
     expect(kanbanLead.contactName).toBe('Ada Lovelace')
     const columns = createVirtualColumns([lead], [
-      { id: 's1', name: 'New', order: 1, isWonStage: false, isLostStage: false },
-      { id: 'won', name: 'Won', order: 2, isWonStage: true, isLostStage: false },
+      { id: 's1', name: 'New', order: 1, organizationId: 'org', isWonStage: false, isLostStage: false },
+      { id: 'won', name: 'Won', order: 2, organizationId: 'org', isWonStage: true, isLostStage: false },
     ])
     expect(columns.length).toBeGreaterThan(0)
     expect(getLeadsForStage([kanbanLead], 's1')).toHaveLength(1)
@@ -48,11 +48,15 @@ describe('kanban helpers and cache hooks', () => {
       qualifiedLeads: 0,
       wonLeads: 1,
       totalValue: 1000,
-      averageValue: 500,
+      inProgressLeads: 0,
+      wonValue: 600,
+      potentialValue: 700,
+      averageDealSize: 500,
       conversionRate: 50,
       lostLeads: 0,
     })
-    expect(metrics.totalLeads).toBe(2)
+    expect(metrics).toMatchObject({ totalLeads: 2, wonValue: 600, potentialValue: 700, averageDealSize: 500 })
+    expect(metrics.averageSalesCycle).toBeUndefined()
   })
 
   it('loads and caches fetched data', async () => {

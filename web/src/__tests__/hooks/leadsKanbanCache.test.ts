@@ -112,7 +112,10 @@ const stats: LeadStats = {
   wonLeads: 1,
   lostLeads: 0,
   totalValue: 3000,
-  averageValue: 1000,
+  inProgressLeads: 0,
+  wonValue: 1000,
+  potentialValue: 1500,
+  averageDealSize: 1000,
   conversionRate: 33,
 }
 
@@ -299,6 +302,19 @@ describe('kanban helpers', () => {
     expect(lost?.description).toBe('Leads perdus')
   })
 
+  it('counts every lead in one column, whatever its status', () => {
+    const at = (id: string, status: Lead['status'], stageId: string, estimatedValue: number): Lead => ({ ...lead, id, status, stageId, estimatedValue, probability: 50 })
+    const leads = [at('open', 'Open', 's1', 10), at('going', 'InProgress', 's1', 20), at('won', 'Won', 'won', 100)]
+    const totals = (leads: Lead[], columnStages: Stage[]) =>
+      createVirtualColumns(leads, columnStages).filter((column) => column.leadCount > 0).map((column) => [column.id, column.leadCount, column.totalValue, column.potentialValue])
+
+    expect(totals(leads, stages)).toEqual([['s1', 2, 30, 15], ['won', 1, 100, 50]])
+    // With two won stages, a sale is only counted in its own
+    expect(totals(leads, [...stages, { id: 'won2', name: 'Signed', order: 9, organizationId: 'org', isWonStage: true }])).toEqual([['s1', 2, 30, 15], ['won', 1, 100, 50]])
+    // Once the won stage is deleted, its sales stay visible where they went
+    expect(totals([at('won', 'Won', 'unassigned', 100)], [{ id: 'unassigned', name: 'Non assigné', order: 7, organizationId: 'org' }])).toEqual([['unassigned', 1, 100, 50]])
+  })
+
   it('transforms sparse leads and stats, and formats durations', () => {
     const {
       company: _company,
@@ -322,8 +338,12 @@ describe('kanban helpers', () => {
       openLeads: 1,
       qualifiedLeads: 0,
       wonLeads: 0,
+      inProgressLeads: 0,
+      lostLeads: 0,
       totalValue: 100,
-      averageValue: 100,
+      wonValue: 0,
+      potentialValue: 50,
+      averageDealSize: 100,
       conversionRate: 0,
     })
     expect(metrics.lostLeads).toBe(0)
@@ -409,6 +429,20 @@ describe('kanban query and mutation hooks', () => {
       'lead-1',
       expect.objectContaining({ status: 'Open', stageId: 's2' })
     )
+  })
+
+  it('leaves a won lead in its own stage when it is dropped there', async () => {
+    mockedLeadsApi.getLead.mockResolvedValue({ ...lead, status: 'Won', stageId: 's2' })
+    const { Wrapper } = createWrapper()
+    const { result } = renderHook(() => useMoveLead(), { wrapper: Wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync({ leadId: 'lead-1', toStageId: 's2', newPosition: 0 })
+    })
+
+    // This call keeps the stage asked for, while saving the lead as open would send it to "Nouveau"
+    expect(mockedApiClient.post).toHaveBeenCalledWith('/api/kanban/leads/move', { leadId: 'lead-1', toStageId: 's2' })
+    expect(mockedLeadsApi.updateLead).not.toHaveBeenCalled()
   })
 
   it('preserves Qualified status when moving between open stages', async () => {
@@ -521,13 +555,19 @@ describe('kanban query and mutation hooks', () => {
         isWonStage: false,
         isLostStage: false,
       })
-      await remove.result.current.mutateAsync('s1')
+      await remove.result.current.mutateAsync({ id: 's1' })
       await reorder.result.current.mutateAsync(['s2', 's1'])
     })
 
     expect(mockedApiClient.post).toHaveBeenCalledWith('/api/kanban/stages', expect.any(Object))
     expect(mockedApiClient.put).toHaveBeenCalledWith('/api/kanban/stages', expect.any(Object))
     expect(mockedApiClient.delete).toHaveBeenCalledWith('/api/kanban/stages/s1')
+
+    const confirmation = { confirmedLeadIds: ['lead-1'], confirmedTwice: true }
+    await act(async () => {
+      await remove.result.current.mutateAsync({ id: 's2', confirmation })
+    })
+    expect(mockedApiClient.delete).toHaveBeenLastCalledWith('/api/kanban/stages/s2', { data: confirmation })
     expect(mockedApiClient.post).toHaveBeenCalledWith('/api/kanban/stages/reorder', { stageIds: ['s2', 's1'] })
   })
 
@@ -558,7 +598,7 @@ describe('kanban query and mutation hooks', () => {
           isLostStage: false,
         })
       ).rejects.toBeTruthy()
-      await expect(remove.result.current.mutateAsync('s1')).rejects.toBeTruthy()
+      await expect(remove.result.current.mutateAsync({ id: 's1' })).rejects.toBeTruthy()
       mockedApiClient.post.mockRejectedValue(new Error('reorder failed'))
       await expect(reorder.result.current.mutateAsync(['s1'])).rejects.toBeTruthy()
     })
