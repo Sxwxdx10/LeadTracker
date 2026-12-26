@@ -219,7 +219,9 @@ export function TaskCreationForm({
           taskData.recurrenceInterval = data.recurrenceInterval;
         }
         if (data.recurrenceEndDate) {
-          taskData.recurrenceEndDate = data.recurrenceEndDate;
+          const lastDay = new Date(data.recurrenceEndDate + 'T00:00:00'); // Local, like the due date
+          lastDay.setHours(23, 59, 59, 999);
+          taskData.recurrenceEndDate = lastDay.toISOString();
         }
       }
 

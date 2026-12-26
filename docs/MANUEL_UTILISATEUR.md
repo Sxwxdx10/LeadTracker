@@ -204,6 +204,10 @@ Chaque colonne du Kanban affiche :
 3. Modifiez la date du rappel si nécessaire
 4. Enregistrez
 
+### Répéter une tâche
+
+En créant une tâche, activez **"Récurrence"** et choisissez la fréquence, l'intervalle et, si besoin, la date de fin (ce jour est inclus). Les tâches de la semaine à venir sont ajoutées chaque nuit, chacune avec son propre rappel. Une tâche ajoutée que vous déplacez ou supprimez n'est pas créée à nouveau, et déplacer la première tâche ne change pas les suivantes.
+
 ### Marquer une tâche comme terminée
 
 1. Ouvrez la tâche

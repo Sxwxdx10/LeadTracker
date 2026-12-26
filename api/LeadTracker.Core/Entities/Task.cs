@@ -78,6 +78,21 @@ public class Task : TenantEntity
     public DateTime? RecurrenceEndDate { get; set; }
     
     /// <summary>
+    /// First due date of the series. Postponing the task itself does not move the instances that follow.
+    /// </summary>
+    public DateTime? RecurrenceStart { get; set; }
+
+    /// <summary>
+    /// Due date of the last instance created, so that one that was moved or deleted is not created again
+    /// </summary>
+    public DateTime? RecurrenceCreatedUntil { get; set; }
+
+    /// <summary>
+    /// When its assignee was last told that the task is overdue
+    /// </summary>
+    public DateTime? OverdueNotifiedAt { get; set; }
+    
+    /// <summary>
     /// Reference to parent task if this is a recurring instance
     /// </summary>
     public Guid? ParentTaskId { get; set; }

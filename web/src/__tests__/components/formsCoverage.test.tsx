@@ -187,7 +187,7 @@ describe('TaskCreationForm', () => {
     expect(payload.isRecurring).toBe(true)
     expect(payload.recurrencePattern).toBe('Daily')
     expect(payload.recurrenceInterval).toBe(2)
-    expect(payload.recurrenceEndDate).toBe('2026-10-01')
+    expect(payload.recurrenceEndDate).toBe(new Date(2026, 9, 1, 23, 59, 59, 999).toISOString())
   })
 
   it('shows length errors for an oversized description and notes field', async () => {

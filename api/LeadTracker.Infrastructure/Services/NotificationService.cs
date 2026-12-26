@@ -14,15 +14,18 @@ public class NotificationService : INotificationService
     private readonly LeadTrackerDbContext _context;
     private readonly ITenantContext _tenantContext;
     private readonly ILogger<NotificationService> _logger;
+    private readonly TimeProvider _clock;
 
     public NotificationService(
         LeadTrackerDbContext context,
         ITenantContext tenantContext,
-        ILogger<NotificationService> logger)
+        ILogger<NotificationService> logger,
+        TimeProvider clock)
     {
         _context = context;
         _tenantContext = tenantContext;
         _logger = logger;
+        _clock = clock;
     }
 
     public async Task<NotificationListResponseDto> GetNotificationsAsync(Guid userId, NotificationQueryDto query)
@@ -55,7 +58,7 @@ public class NotificationService : INotificationService
             .CountAsync();
 
         // Order by most recent first
-        notificationsQuery = notificationsQuery.OrderByDescending(n => n.CreatedAt);
+        notificationsQuery = notificationsQuery.OrderByDescending(n => n.CreatedAt).ThenBy(n => n.Id);
 
         // Apply pagination
         var notifications = await notificationsQuery
@@ -96,6 +99,7 @@ public class NotificationService : INotificationService
         var organizationId = createDto.OrganizationId ?? _tenantContext.OrganizationId
             ?? throw new InvalidOperationException("Organization context is not available");
 
+        var now = _clock.GetUtcNow().UtcDateTime;
         var notification = new Notification
         {
             Id = Guid.NewGuid(),
@@ -107,8 +111,8 @@ public class NotificationService : INotificationService
             RelatedLeadId = createDto.RelatedLeadId,
             IsRead = false,
             OrganizationId = organizationId,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            CreatedAt = now,
+            UpdatedAt = now
         };
 
         _context.Notifications.Add(notification);
@@ -149,8 +153,8 @@ public class NotificationService : INotificationService
         if (!notification.IsRead)
         {
             notification.IsRead = true;
-            notification.ReadAt = DateTime.UtcNow;
-            notification.UpdatedAt = DateTime.UtcNow;
+            notification.ReadAt = _clock.GetUtcNow().UtcDateTime;
+            notification.UpdatedAt = notification.ReadAt.Value;
 
             await _context.SaveChangesAsync();
 
@@ -171,7 +175,7 @@ public class NotificationService : INotificationService
             return 0;
         }
 
-        var now = DateTime.UtcNow;
+        var now = _clock.GetUtcNow().UtcDateTime;
         foreach (var notification in unreadNotifications)
         {
             notification.IsRead = true;
@@ -213,23 +217,17 @@ public class NotificationService : INotificationService
 
     public async Task<int> DeleteOldReadNotificationsAsync(int daysOld = 30)
     {
-        var cutoffDate = DateTime.UtcNow.AddDays(-daysOld);
+        var cutoffDate = _clock.GetUtcNow().UtcDateTime.AddDays(-daysOld);
 
-        var oldNotifications = await _context.GetNotificationsForCurrentTenant()
-            .Where(n => n.IsRead && n.ReadAt.HasValue && n.ReadAt.Value < cutoffDate)
-            .ToListAsync();
+        // A scheduled job, so it cleans every organization.
+        var deleted = await _context.Notifications
+            .IgnoreQueryFilters()
+            .Where(n => n.IsRead && n.ReadAt < cutoffDate)
+            .ExecuteDeleteAsync();
 
-        if (oldNotifications.Count == 0)
-        {
-            return 0;
-        }
+        _logger.LogInformation("Deleted {Count} old read notifications (older than {Days} days)", deleted, daysOld);
 
-        _context.Notifications.RemoveRange(oldNotifications);
-        await _context.SaveChangesAsync();
-
-        _logger.LogInformation("Deleted {Count} old read notifications (older than {Days} days)", oldNotifications.Count, daysOld);
-
-        return oldNotifications.Count;
+        return deleted;
     }
 
     private static NotificationResponseDto MapToResponseDto(Notification notification)
