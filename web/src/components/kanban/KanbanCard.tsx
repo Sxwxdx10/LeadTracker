@@ -363,7 +363,7 @@ export function KanbanCard({
               {lead.notes && (
                 <div className="pt-2 border-t">
                   <span className="font-medium">{t('kanban.notes')}</span>
-                  <p className="mt-1 text-gray-700">{lead.notes}</p>
+                  <p className="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-gray-700">{lead.notes}</p>
             </div>
               )}
             </motion.div>

@@ -68,6 +68,20 @@ public class LeadCaptureTests : TwoOrganizationsTest
     }
 
     [Theory]
+    [InlineData(10_000, HttpStatusCode.Created)]
+    [InlineData(10_001, HttpStatusCode.BadRequest)]
+    public async Task EmailBody_IsKeptInTheNotesOfTheLead(int length, HttpStatusCode expected)
+    {
+        var body = new string('é', length);
+
+        var answer = await CaptureAsync(capture => capture["lead"]!["notes"] = body);
+
+        answer.StatusCode.Should().Be(expected);
+        await using var context = Fixture.CreateUnfilteredContext();
+        (await context.Leads.CountAsync(lead => lead.OrganizationId == First.Id && lead.Notes == body)).Should().Be(expected == HttpStatusCode.Created ? 1 : 0);
+    }
+
+    [Theory]
     [InlineData("no name")]
     [InlineData("blank name")]
     [InlineData("no next step")]

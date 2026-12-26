@@ -46,7 +46,10 @@ public class Lead : TenantEntity
     
     public DateTime? ExpectedCloseDate { get; set; }
     
-    [MaxLength(2000)]
+    /// <summary>Long enough for the email a lead comes from</summary>
+    public const int NotesMaxLength = 10000;
+
+    [MaxLength(NotesMaxLength)]
     public string? Notes { get; set; }
     
     [MaxLength(50)]

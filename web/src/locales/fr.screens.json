@@ -649,7 +649,22 @@
     "imageNonGardee": "L'image n'a pas pu être enregistrée. Vous pouvez l'ajouter dans les pièces jointes du lead.",
     "texteNonEnregistre": "Ce texte vous aide à vérifier. Il n'est pas enregistré.",
     "imageManquante": "Image non enregistrée",
-    "enregistrementImage": "Le lead est enregistré. Envoi de l'image en cours..."
+    "enregistrementImage": "Le lead est enregistré. Envoi de l'image en cours...",
+    "courriel": "Courriel",
+    "collezCourriel": "Collez le courriel du lead",
+    "collezCourrielAide": "Copiez tout le courriel, avec l'expéditeur, l'objet et la signature si vous le pouvez. Rien n'est enregistré avant votre confirmation.",
+    "lireCourriel": "Lire le courriel",
+    "autreCourriel": "Changer le courriel",
+    "courrielDe": "De :",
+    "courrielObjet": "Objet :",
+    "expediteur": "Expéditeur",
+    "objet": "Objet",
+    "nonTrouveDansCourriel": "Non trouvé dans le texte collé",
+    "aucuneCoordonneeCourriel": "Aucune coordonnée trouvée dans le courriel. Remplissez les champs à la main.",
+    "aucunCourrielEnvoye": "Relansly n'écrit jamais au lead.",
+    "messageGarde": "Message gardé dans les notes du lead",
+    "messageGardeAide": "Enlevez ce que vous ne voulez pas garder. Seuls les membres de votre organisation peuvent le lire.",
+    "messageTropLong": "Le message a {{length}} caractères. Gardez-en {{max}} au maximum."
   },
   "myDay": {
     "echecChargementTaches": "Échec du chargement des tâches",

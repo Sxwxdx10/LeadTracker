@@ -696,7 +696,7 @@ public class LeadImportService : ILeadImportService
         {
             ("jobtitle", importRow.JobTitle, 100),
             ("source", importRow.Source, 50),
-            ("notes", importRow.Notes, 2000)
+            ("notes", importRow.Notes, Lead.NotesMaxLength)
         })
         {
             if (value?.Length > maxLength)

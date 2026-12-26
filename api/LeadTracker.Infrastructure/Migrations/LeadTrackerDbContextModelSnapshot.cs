@@ -522,8 +522,8 @@ namespace LeadTracker.Infrastructure.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<string>("Notes")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)");
 
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");

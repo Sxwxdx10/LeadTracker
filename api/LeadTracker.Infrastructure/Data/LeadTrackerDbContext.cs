@@ -165,7 +165,7 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.Property(e => e.Company).HasMaxLength(200);
             entity.Property(e => e.JobTitle).HasMaxLength(100);
             entity.Property(e => e.EstimatedValue).HasColumnType("decimal(18,2)");
-            entity.Property(e => e.Notes).HasMaxLength(2000);
+            entity.Property(e => e.Notes).HasMaxLength(Lead.NotesMaxLength);
             entity.Property(e => e.Source).HasMaxLength(50);
             entity.Property(e => e.Status).HasMaxLength(20).HasDefaultValue("Open");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");

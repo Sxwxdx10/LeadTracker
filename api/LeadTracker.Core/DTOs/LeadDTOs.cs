@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using LeadTracker.Core.Entities;
 
 namespace LeadTracker.Core.DTOs;
 
@@ -43,7 +44,7 @@ public class CreateLeadDto
     
     public DateTime? ExpectedCloseDate { get; set; }
     
-    [MaxLength(2000)]
+    [MaxLength(Lead.NotesMaxLength)]
     public string? Notes { get; set; }
     
     [MaxLength(50)]
@@ -96,7 +97,7 @@ public class UpdateLeadDto
     
     public DateTime? ExpectedCloseDate { get; set; }
     
-    [MaxLength(2000)]
+    [MaxLength(Lead.NotesMaxLength)]
     public string? Notes { get; set; }
     
     [MaxLength(50)]

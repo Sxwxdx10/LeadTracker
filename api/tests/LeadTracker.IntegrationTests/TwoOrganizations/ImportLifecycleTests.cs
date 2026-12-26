@@ -78,7 +78,7 @@ public class ImportLifecycleTests : TwoOrganizationsTest
     [Theory]
     [InlineData("Titre", 101)]
     [InlineData("Source", 51)]
-    [InlineData("Notes", 2001)]
+    [InlineData("Notes", 10001)]
     public async Task Csv_TextThatDoesNotFit_IsReported_NotCut(string column, int length)
     {
         var result = await ImportAsync($"Company;Email;{column}\nAcme;long@example.test;{new string('x', length)}");
