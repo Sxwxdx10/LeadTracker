@@ -21,7 +21,7 @@ namespace LeadTracker.IntegrationTests.TwoOrganizations;
 /// <summary>
 /// The API on its own PostgreSQL database, built by the real migrations. Token
 /// validation, roles, tenant resolution and database access are the real ones; only Hangfire,
-/// the mail server and Google Sheets are replaced, by recorders.
+/// the mail server, Google Sheets and the transcription service are replaced, by recorders.
 /// </summary>
 public sealed class TwoOrganizationsFixture : IAsyncLifetime
 {
@@ -32,6 +32,7 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
     public RecordingEmailService Emails => _factory.Emails;
     public SettableClock Clock => _factory.Clock;
     public FakeGoogleSheets Google => _factory.Google;
+    public FakeTranscription Transcription => _factory.Transcription;
 
     /// <summary>The upload folder given to the API in its settings, removed after the tests.</summary>
     public string UploadFolder => _factory.UploadFolder;
@@ -118,13 +119,14 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
         public RecordingEmailService Emails { get; } = new();
         public SettableClock Clock { get; } = new();
         public FakeGoogleSheets Google { get; } = new();
+        public FakeTranscription Transcription { get; } = new();
         public string UploadFolder { get; } = Path.Combine(Path.GetTempPath(), $"leadtracker-uploads-{Guid.NewGuid():N}");
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
             builder.ConfigureAppConfiguration((_, configuration) =>
-                configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["FileStorage:LocalPath"] = UploadFolder }));
+                configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["FileStorage:LocalPath"] = UploadFolder, ["Transcription:ApiKey"] = "test-key" }));
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IBackgroundJobClient>();
@@ -135,6 +137,9 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
                 services.AddSingleton<TimeProvider>(Clock);
                 services.AddHttpClient(nameof(ILeadImportService))
                     .ConfigurePrimaryHttpMessageHandler(() => Google)
+                    .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+                services.AddHttpClient(nameof(ITranscriptionService))
+                    .ConfigurePrimaryHttpMessageHandler(() => Transcription)
                     .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
             });
         }
@@ -171,6 +176,7 @@ public abstract class TwoOrganizationsTest : IAsyncLifetime
         Fixture.Emails.Clear();
         Fixture.Clock.Now = null;
         Fixture.Google.Clear();
+        Fixture.Transcription.Clear();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

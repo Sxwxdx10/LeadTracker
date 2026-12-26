@@ -87,7 +87,9 @@ Règles déjà exigées par les issues, à tenir si un modèle est ajouté :
 - Un échec d’extraction laisse la source visible et permet la saisie manuelle.
 - Relansly n’utilise pas le contenu capturé pour contacter le lead.
 
-Le choix d’un service de transcription, d’un OCR serveur, ou d’un LLM n’est pas fait (OQ-P6, OQ-P7).
+Transcription : OVHcloud AI Endpoints (`whisper-large-v3-turbo`), hébergé dans l’Union européenne, appelé par l’API seulement (`TranscriptionService`, `Transcription__ApiKey`). Le service reçoit l’audio, et rien sur l’utilisateur, l’organisation ou le lead. Le navigateur trouve le lead et la prochaine étape dans le texte avec des règles, pas un modèle. Un autre service avec l’API de transcription d’OpenAI demande seulement d’autres réglages.
+
+Le choix d’un OCR serveur ou d’un LLM n’est pas fait (OQ-P6).
 
 ## Invariants et décisions
 
@@ -224,7 +226,7 @@ Répertoires : `api/`, `web/`, `docs/`, `docs/adr/`, `docs/product/`.
 | REST `/api/...` | live | socle | contrôleurs `api/LeadTracker.Api/Controllers/` |
 | SignalR `/kanbanhub` | live | socle | `Program.cs` |
 | SMTP MailKit | live, SMTP local/dev | E02, E03 | `EmailService.cs` |
-| Capture review | live pour la capture d’écran, un courriel collé et les lignes CSV / Sheets ; autres sources non construites | E05 | `POST /api/leads/capture`, `CaptureReview.tsx`, `ImportReview.tsx` ; issues #53–#57 |
+| Capture review | live pour la capture d’écran, un courriel collé, une note vocale et les lignes CSV / Sheets ; courriel transféré non construit | E05 | `POST /api/leads/capture`, `CaptureReview.tsx`, `ImportReview.tsx` ; issues #53–#57 |
 | OpenAPI payloads | deferred | arch-epic | Swagger `/swagger` en Development |
 
 ## Carte des capacités
@@ -252,5 +254,5 @@ Répertoires : `api/`, `web/`, `docs/`, `docs/adr/`, `docs/product/`.
 - OQ-A2 — Nginx, Caddy, ou autre proxy TLS sur le VPS ? (E02)
 - OQ-A3 — Visibilité GHCR (privé/public) et nom des images ? (E01/E02)
 - OQ-A4 — Application Insights sur le VPS bêta ? (E02)
-- OQ-A5 — Service de transcription vocale ? (E05)
+- OQ-A5 — Service de transcription vocale : OVHcloud AI Endpoints, choisi par le propriétaire le 26 décembre 2026. (E05)
 - OQ-A6 — Faut-il un ADR-009 pour GHCR + OVH, en remplacement partiel d’ADR-008 ? (propriétaire)

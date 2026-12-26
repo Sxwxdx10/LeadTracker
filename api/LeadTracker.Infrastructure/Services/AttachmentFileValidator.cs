@@ -24,7 +24,12 @@ public static class AttachmentFileValidator
         [".xls"] = new[] { "application/vnd.ms-excel" },
         [".xlsx"] = new[] { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
         [".ppt"] = new[] { "application/vnd.ms-powerpoint" },
-        [".pptx"] = new[] { "application/vnd.openxmlformats-officedocument.presentationml.presentation" }
+        [".pptx"] = new[] { "application/vnd.openxmlformats-officedocument.presentationml.presentation" },
+        [".webm"] = new[] { "audio/webm", "video/webm" }, // A browser does not know that a .webm file has no image
+        [".m4a"] = new[] { "audio/mp4", "audio/m4a", "audio/x-m4a" },
+        [".ogg"] = new[] { "audio/ogg", "video/ogg" },
+        [".mp3"] = new[] { "audio/mpeg", "audio/mp3" },
+        [".wav"] = new[] { "audio/wav", "audio/x-wav", "audio/wave" }
     };
 
     public static string SanitizeFileName(string? fileName)
@@ -112,6 +117,11 @@ public static class AttachmentFileValidator
             ".docx" or ".xlsx" or ".pptx" => content.Length >= 2 && content[0] == (byte)'P' && content[1] == (byte)'K',
             ".doc" or ".xls" or ".ppt" => content.Length >= 8 && content[0] == 0xD0 && content[1] == 0xCF && content[2] == 0x11 && content[3] == 0xE0,
             ".txt" or ".csv" => LooksLikeText(content),
+            ".webm" => content.Length >= 4 && content[0] == 0x1A && content[1] == 0x45 && content[2] == 0xDF && content[3] == 0xA3,
+            ".m4a" => content.Length >= 8 && StartsWith(content[4..], "ftyp"u8),
+            ".ogg" => StartsWith(content, "OggS"u8),
+            ".mp3" => StartsWith(content, "ID3"u8) || (content.Length >= 2 && content[0] == 0xFF && (content[1] & 0xE0) == 0xE0),
+            ".wav" => content.Length >= 12 && StartsWith(content, "RIFF"u8) && StartsWith(content[8..], "WAVE"u8),
             _ => false
         };
     }

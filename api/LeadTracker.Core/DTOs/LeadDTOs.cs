@@ -245,3 +245,11 @@ public class AuthResponseDto
     public bool Success { get; set; }
     public string? Message { get; set; }
 }
+
+/// <summary>
+/// What was said in a voice note
+/// </summary>
+public class TranscriptDto
+{
+    public string Text { get; set; } = string.Empty;
+}

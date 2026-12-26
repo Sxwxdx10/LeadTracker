@@ -212,7 +212,7 @@ Saved for this epic:
 | OQ-P4 | USPTO, marques CA proches, réseaux sociaux | Propriétaire | Commentaire #49 |
 | OQ-P5 | Fournisseur d’entrée e-mail pour #55 | E05 | Avant #55 |
 | OQ-P6 | OCR serveur si Tesseract navigateur échoue (#53) | E05 | Si l’échec est observé |
-| OQ-P7 | Transcription vocale : où et quel service (#56) | E05 | Avant #56 |
+| OQ-P7 | Transcription vocale (#56) : OVHcloud AI Endpoints, dans l’Union européenne | Propriétaire | Décidé le 26 décembre 2026 |
 | OQ-P8 | Destination de la sauvegarde hors serveur | E02 | Avant la porte bêta |
 | OQ-P9 | Nom du proxy TLS (Nginx existe en local) | E02 | Avant le déploiement bêta |
 | OQ-P11 | Application Insights en bêta, ou journaux Serilog seulement | E02 | Avant le VPS |

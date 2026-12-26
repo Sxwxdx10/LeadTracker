@@ -44,15 +44,37 @@ function fieldsToSave(lead: CapturedLead): CapturedLead {
   return fields;
 }
 
-/** Long enough for 10 MB on a slow phone, short enough not to block the user for good */
-const IMAGE_TIMEOUT_MS = 120_000;
+/** What is said about the file kept with the lead */
+const FILE_TEXTS = {
+  image: {
+    get keep() { return t('leads.garderImage'); },
+    get kept() { return t('leads.garderImageAide'); },
+    get notKept() { return t('leads.imageNonEnregistree'); },
+    get cannotKeep() { return t('leads.imageImpossibleAGarder'); },
+    get sending() { return t('leads.enregistrementImage'); },
+    get missing() { return t('leads.imageManquante'); },
+    get missingHelp() { return t('leads.imageNonGardee'); },
+  },
+  recording: {
+    get keep() { return t('leads.garderNoteVocale'); },
+    get kept() { return t('leads.garderNoteVocaleAide'); },
+    get notKept() { return t('leads.noteVocaleNonEnregistree'); },
+    get cannotKeep() { return t('leads.noteVocaleImpossibleAGarder'); },
+    get sending() { return t('leads.enregistrementNoteVocale'); },
+    get missing() { return t('leads.noteVocaleManquante'); },
+    get missingHelp() { return t('leads.noteVocaleNonGardee'); },
+  },
+};
 
-async function saveImage(leadId: string, file: File): Promise<boolean> {
+/** Long enough for 10 MB on a slow phone, short enough not to block the user for good */
+const FILE_TIMEOUT_MS = 120_000;
+
+async function saveFile(leadId: string, file: File): Promise<boolean> {
   try {
-    await tasksApi.uploadAttachment({ leadId, file }, IMAGE_TIMEOUT_MS);
+    await tasksApi.uploadAttachment({ leadId, file }, FILE_TIMEOUT_MS);
     return true;
   } catch (error) {
-    console.error('Error saving the captured image:', error);
+    console.error('Error saving the captured file:', error);
     return false;
   }
 }
@@ -64,8 +86,12 @@ interface CaptureReviewProps {
   sourceText?: string | undefined;
   /** The text kept in the notes of the lead, such as the message of an email. The user can change it. */
   notes?: string | undefined;
-  /** The image, kept in the attachments of the lead unless the user says no. Null when the API can't store it. */
-  image?: File | null | undefined;
+  notesLabel?: string;
+  /** What the source says to do next. The user can change it. */
+  nextStep?: { title: string; type: TaskType; dueDate?: string; dueTime?: string } | undefined;
+  /** The image or the recording, kept in the attachments of the lead unless the user says no. Null when the API can't store it. */
+  file?: File | null | undefined;
+  fileKind?: keyof typeof FILE_TEXTS;
   /** Where the lead comes from, as saved on the lead */
   source: string;
   /** The source itself, such as the image, shown beside the fields, or above them on a phone */
@@ -82,29 +108,33 @@ interface CaptureReviewProps {
  * The last step of every capture: the fields, the source they come from, and the next step.
  * Nothing is saved before the user confirms; then the lead and its task are saved together.
  */
-export function CaptureReview({ extracted, sourceText, notes: firstNotes, image, source, children, restart, onSaved, onSaving, onCancel }: CaptureReviewProps) {
+export function CaptureReview({ extracted, sourceText, notes: firstNotes, notesLabel, nextStep, file, fileKind = 'image', source, children, restart, onSaved, onSaving, onCancel }: CaptureReviewProps) {
   const id = useId();
   const toast = useToast();
   const { currentUserId, choices } = useAssignees();
   const { data: stages, refetch: refetchStages } = useStages();
   const [saving, setSavingState] = useState(false);
-  const [savingImage, setSavingImage] = useState(false);
+  const [savingFile, setSavingFile] = useState(false);
   const setSaving = (value: boolean) => {
     setSavingState(value);
     onSaving?.(value);
   };
   const [lead, setLead] = useState<CapturedLead>(extracted);
-  const [type, setType] = useState<TaskType>(extracted.phoneNumber ? 'Call' : extracted.email ? 'Email' : 'Follow-up');
-  const [typedTitle, setTypedTitle] = useState<string | null>(null);
-  const [dueDate, setDueDate] = useState(nextWorkingDay);
-  const [dueTime, setDueTime] = useState('');
-  const [keepImage, setKeepImage] = useState(true);
+  const [type, setType] = useState<TaskType>(nextStep?.type ?? (extracted.phoneNumber ? 'Call' : extracted.email ? 'Email' : 'Follow-up'));
+  const [typedTitle, setTypedTitle] = useState<string | null>(nextStep?.title ?? null);
+  const [dueDate, setDueDate] = useState(() => nextStep?.dueDate ?? nextWorkingDay());
+  const [dueTime, setDueTime] = useState(nextStep?.dueTime ?? '');
+  /** The saved lead whose recording could not be sent: this window has the only copy */
+  const [unsentLeadId, setUnsentLeadId] = useState<string | null>(null);
+  const [keepFile, setKeepFile] = useState(true);
   const [notes, setNotes] = useState(firstNotes ?? '');
   const [chosenUserId, setChosenUserId] = useState('');
 
   const leadName = [lead.firstName, lead.lastName].map((name) => name?.trim()).filter(Boolean).join(' ') || lead.company?.trim() || '';
   const title = typedTitle ?? (leadName && t('leads.relancerLead', { leadName }).slice(0, 200));
   const assignedUserId = chosenUserId || currentUserId;
+
+  const fileTexts = FILE_TEXTS[fileKind];
 
   const fields = fieldsToSave(lead);
   // The button that opened the review is gone: a screen reader goes on from here
@@ -137,11 +167,19 @@ export function CaptureReview({ extracted, sourceText, notes: firstNotes, image,
         lead: { ...fields, title: leadName.slice(0, 200), source, stageId: stage.id, ...(notes.trim() && { notes: notes.trim() }) },
         nextStep: { title: title.trim(), type, dueDate: toDueDate(dueDate, dueTime), ...(assignedUserId && { assignedUserId }) },
       });
-      // The lead is saved from here on: losing its image must not make the user save it twice
+      // The lead is saved from here on: losing its file must not make the user save it twice
       toast.success(t('common.success'), t('leads.leadEtProchaineEtapeEnregistres'));
-      if (image && keepImage) {
-        setSavingImage(true);
-        if (!(await saveImage(saved.id, image))) toast.warning(t('leads.imageManquante'), t('leads.imageNonGardee'));
+      if (file && keepFile) {
+        setSavingFile(true);
+        if (!(await saveFile(saved.id, file))) {
+          if (fileKind === 'recording') {
+            setUnsentLeadId(saved.id);
+            setSavingFile(false);
+            setSaving(false);
+            return;
+          }
+          toast.warning(fileTexts.missing, fileTexts.missingHelp);
+        }
       }
       onSaving?.(false);
       onSaved();
@@ -153,6 +191,30 @@ export function CaptureReview({ extracted, sourceText, notes: firstNotes, image,
       setSaving(false);
     }
   };
+
+  const sendAgain = async () => {
+    if (!unsentLeadId || !file || saving) return;
+    setSaving(true);
+    const sent = await saveFile(unsentLeadId, file);
+    setSaving(false);
+    if (sent) onSaved();
+  };
+
+  if (unsentLeadId) {
+    return (
+      <div className="space-y-6">
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
+          <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-yellow-500" aria-hidden="true" />
+          <p>{fileTexts.missingHelp}</p>
+        </div>
+        {children}
+        <div className="flex flex-wrap justify-end gap-3 border-t pt-4">
+          <Button type="button" variant="outline" onClick={onSaved} disabled={saving}>{t('leads.continuerSansNoteVocale')}</Button>
+          <Button type="button" onClick={() => void sendAgain()} loading={saving} disabled={saving}>{t('leads.renvoyerNoteVocale')}</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form ref={form} tabIndex={-1} aria-label={t('leads.donneesExtraitesVerifiezCorrigezSi')} onSubmit={handleConfirm} noValidate className="outline-none grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -183,28 +245,28 @@ export function CaptureReview({ extracted, sourceText, notes: firstNotes, image,
         )}
         {firstNotes !== undefined && (
           <div>
-            <Label htmlFor={`${id}-notes`}>{t('leads.messageGarde')}</Label>
+            <Label htmlFor={`${id}-notes`}>{notesLabel ?? t('leads.messageGarde')}</Label>
             <Textarea id={`${id}-notes`} value={notes} rows={10} onChange={(event) => setNotes(event.target.value)} aria-describedby={`${id}-notes-help`} />
             <p id={`${id}-notes-help`} className="mt-1 text-xs text-gray-600">{t('leads.messageGardeAide')}</p>
           </div>
         )}
-        {image && (
+        {file && (
           <div className="flex items-start gap-2 text-sm">
             <input
-              id={`${id}-image`}
+              id={`${id}-file`}
               type="checkbox"
               className="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
-              checked={keepImage}
-              onChange={(event) => setKeepImage(event.target.checked)}
-              aria-describedby={`${id}-image-help`}
+              checked={keepFile}
+              onChange={(event) => setKeepFile(event.target.checked)}
+              aria-describedby={`${id}-file-help`}
             />
             <div>
-              <Label htmlFor={`${id}-image`}>{t('leads.garderImage')}</Label>
-              <p id={`${id}-image-help`} className="text-gray-600">{keepImage ? t('leads.garderImageAide') : t('leads.imageNonEnregistree')}</p>
+              <Label htmlFor={`${id}-file`}>{fileTexts.keep}</Label>
+              <p id={`${id}-file-help`} className="text-gray-600">{keepFile ? fileTexts.kept : fileTexts.notKept}</p>
             </div>
           </div>
         )}
-        {image === null && <p className="text-sm text-gray-600">{t('leads.imageImpossibleAGarder')}</p>}
+        {file === null && <p className="text-sm text-gray-600">{fileTexts.cannotKeep}</p>}
       </fieldset>
 
       <fieldset disabled={saving} className="space-y-4 rounded-lg border border-brand-200 bg-brand-50 p-4">
@@ -244,7 +306,7 @@ export function CaptureReview({ extracted, sourceText, notes: firstNotes, image,
         </div>
       )}
 
-      {savingImage && <p role="status" className="text-sm text-gray-600">{t('leads.enregistrementImage')}</p>}
+      {savingFile && <p role="status" className="text-sm text-gray-600">{fileTexts.sending}</p>}
 
       <div className="flex flex-wrap justify-between gap-3 border-t pt-4">
         <Button type="button" variant="outline" onClick={restart.onClick} disabled={saving}>{restart.label}</Button>

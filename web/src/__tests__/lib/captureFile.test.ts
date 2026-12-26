@@ -1,4 +1,4 @@
-import { toStorableImage } from '@/lib/captureFile'
+import { toStorableImage, toStorableRecording } from '@/lib/captureFile'
 
 const file = (start: string, name: string, type = 'image/jpeg') =>
   new File([Uint8Array.from(start, (character) => character.charCodeAt(0))], name, { type })
@@ -22,5 +22,24 @@ describe('toStorableImage', () => {
     const tooBig = file('\x89PNG', 'a.png')
     Object.defineProperty(tooBig, 'size', { value: 10 * 1024 * 1024 + 1 })
     expect(await toStorableImage(tooBig)).toBeNull()
+  })
+})
+
+describe('toStorableRecording', () => {
+  const bytes = (...start: (string | number)[]) =>
+    new File([new Uint8Array(start.flatMap((part) => (typeof part === 'string' ? [...part].map((c) => c.charCodeAt(0)) : [part])))], 'note.opus', { type: 'video/webm' })
+
+  it.each([
+    ['webm', 'audio/webm', bytes(0x1a, 0x45, 0xdf, 0xa3)],
+    ['m4a', 'audio/mp4', bytes(0, 0, 0, 24, 'ftypM4A ')],
+    ['ogg', 'audio/ogg', bytes('OggS')],
+    ['wav', 'audio/wav', bytes('RIFF', 0, 0, 0, 0, 'WAVE')],
+    ['mp3', 'audio/mpeg', bytes(0xff, 0xfb, 0x90)],
+  ])('names a recording after its content: %s', async (extension, type, file) => {
+    expect(await toStorableRecording(file)).toMatchObject({ name: `note.${extension}`, type })
+  })
+
+  it('refuses what is not a recording', async () => {
+    expect(await toStorableRecording(bytes('hello'))).toBeNull()
   })
 })

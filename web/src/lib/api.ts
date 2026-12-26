@@ -151,6 +151,18 @@ export const leadsApi = {
     return response.data;
   },
 
+  // Transformer une note vocale en texte. L'audio n'est pas conservé.
+  transcribe: async (file: File, signal?: AbortSignal): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post<{ text: string }>('/api/leads/capture/transcript', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120_000, // Long enough for 10 MB on a slow phone
+      ...(signal && { signal }),
+    });
+    return response.data.text;
+  },
+
   // Mettre à jour un lead
   updateLead: async (id: string, data: UpdateLeadDto): Promise<Lead> => {
     const response: AxiosResponse<Lead> = await apiClient.put(`/api/leads/${id}`, data);

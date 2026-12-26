@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using LeadTracker.Infrastructure;
 using LeadTracker.Infrastructure.Configuration;
 using LeadTracker.Core.Services;
@@ -260,6 +261,20 @@ try
                     QueueLimit = 0
                 }));
 
+        // Each voice note costs money
+        options.AddPolicy("transcription", httpContext =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                    ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                    ?? "unknown",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    AutoReplenishment = true,
+                    PermitLimit = builder.Configuration.GetValue("RateLimit:TranscriptionsPerHour", 30),
+                    Window = TimeSpan.FromHours(1),
+                    QueueLimit = 0
+                }));
+
         options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
             RateLimitPartition.GetFixedWindowLimiter(
                 partitionKey: context.User?.Identity?.Name
@@ -342,6 +357,11 @@ try
     {
         googleSheets.Timeout = TimeSpan.FromSeconds(30);
         googleSheets.MaxResponseContentBufferSize = 50 * 1024 * 1024; // same limit as an uploaded file
+    });
+    builder.Services.AddHttpClient<ITranscriptionService, LeadTracker.Infrastructure.Services.TranscriptionService>(transcription =>
+    {
+        transcription.Timeout = TimeSpan.FromSeconds(25); // The proxy gives up after 30
+        transcription.MaxResponseContentBufferSize = 5 * 1024 * 1024;
     });
     builder.Services.AddScoped<IKanbanService, LeadTracker.Infrastructure.Services.KanbanService>();
     builder.Services.AddScoped<IKanbanNotificationService, LeadTracker.Api.Services.SimpleKanbanNotificationService>();
