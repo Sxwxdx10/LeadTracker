@@ -37,7 +37,7 @@ dotnet test tests/LeadTracker.IntegrationTests/ --logger "console;verbosity=norm
 echo ""
 echo "5. 🎯 Running Multi-tenant Tests (should still work)"
 echo "---------------------------------------------------"
-dotnet test tests/LeadTracker.IntegrationTests/ --logger "console;verbosity=normal" --filter "WorkingTenantIsolationTests" | head -20
+dotnet test tests/LeadTracker.IntegrationTests/ --logger "console;verbosity=normal" --filter "OrganizationIsolationTests" | head -20
 
 echo ""
 echo "✅ Test fixes verification completed!"

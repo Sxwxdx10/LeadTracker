@@ -28,7 +28,8 @@ internal static class OrganizationSeeder
         using var scope = services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<LeadTrackerDbContext>();
         var now = DateTime.UtcNow;
-        var suffix = Guid.NewGuid().ToString("N");
+        // Digits only: with letters, the seeded emails sometimes contain a word that a test searches for, such as "ada".
+        var suffix = Random.Shared.NextInt64().ToString("D19");
 
         var organization = new Organization { Name = $"{name} {suffix}", Domain = $"{name.ToLowerInvariant()}-{suffix}" };
         context.Organizations.Add(organization);
