@@ -1,12 +1,11 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 
-/** The y of Relansly, going up. The same drawing is in public/favicon.svg. */
+/** The y of Relansly going up, cut out of a circle: the background shows through. The same drawing is in public/favicon.svg. */
 export function LogoMark({ className }: { className?: string | undefined }) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true" className={cn('h-8 w-8 flex-shrink-0', className)}>
-      <rect width="64" height="64" rx="14" fill="#059669" />
-      <path d="M17 25.5L29.5 44.5M13 52.5H18C25 52.5 28 49 30.500 43L45.5 12M33.4 16.8L45.5 12L49.2 24.5" fill="none" stroke="#fff" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M6.57 12.58L25.99 32L6.57 51.42A32 32 0 0 1 6.57 12.58ZM12.58 6.57L32 25.99L37.24 20.75H28.5V12.25H51.75V35.5H43.25V26.76L12.58 57.43A32 32 0 1 0 12.58 6.57Z" fill="#059669" />
     </svg>
   );
 }
@@ -14,8 +13,8 @@ export function LogoMark({ className }: { className?: string | undefined }) {
 /** "Relansly": one line underlines the name, then goes up through the y and ends in an arrow. It takes the color of the text. */
 function Wordmark({ className }: { className?: string | undefined }) {
   return (
-    <svg viewBox="12 20 372 118" aria-hidden="true" className={cn('h-9 w-auto', className)} fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 100V32H39a17 17 0 0 1 0 34H20M37 66L57 100M73 81H108A17.5 19.5 0 1 0 102 95M127 28V100M181 61V100M181 80.5A17.5 19.5 0 1 1 146 80.5A17.5 19.5 0 1 1 181 80.5M202 100V61M202 80C202 68 209 61 218 61S234 67 234 79V100M278 68C275 63 270 61 264 61C257 61 252 65 252 70.5C252 77 258 79 265 80.5C273 82 279.5 84 279.5 90.5C279.5 97 273 100.5 265.5 100.5C259 100.5 253 98 250 93M299 28V100M318 61L335 100M22 129C120 124 210 127 300 127C318 127 329 121 336 104L363 37M345.9 45.2L363 37L369.6 54.8" />
+    <svg viewBox="12 14 464 132" aria-hidden="true" className={cn('h-9 w-auto', className)} fill="none" stroke="currentColor" strokeWidth="14">
+      <path d="M22 107V32H42a18 18 0 0 1 0 36H22M42 68L66 107M80 81H118A20 20 0 1 0 109 97M142 26V107M206 53V107M206 80A20 20 0 1 1 166 80A20 20 0 1 1 206 80M230 107V53M230 80A18 20 0 0 1 266 80V107M318 67C314 62 309 60 303 60C295 60 290 64 290 69.500C290 76 296 78 304 80C312 82 318.500 84 318.500 90.500C318.500 97 312 100.500 304 100.500C297 100.500 291 98 288 93M342 26V107M371 55L404 88M15 136H342Q354 136 362 128L466 24M438 24H466V52" />
     </svg>
   );
 }

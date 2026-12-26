@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEffect } from 'react';
@@ -8,7 +9,7 @@ import { LanguageSelector } from '@/components/LanguageSelector';
 import { Logo } from '@/components/ui/logo';
 import { Button } from '@/components/ui/button';
 import { ChartBarIcon, UserGroupIcon, ClipboardDocumentCheckIcon, ArrowTrendingUpIcon, ShieldCheckIcon, ClockIcon, FunnelIcon, DocumentArrowUpIcon, SparklesIcon } from '@heroicons/react/24/outline';
-import { t } from '@/lib/i18nScreens';
+import { getLanguage, t } from '@/lib/i18nScreens';
 
 export default function HomePage() {
   const router = useRouter();
@@ -84,8 +85,8 @@ export default function HomePage() {
       <nav className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <Logo markClassName="sm:h-10 sm:w-10" wordClassName="sm:h-10" />
-            <div className="flex items-center space-x-4">
+            <Logo markClassName="sm:h-10 sm:w-10" wordClassName="max-[359px]:h-7 sm:h-10" />
+            <div className="flex items-center space-x-1 sm:space-x-4">
               <LanguageSelector showFlag={false} className="max-sm:[&>button>span]:hidden" />
               <Link
                 href="/login"
@@ -246,6 +247,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row justify-between items-center">
             <Logo className="mb-4 text-white md:mb-0" />
+            <Image unoptimized src={`/badge-${getLanguage()}.svg`} alt={t('home.sloganRelansly')} width={208} height={208} className="mb-4 md:mb-0" />
             <div className="text-sm">
               {t('home.relanslyTousDroitsReserves', { getFullYear: new Date().getFullYear() })}
             </div>

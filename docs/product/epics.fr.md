@@ -140,7 +140,7 @@ Fait. La fiche affiche activités, commentaires avec réponses et pièces jointe
 
 ### S-E04-3 — Issue #49 — marque UI Relansly
 
-Fait. Le nom est décidé depuis le 2026-12-23. Logo choisi le 2026-12-26 : un y qui monte en flèche, et « Relansly » dont le trait souligne le nom puis remonte par le y (`web/src/components/ui/logo.tsx`).
+Fait. Le nom est décidé depuis le 2026-12-23. Logo choisi le 2026-12-26 : un y qui monte en flèche, découpé dans un cercle, et « Relansly » dont le trait souligne le nom puis remonte par le y (`web/src/components/ui/logo.tsx`) ; écusson : `web/public/badge-fr.svg` et `badge-en.svg`.
 
 ### S-E04-4 — Issue #49 + décision — UI bilingue, français d’abord
 
