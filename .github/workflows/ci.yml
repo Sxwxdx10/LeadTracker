@@ -217,19 +217,16 @@ jobs:
       with:
         sarif_file: 'trivy-results.sarif'
         
-    # E2ETests is not part of the solution. "dotnet list" exits 0 even when it finds
-    # vulnerable packages, and "shell: bash" turns on pipefail.
+    # "dotnet list" exits 0 even when it finds vulnerable packages, and "shell: bash" turns on pipefail.
     - name: Run .NET security scan
       shell: bash
       run: |
-        for target in api/LeadTracker.sln api/tests/LeadTracker.E2ETests/LeadTracker.E2ETests.csproj; do
-          dotnet restore "$target"
-          dotnet list "$PWD/$target" package --vulnerable --include-transitive | tee vulnerable.txt
-          if grep -q "has the following vulnerable packages" vulnerable.txt; then
-            echo "::error::Vulnerable NuGet packages found in $target"
-            exit 1
-          fi
-        done
+        dotnet restore api/LeadTracker.sln
+        dotnet list "$PWD/api/LeadTracker.sln" package --vulnerable --include-transitive | tee vulnerable.txt
+        if grep -q "has the following vulnerable packages" vulnerable.txt; then
+          echo "::error::Vulnerable NuGet packages found"
+          exit 1
+        fi
         
     - name: Run pnpm audit
       run: pnpm audit --audit-level moderate

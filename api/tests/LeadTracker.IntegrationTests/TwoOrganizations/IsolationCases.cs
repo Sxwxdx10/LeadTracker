@@ -269,7 +269,12 @@ public static class IsolationCases
         ["PUT api/Users/me"] = p => p.ShowsOnlyOwnData(p.First.Admin.BusinessUser.Id, body: new { id = p.Second.Admin.BusinessUser.Id, firstName = "Edited" }),
         ["GET api/Users/simple"] = async p =>
             (await p.ShowsOnlyOwnData(p.First.Member.BusinessUser.Id)).AsArray().Should().HaveCount(2),
-        ["GET api/Users"] = async p => Total(await p.ShowsOnlyOwnData(p.First.Member.BusinessUser.Id), 2),
+        ["GET api/Users"] = async p =>
+        {
+            var list = await p.ShowsOnlyOwnData(p.First.Member.BusinessUser.Id);
+            Total(list, 2);
+            list["users"]!.AsArray().Should().OnlyContain(user => user!["organizationName"]!.GetValue<string>() == p.First.Organization.Name);
+        },
         ["GET api/Users/{id}"] = p => p.OtherIdIsNotFound(o => o.Member.BusinessUser.Id),
         ["PUT api/Users/{id}/roles"] = p => p.OtherIdIsNotFound(o => o.Member.BusinessUser.Id, _ => new { roles = new[] { "Admin" } }),
         ["PUT api/Users/{id}/status"] = p => p.OtherIdIsNotFound(o => o.Member.BusinessUser.Id, _ => new { isActive = false }),
