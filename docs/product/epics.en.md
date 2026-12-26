@@ -183,7 +183,7 @@ Done for the screenshot, the only captured file so far. It is an attachment of t
 
 ### S-E05-5 — Issue #55 — forwarded email
 
-One capture address per organization. Unknown sender rejected. Inbound provider: OQ-P5.
+Paste: done. The review shows the sender, the subject, the contact and the message, read in the browser. The message is kept in the notes of the lead (10,000 characters at most), and the user can change it first. To do: one capture address per organization, with unknown senders rejected. It needs a domain and an inbound provider: OQ-P5.
 
 ### S-E05-6 — Issue #56 — voice note
 

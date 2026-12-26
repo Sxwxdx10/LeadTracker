@@ -1,11 +1,11 @@
 import type { CapturedLead } from '@/types/lead';
 
 /**
- * Finds the person or the business in the text of a screenshot: a phone contact, a Maps card, a LinkedIn profile, or a
- * chat, in French or English. What is not clearly there stays empty: the user reviews the fields next to the image.
+ * Finds the person or the business in the text of a screenshot (a phone contact, a Maps card, a LinkedIn profile, a chat)
+ * or the signature of an email, in French or English. What is not clearly there stays empty: the user reviews the fields next to the image.
  */
 
-const EMAIL = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi;
+export const EMAIL = /[a-z0-9._%+-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi;
 
 /** Without "www." or "https://", only usual endings count: "demain.je" is the end of a sentence, not a website. */
 const WEBSITE =
@@ -45,7 +45,7 @@ const JOB_TITLE =
 const END_OF_NAME = new RegExp(`^${NAME_WORD}(?:\\s+${NAME_WORD})?$`);
 
 const COMPANY_SUFFIX =
-  /(?<![\p{L}])(?:Inc|INC|LLC|Ltd|LTD|Lt[eé]e|LT[EÉ]E|Corp|CORP|Corporation|S\.?A\.?R\.?L|S\.A|SAS|CPA|S\.?E\.?N\.?C(?:\.?R\.?L)?|GmbH)(?![\p{L}])\.?/u;
+  /(?<![\p{L}])(?:Inc|INC|LLC|Ltd|LTD|Lt[eé]e|LT[EÉ]E|Corp|CORP|Corporation|S\.?A\.?R\.?L|S\.A|SAS|CPA|S\.?E\.?N\.?C(?:\.?R\.?L)?|GmbH)(?![\p{L}])\.?|(?<=[\s,])(?:inc|lt[eé]e|ltd|corp|llc)\.?$/u;
 
 const COMPANY_WORD =
   /(?<![\p{L}])(?:auto|autos|wash|consultants?|services?|restaurant|bistro|caf[eé]|coffee|boulangerie|bakery|shop|store|boutique|garage|clinique|clinic|salon|studio|agence|agency|groupe|group|solutions|construction|plomberie|plumbing|[eé]lectrique|electric|immobilier|realty|h[oô]tel|pharmacie|pharmacy|entreprises?)(?![\p{L}])/iu;
@@ -79,7 +79,7 @@ const NOT_NAMES = new Set(
   ).split(' ')
 );
 
-const RATING = /(?:^|\s)[1-5][.,]\d(?:\s|[^\s\d]){0,14}\(\s?\d[\d\s,.]*\)|\b\d[\d\s,.]*\s(?:avis|reviews)\b/i;
+const RATING = /(?:^|\s)[1-5][.,]\d(?:\s|[^\s\d]){0,14}\(\s?\d[\d\s,.]*\)|\b\d[\d ,.\u00a0\u202f]*\s(?:avis|reviews)\b(?! de)/i;
 const DIRECTIONS = /(?<![\p{L}])(?:itinéraires?|directions)(?![\p{L}])/iu;
 const PHONE_CONTACT = /facetime|(?:^|\n)\s*(?:mobile|cellulaire|iphone|domicile|home|work|travail|téléphone|phone)\b/i;
 
@@ -144,7 +144,7 @@ function meaningfulLines(text: string): Line[] {
     .filter(({ text: line }) => line.length > 1 && !isLabel(line) && !findPhone(line) && !/^[\d\s:.,/()%-]+$/.test(line) && !/^\d{1,2}[:h]\d{2}\b/.test(line));
 }
 
-const isBusiness = (line: string) => COMPANY_SUFFIX.test(line) || COMPANY_WORD.test(line);
+export const isBusiness = (line: string) => COMPANY_SUFFIX.test(line) || COMPANY_WORD.test(line);
 
 /** "Ada Lovelace (She/Her) • 1st" is about Ada Lovelace */
 const withoutDetails = (line: string) => line.split(/\s*[(|•·,]|\s[-–—]\s|\s\d/)[0]!.trim();
@@ -194,8 +194,9 @@ const mostlyCapitals = (line: string) => {
   return words.filter((word) => /^\p{Lu}/u.test(word)).length * 2 >= words.length;
 };
 
-export function parseLeadText(text: string): CapturedLead {
-  const withoutEmails = text.replace(EMAIL, ' ').replace(/@\s*\S+\.[a-z]{2,}/gi, ' ');
+/** @param places False when the text can't be a Maps card, such as an email */
+export function parseLeadText(text: string, places = true): CapturedLead {
+  const withoutEmails = text.replace(EMAIL, ' ').replace(/@\s{0,5}[^\s@]{1,255}\.[a-z]{2,}/gi, ' ');
   const lines = meaningfulLines(withoutEmails.replace(WEBSITE, ' '));
   const introduction = findIntroduction(text);
   const lead: CapturedLead = {};
@@ -209,7 +210,7 @@ export function parseLeadText(text: string): CapturedLead {
 
   if (introduction) return { ...lead, ...introduction };
 
-  if (RATING.test(text) || text.split('\n').some((line) => DIRECTIONS.test(line) && isLabel(line) && line.trim().includes(' '))) {
+  if (places && (RATING.test(text) || text.split('\n').some((line) => DIRECTIONS.test(line) && isLabel(line) && line.trim().includes(' ')))) {
     // A business, even when its name looks like the name of a person
     const company = lines.find((line) => /\p{L}{2}/u.test(line.text) && !/^(?:search|rechercher)\b/i.test(line.text))?.text;
     if (company) lead.company = company.replace(/\s[1-5][.,]\d\b.*$/, '');

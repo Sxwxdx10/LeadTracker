@@ -183,7 +183,7 @@ Fait pour la capture d’écran, seul fichier capturé à ce jour. C’est une p
 
 ### S-E05-5 — Issue #55 — e-mail transféré
 
-Adresse de capture par organisation. Expéditeur inconnu rejeté. Fournisseur d’entrée : OQ-P5.
+Collage : fait. La revue montre l’expéditeur, l’objet, le contact et le message, lus dans le navigateur. Le message est gardé dans les notes du lead (10 000 caractères au maximum), et l’utilisateur peut le modifier avant. À faire : une adresse de capture par organisation, avec les expéditeurs inconnus rejetés. Il faut un domaine et un fournisseur d’entrée : OQ-P5.
 
 ### S-E05-6 — Issue #56 — note vocale
 

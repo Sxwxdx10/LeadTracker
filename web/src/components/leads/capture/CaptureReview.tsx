@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,6 +28,9 @@ const FIELDS: { name: CapturedField; type: string; maxLength: number; readonly l
   { name: 'phoneNumber', type: 'tel', maxLength: 30, get label() { return t('common.telephone'); } },
   { name: 'website', type: 'text', maxLength: 255, get label() { return t('common.siteWeb'); } },
 ];
+
+/** The limit of the API */
+const NOTES_MAX_LENGTH = 10000;
 
 /** The filled fields, as they are saved */
 function fieldsToSave(lead: CapturedLead): CapturedLead {
@@ -59,6 +62,8 @@ interface CaptureReviewProps {
   extracted: CapturedLead;
   /** The text or the transcript the fields come from */
   sourceText?: string | undefined;
+  /** The text kept in the notes of the lead, such as the message of an email. The user can change it. */
+  notes?: string | undefined;
   /** The image, kept in the attachments of the lead unless the user says no. Null when the API can't store it. */
   image?: File | null | undefined;
   /** Where the lead comes from, as saved on the lead */
@@ -77,7 +82,7 @@ interface CaptureReviewProps {
  * The last step of every capture: the fields, the source they come from, and the next step.
  * Nothing is saved before the user confirms; then the lead and its task are saved together.
  */
-export function CaptureReview({ extracted, sourceText, image, source, children, restart, onSaved, onSaving, onCancel }: CaptureReviewProps) {
+export function CaptureReview({ extracted, sourceText, notes: firstNotes, image, source, children, restart, onSaved, onSaving, onCancel }: CaptureReviewProps) {
   const id = useId();
   const toast = useToast();
   const { currentUserId, choices } = useAssignees();
@@ -94,6 +99,7 @@ export function CaptureReview({ extracted, sourceText, image, source, children, 
   const [dueDate, setDueDate] = useState(nextWorkingDay);
   const [dueTime, setDueTime] = useState('');
   const [keepImage, setKeepImage] = useState(true);
+  const [notes, setNotes] = useState(firstNotes ?? '');
   const [chosenUserId, setChosenUserId] = useState('');
 
   const leadName = [lead.firstName, lead.lastName].map((name) => name?.trim()).filter(Boolean).join(' ') || lead.company?.trim() || '';
@@ -101,11 +107,16 @@ export function CaptureReview({ extracted, sourceText, image, source, children, 
   const assignedUserId = chosenUserId || currentUserId;
 
   const fields = fieldsToSave(lead);
+  // The button that opened the review is gone: a screen reader goes on from here
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => form.current?.focus({ preventScroll: true }), []);
+
   const errors = [
     ...validateCapturedLead(lead),
     // The inputs limit what is typed, not what was read from the source
     ...FIELDS.filter(({ name, maxLength }) => (fields[name]?.length ?? 0) > maxLength)
       .map(({ label, maxLength }) => t('leads.champTropLong', { field: label, max: maxLength })),
+    ...(notes.trim().length > NOTES_MAX_LENGTH ? [t('leads.messageTropLong', { length: notes.trim().length, max: NOTES_MAX_LENGTH })] : []),
     ...(leadName && !title.trim() ? [t('leads.titreProchaineEtapeRequis')] : []),
     ...(dueDate ? [] : [t('tasks.dateEcheanceRequise')]),
   ];
@@ -123,7 +134,7 @@ export function CaptureReview({ extracted, sourceText, image, source, children, 
     setSaving(true);
     try {
       const { lead: saved } = await leadsApi.captureLead({
-        lead: { ...fields, title: leadName.slice(0, 200), source, stageId: stage.id },
+        lead: { ...fields, title: leadName.slice(0, 200), source, stageId: stage.id, ...(notes.trim() && { notes: notes.trim() }) },
         nextStep: { title: title.trim(), type, dueDate: toDueDate(dueDate, dueTime), ...(assignedUserId && { assignedUserId }) },
       });
       // The lead is saved from here on: losing its image must not make the user save it twice
@@ -144,7 +155,7 @@ export function CaptureReview({ extracted, sourceText, image, source, children, 
   };
 
   return (
-    <form onSubmit={handleConfirm} noValidate className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <form ref={form} tabIndex={-1} aria-label={t('leads.donneesExtraitesVerifiezCorrigezSi')} onSubmit={handleConfirm} noValidate className="outline-none grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="space-y-3 lg:sticky lg:top-0 lg:self-start">{children}</div>
       <div className="space-y-6">
       <fieldset disabled={saving} className="space-y-4">
@@ -168,6 +179,13 @@ export function CaptureReview({ extracted, sourceText, image, source, children, 
             <Label htmlFor={`${id}-source`}>{t('leads.texteBrutExtrait')}</Label>
             <Textarea id={`${id}-source`} value={sourceText} readOnly rows={4} className="bg-gray-50 font-mono text-xs" />
             <p className="mt-1 text-xs text-gray-600">{t('leads.texteNonEnregistre')}</p>
+          </div>
+        )}
+        {firstNotes !== undefined && (
+          <div>
+            <Label htmlFor={`${id}-notes`}>{t('leads.messageGarde')}</Label>
+            <Textarea id={`${id}-notes`} value={notes} rows={10} onChange={(event) => setNotes(event.target.value)} aria-describedby={`${id}-notes-help`} />
+            <p id={`${id}-notes-help`} className="mt-1 text-xs text-gray-600">{t('leads.messageGardeAide')}</p>
           </div>
         )}
         {image && (

@@ -649,7 +649,22 @@
     "imageNonGardee": "The image could not be saved. You can add it in the attachments of the lead.",
     "texteNonEnregistre": "This text helps you check. It is not saved.",
     "imageManquante": "Image not saved",
-    "enregistrementImage": "The lead is saved. Sending the image..."
+    "enregistrementImage": "The lead is saved. Sending the image...",
+    "courriel": "Email",
+    "collezCourriel": "Paste the email of the lead",
+    "collezCourrielAide": "Copy the whole email, with the sender, the subject and the signature if you can. Nothing is saved before you confirm.",
+    "lireCourriel": "Read the email",
+    "autreCourriel": "Change the email",
+    "courrielDe": "From:",
+    "courrielObjet": "Subject:",
+    "expediteur": "Sender",
+    "objet": "Subject",
+    "nonTrouveDansCourriel": "Not found in the pasted text",
+    "aucuneCoordonneeCourriel": "No contact details found in the email. Fill in the fields by hand.",
+    "aucunCourrielEnvoye": "Relansly never writes to the lead.",
+    "messageGarde": "Message kept in the notes of the lead",
+    "messageGardeAide": "Remove what you don't want to keep. Only members of your organization can read it.",
+    "messageTropLong": "The message has {{length}} characters. Keep {{max}} at most."
   },
   "myDay": {
     "echecChargementTaches": "The tasks could not be loaded",
