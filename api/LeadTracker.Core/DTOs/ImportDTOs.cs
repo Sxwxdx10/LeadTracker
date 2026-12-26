@@ -14,10 +14,89 @@ public class ImportPreviewDto
     /// Valid rows whose email is already in the leads, or higher in the file
     /// </summary>
     public int DuplicateRows { get; set; }
+
+    /// <summary>
+    /// The first rows, and the rows that will be skipped wherever they are in the file, in its order
+    /// </summary>
     public List<ImportRowDto> PreviewRows { get; set; } = new();
     public List<string> Errors { get; set; } = new();
     public List<string> Warnings { get; set; } = new();
-    public Dictionary<string, int> ColumnMapping { get; set; } = new();
+
+    /// <summary>
+    /// The columns of the file, with the field each one fills
+    /// </summary>
+    public List<ImportColumnDto> Columns { get; set; } = new();
+
+    /// <summary>
+    /// How the next-step dates such as 03/04/2027 were read. Null when there are none.
+    /// </summary>
+    public bool? DayFirst { get; set; }
+
+    /// <summary>
+    /// Nothing in the file tells the day from the month, and the user did not choose
+    /// </summary>
+    public bool DayFirstIsAGuess { get; set; }
+
+    /// <summary>
+    /// Some dates can only be read day first, and others only month first
+    /// </summary>
+    public bool DatesDisagree { get; set; }
+
+    /// <summary>
+    /// Leads to create whose next step would already be late
+    /// </summary>
+    public int PastDates { get; set; }
+}
+
+/// <summary>
+/// A column of the file to import
+/// </summary>
+public class ImportColumnDto
+{
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Null when the column is not imported</summary>
+    public string? Field { get; set; }
+
+    /// <summary>The first value of the column, to recognize it</summary>
+    public string? Sample { get; set; }
+}
+
+/// <summary>
+/// Why a row can't be imported, for the app to say it in the user's language
+/// </summary>
+public class ImportProblemDto
+{
+    /// <summary>contactRequired, nameRequired, emailInvalid, amountInvalid, probabilityInvalid, dateInvalid or tooLong</summary>
+    public string Code { get; set; } = string.Empty;
+    public string? Column { get; set; }
+    public string? Value { get; set; }
+    public int? MaxLength { get; set; }
+}
+
+/// <summary>
+/// The next step of the imported leads
+/// </summary>
+public class ImportNextStepDto
+{
+    /// <summary>{lead} is replaced by the name of the lead</summary>
+    [Required]
+    [MaxLength(200)]
+    public string Title { get; set; } = "Relancer {lead}";
+
+    [Required]
+    [MaxLength(20)]
+    public string Type { get; set; } = "Follow-up";
+
+    /// <summary>For every lead whose row has no date of its own. Without it, only the rows with a date get a next step.</summary>
+    public DateTime? DueDate { get; set; }
+
+    /// <summary>The user who imports, unless someone else is chosen</summary>
+    public Guid? AssignedUserId { get; set; }
+
+    /// <summary>Where the dates of the rows end, such as America/Toronto. The organization's when empty.</summary>
+    [MaxLength(100)]
+    public string? TimeZone { get; set; }
 }
 
 /// <summary>
@@ -37,8 +116,16 @@ public class ImportRowDto
     public int? Probability { get; set; }
     public string? Source { get; set; }
     public string? Notes { get; set; }
+    public DateOnly? NextStepDate { get; set; }
     public bool IsValid { get; set; }
     public List<string> ValidationErrors { get; set; } = new();
+    public List<ImportProblemDto> Problems { get; set; } = new();
+
+    /// <summary>The email is already in the leads, or higher in the file</summary>
+    public bool IsDuplicate { get; set; }
+
+    /// <summary>The row of the file with the same email. Null when a lead already has it.</summary>
+    public int? DuplicateOfRow { get; set; }
 }
 
 /// <summary>
@@ -52,6 +139,9 @@ public class ImportResultDto
     public int ErrorCount { get; set; }
     public int DuplicateCount { get; set; }
     public int SkippedCount { get; set; }
+
+    /// <summary>Leads created with a next step</summary>
+    public int NextStepCount { get; set; }
     public List<ImportErrorDto> Errors { get; set; } = new();
     public List<Guid> CreatedLeadIds { get; set; } = new();
     public DateTime ImportedAt { get; set; }
@@ -92,6 +182,13 @@ public class CsvMappingDto
     public Guid? DefaultStageId { get; set; }
     
     public bool SkipDuplicates { get; set; } = true;
+
+    /// <summary>
+    /// Whether the day comes before the month in dates such as 03/04/2027. Empty: found in the file
+    /// </summary>
+    public bool? DayFirst { get; set; }
+
+    public ImportNextStepDto? NextStep { get; set; }
 }
 
 /// <summary>
@@ -114,6 +211,13 @@ public class SheetMappingDto
     public Guid? DefaultStageId { get; set; }
     
     public bool SkipDuplicates { get; set; } = true;
+
+    /// <summary>
+    /// Whether the day comes before the month in dates such as 03/04/2027. Empty: found in the file
+    /// </summary>
+    public bool? DayFirst { get; set; }
+
+    public ImportNextStepDto? NextStep { get; set; }
 }
 
 /// <summary>

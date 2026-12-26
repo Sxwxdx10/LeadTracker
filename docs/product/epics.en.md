@@ -175,7 +175,7 @@ Done. The browser reads the image (`tesseract.js`), with files the app serves it
 
 ### S-E05-3 — Issue #54 — spreadsheet row review
 
-Build on existing CSV/Sheets import. Preview, mapping, duplicates, batch next step.
+Done, on the existing CSV/Sheets import (`ImportReview`). The preview shows the first rows and every skipped row (up to 200) with its reason, duplicates included. The user corrects what each column fills, and the preview follows. A lead gets a next step only from the date of its row or from the default chosen for the import.
 
 ### S-E05-4 — Issue #57 — capture isolation
 

@@ -175,7 +175,7 @@ Fait. Le navigateur lit l’image (`tesseract.js`), avec des fichiers servis par
 
 ### S-E05-3 — Issue #54 — revue des lignes tableur
 
-S’appuyer sur l’import CSV/Sheets existant. Aperçu, mapping, doublons, prochaine action de lot.
+Fait, sur l’import CSV/Sheets existant (`ImportReview`). L’aperçu montre les premières lignes et chaque ligne ignorée (jusqu’à 200) avec sa raison, doublons compris. L’utilisateur corrige ce que remplit chaque colonne, et l’aperçu suit. Un lead reçoit une prochaine étape seulement par la date de sa ligne ou par le choix par défaut fait pour l’import.
 
 ### S-E05-4 — Issue #57 — isolation des captures
 

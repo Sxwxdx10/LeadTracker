@@ -5,9 +5,57 @@ export interface ImportPreview {
   validRows: number;
   /** Lignes valides dont le courriel est déjà connu : l'import les ignore */
   duplicateRows: number;
+  /** The first rows, and the skipped rows wherever they are in the file */
   previewRows: ImportRow[];
   errors: string[];
   warnings: string[];
+  columns: ImportColumn[];
+  /** How dates such as 03/04/2027 were read. Null when there are none. */
+  dayFirst?: boolean | null;
+  dayFirstIsAGuess: boolean;
+  /** Some dates can only be read day first, and others only month first */
+  datesDisagree: boolean;
+  /** Leads to create whose next step would already be late */
+  pastDates: number;
+}
+
+export type ImportField =
+  | 'firstname' | 'lastname' | 'company' | 'email' | 'phonenumber' | 'jobtitle'
+  | 'estimatedvalue' | 'probability' | 'source' | 'notes' | 'nextstepdate';
+
+export interface ImportColumn {
+  name: string;
+  /** Null when the column is not imported */
+  field?: ImportField | null;
+  sample?: string | null;
+}
+
+/** Why a row can't be imported */
+export interface ImportProblem {
+  code: 'contactRequired' | 'nameRequired' | 'emailInvalid' | 'amountInvalid' | 'probabilityInvalid' | 'dateInvalid' | 'tooLong';
+  column?: string | null;
+  value?: string | null;
+  maxLength?: number | null;
+}
+
+export interface ImportNextStep {
+  /** {lead} is replaced by the name of the lead */
+  title: string;
+  type: string;
+  /** For the leads whose row has no date of its own */
+  dueDate?: string;
+  assignedUserId?: string;
+  timeZone?: string;
+}
+
+/** What the user chooses before an import, whatever the file comes from */
+export interface ImportChoices {
+  /** The field each column fills. Empty: the server finds them. */
+  columnMapping: Record<string, ImportField | ''>;
+  skipFirstRow: boolean;
+  skipDuplicates: boolean;
+  dayFirst?: boolean;
+  nextStep?: ImportNextStep;
 }
 
 export interface ImportRow {
@@ -24,6 +72,12 @@ export interface ImportRow {
   notes?: string;
   isValid: boolean;
   validationErrors: string[];
+  /** Such as 2027-01-31 */
+  nextStepDate?: string | null;
+  problems: ImportProblem[];
+  isDuplicate: boolean;
+  /** The row with the same email. Null when a lead already has it. */
+  duplicateOfRow?: number | null;
 }
 
 export interface ImportResult {
@@ -33,6 +87,7 @@ export interface ImportResult {
   errorCount: number;
   duplicateCount: number;
   skippedCount: number;
+  nextStepCount: number;
   errors: ImportError[];
   createdLeadIds: string[];
   importedAt: string;
@@ -51,6 +106,8 @@ export interface CsvMapping {
   delimiter?: string;
   defaultStageId?: string;
   skipDuplicates: boolean;
+  dayFirst?: boolean;
+  nextStep?: ImportNextStep;
 }
 
 export interface SheetMapping {
@@ -61,6 +118,8 @@ export interface SheetMapping {
   skipFirstRow: boolean;
   defaultStageId?: string;
   skipDuplicates: boolean;
+  dayFirst?: boolean;
+  nextStep?: ImportNextStep;
 }
 
 export interface ExtractedLead {

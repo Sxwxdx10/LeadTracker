@@ -154,6 +154,8 @@ const previewPayload = {
       estimatedValue: 1234.56,
       isValid: true,
       validationErrors: [],
+      problems: [],
+      isDuplicate: false,
     },
     {
       rowNumber: 2,
@@ -163,10 +165,20 @@ const previewPayload = {
       company: '',
       isValid: false,
       validationErrors: ['Email invalide'],
+      problems: [{ code: 'emailInvalid' as const, column: 'Courriel', value: 'bad' }],
+      isDuplicate: false,
     },
   ],
   errors: ['Ligne 2 invalide'],
-  warnings: ['Doublon possible'],
+  warnings: [],
+  columns: [
+    { name: 'Prénom', field: 'firstname' as const, sample: 'Ada' },
+    { name: 'Courriel', field: 'email' as const, sample: 'ada@example.com' },
+    { name: 'Montant', field: 'estimatedvalue' as const, sample: '1 234,56 $' },
+  ],
+  dayFirstIsAGuess: false,
+  datesDisagree: false,
+  pastDates: 0,
 }
 
 function Providers({ children }: { children: ReactNode }) {
@@ -649,6 +661,7 @@ describe('CsvImportForm', () => {
       errorCount: 0,
       duplicateCount: 1,
       skippedCount: 0,
+      nextStepCount: 0,
       errors: [],
       createdLeadIds: ['lead-1'],
       importedAt: '2024-01-01T00:00:00Z',
@@ -666,18 +679,17 @@ describe('CsvImportForm', () => {
     expect(leadImportApi.previewCsv).toHaveBeenCalledWith(file, foundByServer)
     expect(screen.getByRole('columnheader', { name: 'Valeur' })).toBeInTheDocument()
     expect(screen.getByText(/^1\s234,56$/)).toBeInTheDocument()
-    expect(screen.getByText('Lignes valides')).toBeInTheDocument()
-    expect(screen.getByText('Ligne 2 invalide')).toBeInTheDocument()
-    expect(screen.getByText('Doublon possible')).toBeInTheDocument()
-    expect(screen.getByText('Ada')).toBeInTheDocument()
-    expect(screen.getByText('Email invalide')).toBeInTheDocument()
+    expect(screen.getByText('Leads à créer').nextElementSibling).toHaveTextContent('1')
+    expect(screen.getByText('Lignes ignorées').nextElementSibling).toHaveTextContent('1')
+    expect(screen.getByRole('row', { name: /Ada/ })).toHaveTextContent('À créer')
+    expect(screen.getByRole('row', { name: /^2 / })).toHaveTextContent("IgnoréeCourriel : « bad » n'est pas une adresse courriel")
     await user.click(screen.getByRole('button', { name: 'Importer 1 lead' }))
     await waitFor(() => {
       expect(leadImportApi.importCsv).toHaveBeenCalledWith(file, foundByServer)
     })
     expect(onSuccess).toHaveBeenCalled()
     expect(await screen.findByText('Import réussi')).toBeInTheDocument()
-    expect(screen.getByText('1 lead créé, 1 doublon ignoré')).toBeInTheDocument()
+    expect(screen.getByText('1 lead créé, 0 prochaine étape créée, 1 doublon ignoré')).toBeInTheDocument()
   })
 
   it('shows a toast when CSV preview fails', async () => {
@@ -725,7 +737,7 @@ describe('GoogleSheetsImportForm', () => {
       duplicateRows: 1,
       errors: [],
       warnings: [],
-      previewRows: previewPayload.previewRows.map((row) => ({ ...row, isValid: true, validationErrors: [] })),
+      previewRows: previewPayload.previewRows.map((row) => ({ ...row, isValid: true, validationErrors: [], problems: [] })),
     })
     jest.mocked(leadImportApi.importGoogleSheets).mockResolvedValue({
       importId: 'imp-2',
@@ -734,6 +746,7 @@ describe('GoogleSheetsImportForm', () => {
       errorCount: 0,
       duplicateCount: 0,
       skippedCount: 0,
+      nextStepCount: 0,
       errors: [],
       createdLeadIds: ['lead-1', 'lead-2'],
       importedAt: '2024-01-01T00:00:00Z',

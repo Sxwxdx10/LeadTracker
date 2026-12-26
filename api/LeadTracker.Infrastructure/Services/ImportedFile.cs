@@ -38,7 +38,7 @@ internal sealed record ImportedFile(IReadOnlyList<string> Headers, List<Dictiona
         if (hasHeaders && await csv.ReadAsync())
         {
             csv.ReadHeader();
-            headers.AddRange(csv.HeaderRecord!.Select(header => header.Trim()));
+            headers.AddRange(DistinctNames(csv.HeaderRecord!.Select(header => header.Trim())));
         }
 
         var rows = new List<Dictionary<string, string>>();
@@ -47,13 +47,29 @@ internal sealed record ImportedFile(IReadOnlyList<string> Headers, List<Dictiona
             var row = new Dictionary<string, string>();
             for (var i = 0; i < Math.Max(headers.Count, csv.Parser.Count); i++)
             {
-                // When a header is repeated, its first column is kept.
                 row.TryAdd(i < headers.Count ? headers[i] : $"Column{i}", csv.GetField(i)?.Trim() ?? string.Empty);
             }
             rows.Add(row);
         }
 
         return new ImportedFile(headers, rows);
+    }
+
+    /// <summary>
+    /// Every column can be chosen: a repeated "Email" becomes "Email (2)", and a third column without a name "#3".
+    /// </summary>
+    private static IEnumerable<string> DistinctNames(IEnumerable<string> headers)
+    {
+        var names = new HashSet<string>();
+        foreach (var (header, index) in headers.Select((header, index) => (header, index)))
+        {
+            var name = header.Length > 0 ? header : $"#{index + 1}";
+            for (var number = 2; !names.Add(name); number++)
+            {
+                name = $"{header} ({number})";
+            }
+            yield return name;
+        }
     }
 
     /// <summary>

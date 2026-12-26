@@ -159,14 +159,71 @@ public class TaskService : ITaskService
         return await SaveNewTaskAsync(createDto);
     }
 
-    public async Task<TaskResponseDto> CreateTaskWithLeadAsync(CreateTaskDto createDto, Lead newLead)
+    public async Task<TaskResponseDto> CreateTaskWithLeadAsync(CreateTaskDto createDto, Lead newLead, bool announce = true)
     {
         createDto.LeadId = newLead.Id;
         _context.Leads.Add(newLead);
-        return await SaveNewTaskAsync(createDto);
+        return await SaveNewTaskAsync(createDto, announce);
     }
 
-    private async Task<TaskResponseDto> SaveNewTaskAsync(CreateTaskDto createDto)
+    public async System.Threading.Tasks.Task AnnounceTasksAsync(IReadOnlyCollection<Guid> taskIds, Guid assignedUserId)
+    {
+        try
+        {
+            // A reminder for a date that is already past would leave at once: an old file would send hundreds of them.
+            var now = _clock.GetUtcNow().UtcDateTime;
+            var toRemind = await _context.Tasks
+                .Where(task => taskIds.Contains(task.Id) && task.HasReminder && task.DueDate > now)
+                .Select(task => task.Id)
+                .ToListAsync();
+            foreach (var taskId in toRemind)
+            {
+                await ScheduleReminderAsync(taskId);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to find which of {Count} new tasks need a reminder", taskIds.Count);
+        }
+
+        if (taskIds.Count == 0 || assignedUserId == _tenantContext.UserId)
+        {
+            return;
+        }
+
+        try
+        {
+            await _notificationService.CreateNotificationAsync(new CreateNotificationDto
+            {
+                UserId = assignedUserId,
+                Type = "TaskAssigned",
+                Title = taskIds.Count > 1 ? $"{taskIds.Count} nouvelles tâches" : "Nouvelle tâche",
+                Message = taskIds.Count > 1
+                    ? $"{taskIds.Count} nouvelles tâches vous ont été assignées par un import de leads."
+                    : "Une nouvelle tâche vous a été assignée par un import de leads.",
+                RelatedTaskId = taskIds.Count > 1 ? null : taskIds.First()
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to tell user {UserId} about {Count} new tasks", assignedUserId, taskIds.Count);
+        }
+    }
+
+    /// <summary>The task is already saved: a failure here must not tell the caller that it was not, or they save it twice.</summary>
+    private async System.Threading.Tasks.Task ScheduleReminderAsync(Guid taskId)
+    {
+        try
+        {
+            await _taskReminderService.ScheduleTaskReminderAsync(taskId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to schedule the reminder of task {TaskId}", taskId);
+        }
+    }
+
+    private async Task<TaskResponseDto> SaveNewTaskAsync(CreateTaskDto createDto, bool announce = true)
     {
         var organizationId = _tenantContext.OrganizationId ?? throw new InvalidOperationException("Organization context is not available");
         var task = new Core.Entities.Task
@@ -206,17 +263,14 @@ public class TaskService : ITaskService
 
         _logger.LogInformation("Task {TaskId} created successfully", task.Id);
 
-        // The task is saved from here on: a failure below must not tell the caller that it was not, or they save it twice
+        if (!announce)
+        {
+            return MapToResponseDto(task);
+        }
+
         if (task.HasReminder)
         {
-            try
-            {
-                await _taskReminderService.ScheduleTaskReminderAsync(task.Id);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to schedule the reminder of task {TaskId}", task.Id);
-            }
+            await ScheduleReminderAsync(task.Id);
         }
 
         // Create notification for assigned user

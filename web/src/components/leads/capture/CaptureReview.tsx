@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useEffect, useId, useState } from 'react';
+import React, { useId, useState } from 'react';
 import { CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useAuth } from '@/contexts/AuthContext';
 import { useStages } from '@/hooks/useLeads';
 import { useToast } from '@/hooks/useToast';
 import { leadsApi } from '@/lib/api';
@@ -15,9 +14,9 @@ import { nextWorkingDay, toDueDate } from '@/lib/dueDate';
 import { t } from '@/lib/i18nScreens';
 import { normalizePhoneNumber, normalizeWebsite } from '@/lib/leadText';
 import { validateCapturedLead } from '@/lib/ocrService';
-import { usersApi, type SimpleUser } from '@/lib/usersApi';
 import type { CapturedField, CapturedLead } from '@/types/lead';
 import type { TaskType } from '@/types/task';
+import { SELECT_CLASS, TASK_TYPES, useAssignees } from './nextStepChoices';
 
 const FIELDS: { name: CapturedField; type: string; maxLength: number; readonly label: string }[] = [
   { name: 'firstName', type: 'text', maxLength: 100, get label() { return t('common.prenom2'); } },
@@ -41,18 +40,6 @@ function fieldsToSave(lead: CapturedLead): CapturedLead {
   return fields;
 }
 
-const TASK_TYPES: { value: TaskType; readonly label: string }[] = [
-  { value: 'Call', get label() { return t('tasks.appelTelephonique'); } },
-  { value: 'Email', get label() { return t('common.email2'); } },
-  { value: 'Meeting', get label() { return t('common.reunion'); } },
-  { value: 'Follow-up', get label() { return t('common.suivi'); } },
-  { value: 'Note', get label() { return t('common.note'); } },
-  { value: 'Document', get label() { return t('common.document'); } },
-];
-
-const SELECT_CLASS =
-  'h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500';
-
 interface CaptureReviewProps {
   /** What was read from the source. The user can change all of it. */
   extracted: CapturedLead;
@@ -75,9 +62,8 @@ interface CaptureReviewProps {
 export function CaptureReview({ extracted, sourceText, source, children, restart, onSaved, onCancel }: CaptureReviewProps) {
   const id = useId();
   const toast = useToast();
-  const { user } = useAuth();
+  const { currentUserId, choices } = useAssignees();
   const { data: stages, refetch: refetchStages } = useStages();
-  const [users, setUsers] = useState<SimpleUser[]>([]);
   const [saving, setSaving] = useState(false);
   const [lead, setLead] = useState<CapturedLead>(extracted);
   const [type, setType] = useState<TaskType>(extracted.phoneNumber ? 'Call' : extracted.email ? 'Email' : 'Follow-up');
@@ -86,21 +72,9 @@ export function CaptureReview({ extracted, sourceText, source, children, restart
   const [dueTime, setDueTime] = useState('');
   const [chosenUserId, setChosenUserId] = useState('');
 
-  useEffect(() => {
-    let left = false;
-    usersApi.getSimpleUsers().then(
-      (found) => { if (!left) setUsers(found); },
-      (error) => console.error('Error fetching users:', error) // The next step can still go to the current user
-    );
-    return () => { left = true; };
-  }, []);
-
   const leadName = [lead.firstName, lead.lastName].map((name) => name?.trim()).filter(Boolean).join(' ') || lead.company?.trim() || '';
   const title = typedTitle ?? (leadName && t('leads.relancerLead', { leadName }).slice(0, 200));
-  const assignedUserId = chosenUserId || user?.id || '';
-  const choices = users.some((choice) => choice.id === user?.id) || !user
-    ? users
-    : [{ id: user.id, fullName: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email }, ...users];
+  const assignedUserId = chosenUserId || currentUserId;
 
   const fields = fieldsToSave(lead);
   const errors = [

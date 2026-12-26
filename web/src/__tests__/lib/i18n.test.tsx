@@ -81,8 +81,8 @@ describe('the current language', () => {
     expect(formatDate('2026-12-26')).toBe('December 26, 2026')
     expect(ROLE_DISPLAY_NAMES.viewer).toBe('Read only')
     expect(leadsToCsv([])).toContain('Title,First name,Last name,')
-    expect(describeImport({ successCount: 2, errorCount: 1, duplicateCount: 0, errors: [{ rowNumber: 4 }] } as never).description)
-      .toBe('2 leads created, row 4 has an error')
+    expect(describeImport({ successCount: 2, errorCount: 1, duplicateCount: 0, nextStepCount: 1, errors: [{ rowNumber: 4 }] } as never).description)
+      .toBe('2 leads created, 1 next step created, row 4 has an error')
   })
 })
 

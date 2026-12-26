@@ -22,6 +22,9 @@ internal static partial class ImportedColumns
         ("estimatedvalue", Names("valeur", "montant", "value", "amount", "valeur estimée", "montant estimé", "estimated value", "estimatedvalue")),
         ("probability", Names("probabilité", "probability", "chance")),
         ("source", Names("source", "origine", "provenance")),
+        ("nextstepdate", Names(
+            "date de la prochaine étape", "next step date", "date of the next step", "date de relance", "follow-up date", "date de suivi",
+            "date de la prochaine action", "next action date", "date de rappel", "reminder date")),
         ("notes", Names("note", "commentaire", "comment", "remarque", "description")),
         ("company", Names(
             "nom de l'entreprise", "nom de la société", "nom de la compagnie", "nom de l'organisation", "company name", "companyname",

@@ -25,7 +25,7 @@ public class LeadImportFormatTests : TestBase
     public LeadImportFormatTests()
     {
         var tenant = Mock.Of<ITenantContext>(t => t.UserId == Guid.NewGuid() && t.OrganizationId == Guid.NewGuid());
-        _import = new LeadImportService(Context, tenant, _leads.Object, NullLogger<LeadImportService>.Instance, new HttpClient());
+        _import = new LeadImportService(Context, tenant, _leads.Object, Mock.Of<ITaskService>(), NullLogger<LeadImportService>.Instance, new HttpClient());
     }
 
     public static TheoryData<string, string, string> Amounts()
@@ -296,6 +296,116 @@ public class LeadImportFormatTests : TestBase
         });
         result.Errors.Should().ContainSingle().Which.Should().Match<ImportErrorDto>(error => error.RowNumber == 3 && error.Error.Contains("à discuter"));
         Context.ImportHistories.Should().ContainSingle().Which.MappingConfiguration.Should().Contain("Courriel", "the history keeps the columns that were used");
+    }
+
+    [Theory]
+    [InlineData("2027-02-03", "2027-02-03")]
+    [InlineData("2027-02-03 14:30", "2027-02-03")]
+    [InlineData("31/01/2027", "2027-01-31")]
+    [InlineData("01/31/2027", "2027-01-31")]
+    [InlineData("1/31/2027 9:00:00 AM", "2027-01-31")]
+    [InlineData("31.01.2027", "2027-01-31")]
+    [InlineData("3 février 2027", "2027-02-03")]
+    [InlineData("1er mars 2027", "2027-03-01")]
+    [InlineData("3 févr. 2027", "2027-02-03")]
+    [InlineData("February 3, 2027", "2027-02-03")]
+    [InlineData("3-Feb-2027", "2027-02-03")]
+    [InlineData("3-févr-2027", "2027-02-03")]
+    [InlineData("", null)]
+    public async Task NextStepDate_IsRead(string written, string? expected)
+    {
+        var row = await PreviewOneAsync($"Email;Company;Date de relance\njean@example.test;Acme;{written}");
+
+        row.ValidationErrors.Should().BeEmpty();
+        row.NextStepDate.Should().Be(expected == null ? null : DateOnly.Parse(expected, CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
+    [InlineData("bientôt")]
+    [InlineData("31/02/2027")]
+    [InlineData("03/04/27")]
+    [InlineData("03/04/2027 annulé")]
+    [InlineData("03/04/2027-10/04/2027")]
+    [InlineData("３１/０１/２０２７")]
+    public async Task DateThatCannotBeRead_IsReportedOnItsRow(string written)
+    {
+        var row = await PreviewOneAsync($"Email;Company;Date de relance\njean@example.test;Acme;{written}");
+
+        row.IsValid.Should().BeFalse();
+        row.Problems.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Code = "dateInvalid", Column = "Date de relance", Value = written });
+    }
+
+    [Theory]
+    [InlineData(null, "03/04/2027", true, true, "2027-04-03")]
+    [InlineData(false, "03/04/2027", false, false, "2027-03-04")]
+    [InlineData(null, "03/04/2027|01/31/2027", false, false, "2027-03-04")]
+    [InlineData(null, "03/04/2027|31/01/2027", true, false, "2027-04-03")]
+    [InlineData(null, "2027-04-03", null, false, "2027-04-03")]
+    public async Task DayAndMonth_AreToldApartByTheWholeColumn(bool? chosen, string dates, bool? dayFirst, bool guess, string first)
+    {
+        var rows = dates.Split('|').Select((date, index) => $"lead{index}@example.test;Acme;{date}");
+
+        var preview = await PreviewAsync("Email;Company;Date de relance\n" + string.Join('\n', rows), new CsvMappingDto { DayFirst = chosen });
+
+        preview.Should().BeEquivalentTo(new { DayFirst = dayFirst, DayFirstIsAGuess = guess, ValidRows = rows.Count() });
+        preview.PreviewRows[0].NextStepDate.Should().Be(DateOnly.Parse(first, CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public async Task DatesInBothOrders_AreReported_AsADisagreement()
+    {
+        var preview = await PreviewAsync("Email;Company;Date de relance\na@example.test;Acme;31/01/2027\nb@example.test;Acme;01/31/2027");
+
+        preview.Should().BeEquivalentTo(new { DayFirst = true, DayFirstIsAGuess = false, DatesDisagree = true, ValidRows = 1 });
+    }
+
+    [Fact]
+    public async Task MissingNameColumn_IsNotCalledByAnInternalName()
+    {
+        var row = await PreviewOneAsync("Compte;Courriel\nAcme;jean@example.test");
+
+        row.Problems.Should().OnlyContain(problem => problem.Code == "nameRequired" && problem.Column == null);
+    }
+
+    [Fact]
+    public async Task RepeatedAndUnnamedColumns_CanBeChosen()
+    {
+        const string csv = "Company;Email;Email;;\nAcme;;jean@example.test;Montréal;";
+
+        (await PreviewAsync(csv)).Columns.Select(column => (column.Name, column.Field)).Should().Equal(
+            ("Company", "company"), ("Email", "email"), ("Email (2)", null), ("#4", null));
+        var corrected = await PreviewAsync(csv, new CsvMappingDto { ColumnMapping = { ["Company"] = "company", ["Email (2)"] = "email", ["#4"] = "notes" } });
+        corrected.PreviewRows.Single().Should().BeEquivalentTo(new { IsValid = true, Email = "jean@example.test", Notes = "Montréal" });
+    }
+
+    [Fact]
+    public async Task Preview_ListsEveryColumn_WithItsFieldAndAnExample()
+    {
+        var preview = await PreviewAsync("Client;Statut;Courriel\n;Actif;\nAcme;;jean@example.test");
+
+        preview.Columns.Should().BeEquivalentTo(new[]
+        {
+            new { Name = "Client", Field = (string?)null, Sample = "Acme" },
+            new { Name = "Statut", Field = (string?)null, Sample = "Actif" },
+            new { Name = "Courriel", Field = (string?)"email", Sample = "jean@example.test" }
+        }, options => options.WithStrictOrdering());
+    }
+
+    [Fact]
+    public async Task Preview_ShowsEverySkippedRow_WhereverItIs()
+    {
+        var rows = Enumerable.Range(2, 40).Select(number => number switch
+        {
+            30 => "Acme;lead3@example.test",
+            35 => "Acme;not-an-email",
+            _ => $"Acme;lead{number}@example.test"
+        });
+
+        var preview = await PreviewAsync("Company;Email\n" + string.Join('\n', rows));
+
+        preview.PreviewRows.Select(row => row.RowNumber).Should().Equal([.. Enumerable.Range(2, 10), 30, 35]);
+        preview.PreviewRows[^2].Should().BeEquivalentTo(new { IsValid = true, IsDuplicate = true, DuplicateOfRow = 3 });
+        preview.PreviewRows[^1].Should().BeEquivalentTo(new { IsValid = false, IsDuplicate = false });
     }
 
     public override void Dispose()

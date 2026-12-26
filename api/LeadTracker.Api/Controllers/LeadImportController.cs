@@ -106,6 +106,10 @@ public class LeadImportController : ControllerBase
             }
 
             var mapping = ReadMapping(mappingJson) ?? new CsvMappingDto();
+            if (mapping.NextStep != null && !TryValidateModel(mapping.NextStep))
+            {
+                return BadRequest(ModelState);
+            }
 
             using var stream = file.OpenReadStream();
             var result = await _importService.ImportFromCsvAsync(stream, file.FileName, mapping);
