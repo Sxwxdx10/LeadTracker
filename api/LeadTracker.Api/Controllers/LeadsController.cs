@@ -151,6 +151,34 @@ public class LeadsController : ControllerBase
     }
 
     /// <summary>
+    /// Save a captured lead and its next step, once a user reviewed them
+    /// </summary>
+    /// <param name="request">The lead and its next step</param>
+    /// <returns>The created lead and task</returns>
+    [HttpPost("capture")]
+    [ProducesResponseType(typeof(CaptureLeadResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> CaptureLead([FromBody] CaptureLeadRequest request)
+    {
+        try
+        {
+            var captured = await _leadService.CaptureLeadAsync(request);
+            return CreatedAtAction(nameof(GetLead), new { id = captured.Lead.Id }, captured);
+        }
+        catch (RecordNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "{RecordType} {RecordId} is missing or belongs to another organization", ex.RecordType, ex.RecordId);
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error saving a captured lead");
+            return StatusCode(500, new { message = "An error occurred while saving the captured lead" });
+        }
+    }
+
+    /// <summary>
     /// Update an existing lead
     /// </summary>
     /// <param name="id">Lead ID</param>

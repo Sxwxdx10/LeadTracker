@@ -224,7 +224,7 @@ Directories: `api/`, `web/`, `docs/`, `docs/adr/`, `docs/product/`.
 | REST `/api/...` | live | base | controllers `api/LeadTracker.Api/Controllers/` |
 | SignalR `/kanbanhub` | live | base | `Program.cs` |
 | MailKit SMTP | live, local/dev SMTP | E02, E03 | `EmailService.cs` |
-| Capture review | not built | E05 | issues #52–#57 |
+| Capture review | live for the screenshot; other sources not built | E05 | `POST /api/leads/capture`, `CaptureReview.tsx`; issues #53–#57 |
 | OpenAPI payloads | deferred | arch-epic | Swagger `/swagger` in Development |
 
 ## Capability map

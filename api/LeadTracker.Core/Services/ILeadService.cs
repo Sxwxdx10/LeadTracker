@@ -22,6 +22,11 @@ public interface ILeadService
     /// Create a new lead
     /// </summary>
     Task<LeadResponseDto> CreateLeadAsync(CreateLeadDto createDto);
+
+    /// <summary>
+    /// Save a reviewed capture: the lead and its next step, together or not at all
+    /// </summary>
+    Task<CaptureLeadResponse> CaptureLeadAsync(CaptureLeadRequest request);
     
     /// <summary>
     /// Update an existing lead

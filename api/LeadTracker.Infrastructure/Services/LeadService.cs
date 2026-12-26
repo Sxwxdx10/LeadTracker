@@ -18,13 +18,16 @@ public class LeadService : ILeadService
     private readonly ITenantContext _tenantContext;
     private readonly ILogger<LeadService> _logger;
     private readonly RecordRemover _remover;
+    private readonly ITaskService _taskService;
 
     public LeadService(
         LeadTrackerDbContext context, 
         ITenantContext tenantContext, 
         ILogger<LeadService> logger,
-        RecordRemover remover)
+        RecordRemover remover,
+        ITaskService taskService)
     {
+        _taskService = taskService;
         _remover = remover;
         _context = context;
         _tenantContext = tenantContext;
@@ -150,6 +153,32 @@ public class LeadService : ILeadService
 
     public async Task<LeadResponseDto> CreateLeadAsync(CreateLeadDto createDto)
     {
+        var lead = await BuildLeadAsync(createDto);
+        _context.Leads.Add(lead);
+        await _context.SaveChangesAsync();
+        return await LoadLeadAsync(lead.Id);
+    }
+
+    public async Task<CaptureLeadResponse> CaptureLeadAsync(CaptureLeadRequest request)
+    {
+        var assignedUserId = request.NextStep.AssignedUserId ?? _tenantContext.UserId
+            ?? throw new InvalidOperationException("User context is not available");
+        await _context.EnsureInCurrentTenantAsync<User>(assignedUserId);
+        var lead = await BuildLeadAsync(request.Lead);
+
+        var nextStep = await _taskService.CreateTaskWithLeadAsync(new CreateTaskDto
+        {
+            Title = request.NextStep.Title,
+            Type = request.NextStep.Type,
+            DueDate = request.NextStep.DueDate!.Value,
+            AssignedUserId = assignedUserId
+        }, lead);
+        return new CaptureLeadResponse { Lead = await LoadLeadAsync(lead.Id), NextStep = nextStep };
+    }
+
+    /// <summary>A new lead, once its stage and its user are known to belong to the organization. It is not saved yet.</summary>
+    private async Task<Lead> BuildLeadAsync(CreateLeadDto createDto)
+    {
         if (!_tenantContext.OrganizationId.HasValue)
         {
             throw new InvalidOperationException("Organization context is not available");
@@ -159,7 +188,7 @@ public class LeadService : ILeadService
             ?? throw new RecordNotFoundException(nameof(Stage), createDto.StageId);
         await _context.EnsureInCurrentTenantAsync<User>(createDto.AssignedUserId);
 
-        var lead = new Lead
+        return new Lead
         {
             Id = Guid.NewGuid(),
             Title = createDto.Title,
@@ -182,17 +211,13 @@ public class LeadService : ILeadService
             CreatedAt = DateTime.UtcNow
         };
 
-        _context.Leads.Add(lead);
-        await _context.SaveChangesAsync();
+    }
 
-        // Reload with related data
-        var createdLead = await _context.GetLeadsForCurrentTenant()
+    private async Task<LeadResponseDto> LoadLeadAsync(Guid id) =>
+        MapToResponseDto(await _context.GetLeadsForCurrentTenant()
             .Include(l => l.Stage)
             .Include(l => l.AssignedUser)
-            .FirstAsync(l => l.Id == lead.Id);
-
-        return MapToResponseDto(createdLead);
-    }
+            .FirstAsync(l => l.Id == id));
 
     public async Task<LeadResponseDto?> UpdateLeadAsync(Guid id, UpdateLeadDto updateDto)
     {

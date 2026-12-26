@@ -18,6 +18,7 @@ import { FilterState } from '@/hooks/useFilterPanel'
 import { Lead, LeadTaskToDelete } from '@/types/lead'
 import { SavedFilter } from '@/hooks/useSavedFilters'
 import { leadsApi } from '@/lib/api'
+import type { Task } from '@/types/task'
 import { leadImportApi } from '@/lib/leadImportApi'
 import { extractLeadFromImage } from '@/lib/ocrService'
 
@@ -61,6 +62,7 @@ jest.mock('@/hooks/useLeads', () => ({
 jest.mock('@/lib/api', () => ({
   leadsApi: {
     createLead: jest.fn(),
+    captureLead: jest.fn(),
     getLeads: jest.fn().mockResolvedValue({ data: [], totalCount: 0 }),
     getLeadStats: jest.fn(),
   },
@@ -71,6 +73,10 @@ jest.mock('@/lib/api', () => ({
 
 jest.mock('@/lib/tasksApi', () => ({
   tasksApi: { getTasksByLead: (leadId: string) => mockGetTasksByLead(leadId) },
+}))
+
+jest.mock('@/lib/usersApi', () => ({
+  usersApi: { getSimpleUsers: jest.fn().mockResolvedValue([]) },
 }))
 
 jest.mock('@/lib/leadImportApi', () => ({
@@ -758,6 +764,7 @@ describe('GoogleSheetsImportForm', () => {
 describe('ScreenshotImportForm', () => {
   beforeEach(() => {
     jest.mocked(extractLeadFromImage).mockReset()
+    jest.mocked(leadsApi.createLead).mockReset()
     Object.defineProperty(URL, 'createObjectURL', {
       writable: true,
       value: jest.fn(() => 'blob:preview'),
@@ -779,7 +786,7 @@ describe('ScreenshotImportForm', () => {
     expect(onCancel).toHaveBeenCalled()
   })
 
-  it('extracts lead data from an image and creates the lead', async () => {
+  it('shows what was read from the image, and saves it only once confirmed', async () => {
     const user = userEvent.setup()
     const onSuccess = jest.fn()
     jest.mocked(extractLeadFromImage).mockResolvedValue({
@@ -794,7 +801,7 @@ describe('ScreenshotImportForm', () => {
       confidence: 0.9,
       fieldConfidence: { firstName: 0.9, email: 0.95 },
     })
-    jest.mocked(leadsApi.createLead).mockResolvedValue(lead)
+    jest.mocked(leadsApi.captureLead).mockResolvedValue({ lead, nextStep: {} as Task })
     render(
       <Providers>
         <ScreenshotImportForm onSuccess={onSuccess} onCancel={jest.fn()} />
@@ -808,11 +815,13 @@ describe('ScreenshotImportForm', () => {
     expect(screen.getByDisplayValue('Ada Lovelace ada@example.com')).toBeInTheDocument()
     await user.clear(screen.getByLabelText('Prénom'))
     await user.type(screen.getByLabelText('Prénom'), 'Augusta')
-    await user.click(screen.getByRole('button', { name: 'Créer le lead' }))
-    await waitFor(() => {
-      expect(leadsApi.createLead).toHaveBeenCalled()
-    })
-    expect(onSuccess).toHaveBeenCalled()
+    expect(leadsApi.captureLead).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Confirmer et enregistrer' }))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(leadsApi.captureLead).toHaveBeenCalledWith(expect.objectContaining({
+      lead: expect.objectContaining({ firstName: 'Augusta', lastName: 'Lovelace', source: 'Screenshot OCR', stageId: 's1' }),
+    }))
+    expect(leadsApi.createLead).not.toHaveBeenCalled()
   })
 
   it('shows extraction errors and returns to upload', async () => {

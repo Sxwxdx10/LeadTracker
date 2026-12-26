@@ -1,5 +1,6 @@
 import axios, { AxiosResponse } from 'axios';
-import { Lead, CreateLeadDto, UpdateLeadDto, LeadQueryParams, PaginatedLeadsResponse, LeadStats, Stage, SearchSuggestion, DeleteLeadConfirmation } from '@/types/lead';
+import { Lead, CreateLeadDto, UpdateLeadDto, LeadQueryParams, PaginatedLeadsResponse, LeadStats, Stage, SearchSuggestion, DeleteLeadConfirmation, CaptureLeadRequest } from '@/types/lead';
+import type { Task } from '@/types/task';
 import { tokenUtils } from '@/lib/auth';
 import { hasNoResponse } from '@/lib/requestErrors';
 
@@ -141,6 +142,12 @@ export const leadsApi = {
   // Créer un nouveau lead
   createLead: async (data: CreateLeadDto): Promise<Lead> => {
     const response: AxiosResponse<Lead> = await apiClient.post('/api/leads', data);
+    return response.data;
+  },
+
+  // Enregistrer un lead capturé et sa prochaine étape, ensemble
+  captureLead: async (data: CaptureLeadRequest): Promise<{ lead: Lead; nextStep: Task }> => {
+    const response = await apiClient.post<{ lead: Lead; nextStep: Task }>('/api/leads/capture', data);
     return response.data;
   },
 

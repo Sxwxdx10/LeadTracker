@@ -46,7 +46,7 @@ export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalP
           onValueChange={setActiveTab}
           className="flex-1 flex flex-col overflow-hidden"
         >
-          <TabsList className="w-full justify-start border-b border-gray-200 mb-4">
+          <TabsList className="w-full shrink-0 justify-start overflow-x-auto border-b border-gray-200 mb-4">
             <TabsTrigger
               value="manual"
               icon={<UserPlusIcon className="w-4 h-4" />}

@@ -224,7 +224,7 @@ Répertoires : `api/`, `web/`, `docs/`, `docs/adr/`, `docs/product/`.
 | REST `/api/...` | live | socle | contrôleurs `api/LeadTracker.Api/Controllers/` |
 | SignalR `/kanbanhub` | live | socle | `Program.cs` |
 | SMTP MailKit | live, SMTP local/dev | E02, E03 | `EmailService.cs` |
-| Capture review | not built | E05 | issues #52–#57 |
+| Capture review | live pour la capture d’écran ; autres sources non construites | E05 | `POST /api/leads/capture`, `CaptureReview.tsx` ; issues #53–#57 |
 | OpenAPI payloads | deferred | arch-epic | Swagger `/swagger` en Development |
 
 ## Carte des capacités

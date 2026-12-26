@@ -167,7 +167,7 @@ Ready: build the web image with `NEXT_PUBLIC_ALLOW_INDEXING=true` and `NEXT_PUBL
 
 ### S-E05-1 — Issue #52 — shared review before save
 
-Nothing is saved before confirm. Confirm creates the lead and one linked task.
+Done, with the screenshot as its first source (`CaptureReview`). Nothing is saved before confirm. Confirm creates the lead and one linked task.
 
 ### S-E05-2 — Issue #53 — screenshot into the review
 

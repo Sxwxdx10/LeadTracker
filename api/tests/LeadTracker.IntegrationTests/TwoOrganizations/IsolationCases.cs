@@ -57,6 +57,14 @@ public static class IsolationCases
         ["GET api/Leads/search-suggestions"] = p => p.ShowsOnlyOwnData(p.First.Lead.Company!, "?query=company"),
         ["GET api/Leads/stats"] = async p => (await p.ShowsOnlyOwnData("totalLeads"))["totalLeads"]!.GetValue<int>().Should().Be(1),
         ["POST api/Leads"] = p => p.RefusesLinksToOtherOrganization(LeadBody(p.First), LeadLinks(p.Second)),
+        ["POST api/Leads/capture"] = async p =>
+        {
+            var own = CaptureBody(p.First, p.First.Stage.Id, p.First.Member.BusinessUser.Id, p.First.Member.BusinessUser.Id);
+            await p.IsRefusedAndStoresNothing(CaptureBody(p.First, p.Second.Stage.Id, p.First.Member.BusinessUser.Id, p.First.Member.BusinessUser.Id), "stage");
+            await p.IsRefusedAndStoresNothing(CaptureBody(p.First, p.First.Stage.Id, p.Second.Member.BusinessUser.Id, p.First.Member.BusinessUser.Id), "lead user");
+            await p.IsRefusedAndStoresNothing(CaptureBody(p.First, p.First.Stage.Id, p.First.Member.BusinessUser.Id, p.Second.Member.BusinessUser.Id), "next step user");
+            await p.ExpectSuccessAsync(null, own);
+        },
         ["PUT api/Leads/{id}"] = async p =>
         {
             await p.OtherIdIsNotFound(o => o.Lead.Id, LeadBody);
@@ -349,6 +357,12 @@ public static class IsolationCases
 
     private static object LeadBody(SeededOrganization o) =>
         new { title = "Lead", stageId = o.Stage.Id, assignedUserId = o.Member.BusinessUser.Id };
+
+    private static object CaptureBody(SeededOrganization o, Guid stageId, Guid leadUserId, Guid nextStepUserId) => new
+    {
+        lead = new { title = "Lead", company = $"{o.Organization.Name} company", stageId, assignedUserId = leadUserId },
+        nextStep = new { title = "Call", type = "Call", dueDate = Tomorrow, assignedUserId = nextStepUserId }
+    };
 
     private static Dictionary<string, Guid> LeadLinks(SeededOrganization other) => new()
     {

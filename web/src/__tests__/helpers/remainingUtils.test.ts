@@ -28,7 +28,7 @@ import {
   isValidGoogleSheetsUrl,
   autoDetectColumnMapping,
 } from '@/lib/googleSheetsService'
-import { normalizePhoneNumber, validateExtractedLead } from '@/lib/ocrService'
+import { normalizePhoneNumber, validateCapturedLead } from '@/lib/ocrService'
 import { checkColorPair, generateContrastReport } from '@/lib/contrast-checker'
 import { KanbanLead, KanbanColumn } from '@/types/kanban'
 import { Lead, Stage } from '@/types/lead'
@@ -124,7 +124,7 @@ describe('remaining utilities', () => {
     expect(convertToGoogleSheetsCsvUrl('https://docs.google.com/spreadsheets/d/abc123/edit')).toContain('abc123')
     expect(autoDetectColumnMapping(['Email', 'First Name']).Email).toBe('email')
     expect(normalizePhoneNumber('5145551212')).toBe('+15145551212')
-    expect(validateExtractedLead({ confidence: 0.2, fieldConfidence: {} }).isValid).toBe(false)
+    expect(validateCapturedLead({})).toHaveLength(1)
     expect(checkColorPair({ name: 'body', foreground: '#000000', background: '#ffffff', usage: 'text' }).passesNormal).toBe(true)
     expect(generateContrastReport().length).toBeGreaterThan(0)
   })
