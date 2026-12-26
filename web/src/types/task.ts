@@ -80,7 +80,6 @@ export interface UpdateTaskDto {
   hasReminder?: boolean;
   reminderAt?: string;
   reminderMinutesBefore?: number;
-  reminderSent?: boolean;
   
   // Recurrence configuration
   isRecurring?: boolean;

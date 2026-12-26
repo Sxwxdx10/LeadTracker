@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
 using Hangfire;
+using Hangfire.States;
+using Hangfire.Storage;
 using LeadTracker.Core.Services;
 using LeadTracker.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -69,6 +71,25 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
 
     /// <summary>The in-memory way into the API, for clients other than <see cref="HttpClient"/>.</summary>
     public HttpMessageHandler CreateHandler() => _factory.Server.CreateHandler();
+
+    /// <summary>
+    /// Runs the jobs that are due, and the ones they add, the way the Hangfire server does: each one in a new scope,
+    /// with no signed-in user. A job that fails stops the run and stays in the list, as a job waiting for its retry.
+    /// </summary>
+    public async Task RunDueJobsAsync()
+    {
+        while (Jobs.Jobs.FirstOrDefault(IsDue) is { } due)
+        {
+            await using var scope = Services.CreateAsyncScope();
+            var job = InvocationData.SerializeJob(due.Job).DeserializeJob(); // As read back from Hangfire's database
+            var service = ActivatorUtilities.GetServiceOrCreateInstance(scope.ServiceProvider, job.Type);
+            await (Task)job.Method.Invoke(service, job.Args.ToArray())!;
+            Jobs.ChangeState(due.Id, new DeletedState(), null);
+        }
+    }
+
+    private bool IsDue(RecordedJob job) =>
+        job.State is EnqueuedState || (job.State is ScheduledState scheduled && scheduled.EnqueueAt <= Clock.GetUtcNow().UtcDateTime);
 
     /// <summary>
     /// A context that sees every organization, to check what is really stored.

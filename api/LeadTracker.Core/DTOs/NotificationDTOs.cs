@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace LeadTracker.Core.DTOs;
 
 /// <summary>
@@ -29,6 +31,12 @@ public class NotificationResponseDto
 public class CreateNotificationDto
 {
     public Guid UserId { get; set; }
+
+    /// <summary>
+    /// The user's organization. Required in a background job, where nobody is signed in.
+    /// </summary>
+    public Guid? OrganizationId { get; set; }
+
     public string Type { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
@@ -58,7 +66,11 @@ public class NotificationQueryDto
 {
     public bool? UnreadOnly { get; set; }
     public string? Type { get; set; }
+
+    [Range(1, int.MaxValue)]
     public int PageNumber { get; set; } = 1;
+
+    [Range(1, 100)]
     public int PageSize { get; set; } = 20;
 }
 

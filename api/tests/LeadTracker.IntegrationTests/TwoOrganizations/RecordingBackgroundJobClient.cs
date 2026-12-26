@@ -29,8 +29,16 @@ public sealed class RecordingBackgroundJobClient : IBackgroundJobClient
         }
     }
 
+    /// <summary>Hangfire's database can't be reached: no job can be added.</summary>
+    public bool IsDown { get; set; }
+
     public string Create(Job job, IState state)
     {
+        if (IsDown)
+        {
+            throw new BackgroundJobClientException("The job could not be stored", new TimeoutException());
+        }
+
         lock (_sync)
         {
             var id = Guid.NewGuid().ToString("N");
@@ -59,6 +67,7 @@ public sealed class RecordingBackgroundJobClient : IBackgroundJobClient
         lock (_sync)
         {
             _jobs.Clear();
+            IsDown = false;
         }
     }
 }

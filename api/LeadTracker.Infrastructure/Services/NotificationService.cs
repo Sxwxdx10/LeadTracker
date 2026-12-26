@@ -93,22 +93,20 @@ public class NotificationService : INotificationService
 
     public async Task<NotificationResponseDto> CreateNotificationAsync(CreateNotificationDto createDto)
     {
-        if (!_tenantContext.OrganizationId.HasValue)
-        {
-            throw new InvalidOperationException("Organization context is not available");
-        }
+        var organizationId = createDto.OrganizationId ?? _tenantContext.OrganizationId
+            ?? throw new InvalidOperationException("Organization context is not available");
 
         var notification = new Notification
         {
             Id = Guid.NewGuid(),
             UserId = createDto.UserId,
             Type = createDto.Type,
-            Title = createDto.Title,
-            Message = createDto.Message,
+            Title = Shorten(createDto.Title, 200),
+            Message = Shorten(createDto.Message, 1000),
             RelatedTaskId = createDto.RelatedTaskId,
             RelatedLeadId = createDto.RelatedLeadId,
             IsRead = false,
-            OrganizationId = _tenantContext.OrganizationId.Value,
+            OrganizationId = organizationId,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -118,8 +116,24 @@ public class NotificationService : INotificationService
 
         _logger.LogInformation("Notification {NotificationId} created for user {UserId}", notification.Id, createDto.UserId);
 
-        return await GetNotificationByIdAsync(notification.Id) 
-            ?? throw new InvalidOperationException("Failed to retrieve created notification");
+        return MapToResponseDto(notification);
+    }
+
+    /// <summary>A notification adds words to a task title that may already be as long as its column.</summary>
+    private static string Shorten(string text, int maxLength)
+    {
+        if (text.Length <= maxLength)
+        {
+            return text;
+        }
+
+        var end = maxLength - 3;
+        if (char.IsHighSurrogate(text[end - 1])) // Half an emoji can't be saved
+        {
+            end--;
+        }
+
+        return text[..end] + "...";
     }
 
     public async Task<bool> MarkAsReadAsync(Guid notificationId, Guid userId)

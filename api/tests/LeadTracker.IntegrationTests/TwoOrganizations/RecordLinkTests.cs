@@ -71,7 +71,7 @@ public class RecordLinkTests : TwoOrganizationsTest
     [Fact]
     public async Task ReminderEmail_WithAStoredLinkToAnotherOrganizationsLead_LeavesTheLeadOut()
     {
-        await StoreLinkAsync(task => task.LeadId = Second.Lead.Id);
+        await StoreAsync(task => task.LeadId = Second.Lead.Id);
 
         await SendReminderAsync(First.Task.Id);
 
@@ -83,7 +83,7 @@ public class RecordLinkTests : TwoOrganizationsTest
     [Fact]
     public async Task ReminderEmail_ForATaskStoredWithAnotherOrganizationsUser_IsNotSent()
     {
-        await StoreLinkAsync(task => task.AssignedUserId = Second.Member.BusinessUser.Id);
+        await StoreAsync(task => task.AssignedUserId = Second.Member.BusinessUser.Id);
 
         await SendReminderAsync(First.Task.Id);
 
@@ -93,17 +93,20 @@ public class RecordLinkTests : TwoOrganizationsTest
     private IsolationProbe Probe(string endpoint) => new(endpoint, Fixture, First, Second);
 
     /// <summary>Links like these could be stored before the API refused them.</summary>
-    private async Task StoreLinkAsync(Action<Core.Entities.Task> link)
+    private async Task StoreAsync(Action<Core.Entities.Task> change)
     {
         await using var context = Fixture.CreateUnfilteredContext();
-        link(await context.Tasks.SingleAsync(task => task.Id == First.Task.Id));
+        change(await context.Tasks.SingleAsync(task => task.Id == First.Task.Id));
         await context.SaveChangesAsync();
     }
 
     private async Task SendReminderAsync(Guid taskId)
     {
+        await StoreAsync(task => task.HasReminder = true);
         using var scope = Fixture.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<ITaskReminderService>().SendTaskReminderAsync(taskId);
+        Fixture.Clock.Now = DateTime.UtcNow.AddMinutes(1);
+        await Fixture.RunDueJobsAsync();
     }
 
     private void ExpectEmailsHoldNothingOfSecond() =>

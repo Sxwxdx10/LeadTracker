@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Services;
@@ -15,6 +16,8 @@ public class TaskReminderService : ITaskReminderService
     private readonly IEmailService _emailService;
     private readonly INotificationService _notificationService;
     private readonly ILogger<TaskReminderService> _logger;
+    private readonly IConfiguration _configuration;
+    private readonly TimeProvider _clock;
     private readonly IBackgroundJobClient? _backgroundJobs;
 
     public TaskReminderService(
@@ -22,12 +25,16 @@ public class TaskReminderService : ITaskReminderService
         IEmailService emailService,
         INotificationService notificationService,
         ILogger<TaskReminderService> logger,
+        IConfiguration configuration,
+        TimeProvider clock,
         IBackgroundJobClient? backgroundJobs = null) // Not registered when Hangfire is disabled
     {
         _context = context;
         _emailService = emailService;
         _notificationService = notificationService;
         _logger = logger;
+        _configuration = configuration;
+        _clock = clock;
         _backgroundJobs = backgroundJobs;
     }
 
@@ -62,7 +69,8 @@ public class TaskReminderService : ITaskReminderService
             return;
         }
 
-        if (task.ReminderAt.HasValue && task.ReminderAt.Value > DateTime.UtcNow && !task.ReminderSent)
+        var now = _clock.GetUtcNow().UtcDateTime;
+        if (task.ReminderAt.HasValue && task.ReminderAt.Value > now && !task.ReminderSent)
         {
             // Schedule the reminder using Hangfire
             var jobId = _backgroundJobs.Schedule(
@@ -73,7 +81,7 @@ public class TaskReminderService : ITaskReminderService
             _logger.LogInformation("Scheduled reminder for task {TaskId} at {ReminderAt} (Job: {JobId})", 
                 taskId, task.ReminderAt.Value, jobId);
         }
-        else if (task.ReminderAt.HasValue && task.ReminderAt.Value <= DateTime.UtcNow && !task.ReminderSent)
+        else if (task.ReminderAt.HasValue && task.ReminderAt.Value <= now && !task.ReminderSent)
         {
             // Reminder time has passed, send immediately
             _backgroundJobs.Enqueue(() => SendTaskReminderAsync(taskId));
@@ -83,91 +91,112 @@ public class TaskReminderService : ITaskReminderService
 
     public async Task SendTaskReminderAsync(Guid taskId)
     {
+        // The task can change, or another job can send its reminder, at the same time: each one waits for the other.
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await _context.Database.ExecuteSqlAsync($"SELECT 1 FROM \"Tasks\" WHERE \"Id\" = {taskId} FOR UPDATE");
+
+        var task = await FindTaskToRemindAsync(taskId);
+        if (task == null || task.ReminderSent)
+        {
+            return;
+        }
+
+        // The task was moved after this job was planned: the job planned for the new time will send the reminder.
+        // Hangfire counts in seconds, so it can start a job a little early.
+        if (task.ReminderAt > _clock.GetUtcNow().UtcDateTime.AddMinutes(1))
+        {
+            _logger.LogInformation("The reminder of task {TaskId} was moved to {ReminderAt}", taskId, task.ReminderAt);
+            return;
+        }
+
+        await _context.Tasks
+            .IgnoreQueryFilters()
+            .Where(t => t.Id == taskId)
+            .ExecuteUpdateAsync(t => t.SetProperty(x => x.ReminderSent, true).SetProperty(x => x.UpdatedAt, DateTime.UtcNow));
+        await _notificationService.CreateNotificationAsync(new CreateNotificationDto
+        {
+            UserId = task.AssignedUserId,
+            OrganizationId = task.OrganizationId,
+            Type = "TaskReminder",
+            Title = $"Rappel: {task.Title}",
+            Message = $"Votre tâche '{task.Title}' est due le {task.DueDate.ToText(TimeZoneOf(task))}",
+            RelatedTaskId = task.Id,
+            RelatedLeadId = LeadOf(task)?.Id
+        });
+
+        // In its own job, so that a failed email is sent again without a second notification. It is planned before the
+        // commit, so that it can't be lost, and starts after it.
+        _backgroundJobs?.Schedule(() => SendTaskReminderEmailAsync(taskId, task.ReminderAt), _clock.GetUtcNow().AddSeconds(10));
+        await transaction.CommitAsync();
+    }
+
+    public async Task SendTaskReminderEmailAsync(Guid taskId, DateTime? reminderAt)
+    {
+        var task = await FindTaskToRemindAsync(taskId);
+        if (task == null || !task.ReminderSent || task.ReminderAt != reminderAt)
+        {
+            _logger.LogInformation("The reminder of task {TaskId} changed, its email is not sent", taskId);
+            return;
+        }
+
+        var baseUrl = (_configuration["Frontend:BaseUrl"] ?? "http://localhost:3000").TrimEnd('/');
+        var lead = LeadOf(task);
+        var sent = await _emailService.SendTaskReminderEmailAsync(new TaskReminderEmail
+        {
+            ToEmail = task.AssignedUser.Email,
+            ToName = task.AssignedUser.FullName,
+            TaskTitle = task.Title,
+            TaskDescription = task.Description ?? "",
+            TaskDueDate = TimeZoneInfo.ConvertTimeFromUtc(task.DueDate, TimeZoneOf(task)),
+            TaskPriority = task.Priority,
+            TaskType = task.Type,
+            LeadTitle = lead?.Title,
+            OrganizationName = task.Organization.Name,
+            TaskUrl = lead != null ? $"{baseUrl}/leads/{lead.Id}" : $"{baseUrl}/tasks"
+        });
+        if (!sent)
+        {
+            throw new InvalidOperationException($"The reminder email of task {taskId} was not sent"); // Hangfire tries again
+        }
+    }
+
+    /// <summary>
+    /// The task, unless its assignee should no longer hear about it. Nobody is signed in during a job, so nothing else
+    /// keeps the task's links inside its organization.
+    /// </summary>
+    private async Task<Core.Entities.Task?> FindTaskToRemindAsync(Guid taskId)
+    {
         var task = await _context.Tasks
             .IgnoreQueryFilters()
+            .AsNoTracking()
             .Include(t => t.AssignedUser)
             .Include(t => t.Lead)
             .Include(t => t.Organization)
             .FirstOrDefaultAsync(t => t.Id == taskId);
 
-        if (task == null)
+        var reason = task switch
         {
-            _logger.LogWarning("Task {TaskId} not found for reminder", taskId);
-            return;
+            null => "it was deleted",
+            { HasReminder: false } => "it was turned off",
+            { Status: "Completed" or "Cancelled" } => "it is completed or cancelled",
+            { AssignedUser.IsActive: false } or { Organization.IsActive: false } => "its assignee or organization is deactivated",
+            _ when task.AssignedUser.OrganizationId != task.OrganizationId => "its assignee is in another organization",
+            _ => null
+        };
+        if (reason != null)
+        {
+            _logger.LogInformation("No reminder for task {TaskId}: {Reason}", taskId, reason);
+            return null;
         }
 
-        // No one is signed in here, so nothing else keeps the task's links inside its organization.
-        if (task.AssignedUser.OrganizationId != task.OrganizationId)
-        {
-            _logger.LogWarning("Task {TaskId} is assigned to a user of another organization, skipping reminder", taskId);
-            return;
-        }
-
-        if (task.ReminderSent)
-        {
-            _logger.LogInformation("Reminder already sent for task {TaskId}", taskId);
-            return;
-        }
-
-        if (task.Status == "Completed" || task.Status == "Cancelled")
-        {
-            _logger.LogInformation("Task {TaskId} is {Status}, skipping reminder", taskId, task.Status);
-            return;
-        }
-
-        // Send in-app notification
-        try
-        {
-            var notificationDto = new CreateNotificationDto
-            {
-                UserId = task.AssignedUserId,
-                Type = "TaskReminder",
-                Title = $"Rappel: {task.Title}",
-                Message = $"Votre tâche '{task.Title}' est due le {task.DueDate:dd/MM/yyyy à HH:mm}",
-                RelatedTaskId = task.Id,
-                RelatedLeadId = task.LeadId
-            };
-
-            await _notificationService.CreateNotificationAsync(notificationDto);
-            _logger.LogInformation("Created in-app notification for task {TaskId}", taskId);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to create in-app notification for task {TaskId}", taskId);
-        }
-
-        // Send email reminder
-        try
-        {
-            var emailReminder = new TaskReminderEmail
-            {
-                ToEmail = task.AssignedUser.Email,
-                ToName = task.AssignedUser.FullName,
-                TaskTitle = task.Title,
-                TaskDescription = task.Description ?? "",
-                TaskDueDate = task.DueDate,
-                TaskPriority = task.Priority,
-                TaskType = task.Type,
-                LeadTitle = task.Lead?.OrganizationId == task.OrganizationId ? task.Lead.Title : null,
-                OrganizationName = task.Organization.Name,
-                TaskUrl = $"/tasks/{task.Id}" // This would be the full URL in production
-            };
-
-            await _emailService.SendTaskReminderEmailAsync(emailReminder);
-            _logger.LogInformation("Sent email reminder for task {TaskId} to {Email}", taskId, task.AssignedUser.Email);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to send email reminder for task {TaskId}", taskId);
-        }
-
-        // Mark reminder as sent
-        task.ReminderSent = true;
-        task.UpdatedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
-
-        _logger.LogInformation("Task reminder sent successfully for task {TaskId}", taskId);
+        return task;
     }
+
+    private static Core.Entities.Lead? LeadOf(Core.Entities.Task task) =>
+        task.Lead?.OrganizationId == task.OrganizationId ? task.Lead : null;
+
+    private static TimeZoneInfo TimeZoneOf(Core.Entities.Task task) =>
+        DateTimeExtensions.FindTimeZone(task.Organization.TimeZone) ?? TimeZoneInfo.Utc;
 
     public async Task CheckOverdueTasksAsync()
     {
@@ -388,10 +417,7 @@ public class TaskReminderService : ITaskReminderService
     {
         _logger.LogInformation("Cancelling reminder for task {TaskId}", taskId);
         
-        // Note: In a full implementation, you would need to track job IDs
-        // and use BackgroundJob.Delete(jobId) to cancel scheduled jobs
-        // For now, we just mark the reminder as sent to prevent it from being sent
-        
+        // The planned job stays, and sends nothing once the reminder is marked as sent.
         var task = await _context.Tasks.FirstOrDefaultAsync(t => t.Id == taskId);
         if (task != null)
         {

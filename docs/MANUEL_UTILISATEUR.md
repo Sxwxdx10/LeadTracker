@@ -197,7 +197,7 @@ Chaque colonne du Kanban affiche :
 
 ### Gérer les rappels
 
-Les rappels vous sont envoyés par email à la date et heure spécifiées. Pour activer/désactiver les rappels :
+À la date et heure spécifiées, la personne assignée à la tâche reçoit une notification dans l'application et un email. Si la tâche est déplacée, le rappel part au nouveau moment. Une tâche terminée, annulée ou supprimée n'envoie plus de rappel. Pour activer/désactiver les rappels :
 
 1. Ouvrez la tâche
 2. Cochez/décochez **"Activer le rappel"**
