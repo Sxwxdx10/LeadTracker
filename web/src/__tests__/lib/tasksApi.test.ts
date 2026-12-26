@@ -226,20 +226,20 @@ describe('tasksApi', () => {
       reminderAt: '2024-12-30T23:00:00Z',
       reminderSent: true,
     }
-    const { reminderAt: _oldReminder, ...kept } = stored
+    const { reminderAt, ...kept } = stored
 
     it.each([
-      ['another due date', stored, { dueDate: '2025-01-05T00:00:00Z' }, false],
-      ['another delay', stored, { reminderMinutesBefore: 15 }, false],
-      ['a reminder turned back on', { ...stored, hasReminder: false }, { hasReminder: true }, false],
-      ['only the notes', stored, { notes: 'Edited' }, true],
+      ['another due date', stored, { dueDate: '2025-01-05T00:00:00Z' }, {}],
+      ['another delay', stored, { reminderMinutesBefore: 15 }, {}],
+      ['a reminder turned back on', { ...stored, hasReminder: false }, { hasReminder: true }, {}],
+      ['only the notes', stored, { notes: 'Edited' }, { reminderAt }],
       [
         'the same due date written another way',
         { ...stored, dueDate: '2024-12-31T00:00:00Z' },
         { dueDate: '2024-12-31T00:00:00.000Z' },
-        true,
+        { reminderAt },
       ],
-    ])('%s: keeps the rest, and only a new reminder is sent again', async (_change, current, changes, reminderSent) => {
+    ])('%s: keeps the rest, and only a change of reminder has its time worked out again', async (_change, current, changes, reminder) => {
       mockAxiosInstance.get.mockResolvedValue({ data: current })
       mockAxiosInstance.put.mockResolvedValue({ data: current })
 
@@ -249,7 +249,7 @@ describe('tasksApi', () => {
         ...kept,
         dueDate: current.dueDate,
         ...changes,
-        reminderSent,
+        ...reminder,
       })
     })
   })

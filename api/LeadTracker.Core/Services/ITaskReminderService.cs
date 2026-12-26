@@ -11,9 +11,14 @@ public interface ITaskReminderService
     Task ScheduleTaskReminderAsync(Guid taskId);
     
     /// <summary>
-    /// Send a task reminder (email + in-app notification)
+    /// Send a task reminder (in-app notification, then its email in another job)
     /// </summary>
     Task SendTaskReminderAsync(Guid taskId);
+
+    /// <summary>
+    /// Send the email of the reminder due at this time. Fails if it can't be sent, so that the job is tried again.
+    /// </summary>
+    Task SendTaskReminderEmailAsync(Guid taskId, DateTime? reminderAt);
     
     /// <summary>
     /// Check for overdue tasks and send notifications

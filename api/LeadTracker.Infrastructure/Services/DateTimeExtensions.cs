@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace LeadTracker.Infrastructure.Services;
 
 /// <summary>
@@ -11,6 +13,14 @@ internal static class DateTimeExtensions
         : date.ToUniversalTime();
 
     public static DateTime? AsUtc(this DateTime? date) => date?.AsUtc();
+
+    /// <summary>The time zone with this name, or null.</summary>
+    public static TimeZoneInfo? FindTimeZone(string? name) =>
+        name != null && TimeZoneInfo.TryFindSystemTimeZoneById(name, out var zone) ? zone : null;
+
+    /// <summary>A moment as a user of this time zone reads it, such as "10/03/2027 à 09:00".</summary>
+    public static string ToText(this DateTime date, TimeZoneInfo timeZone) =>
+        TimeZoneInfo.ConvertTimeFromUtc(date.AsUtc(), timeZone).ToString("dd/MM/yyyy 'à' HH:mm", CultureInfo.InvariantCulture);
 
     /// <summary>The moment, in UTC, when a day starts in this time zone.</summary>
     public static DateTime StartOfDay(this TimeZoneInfo timeZone, DateTime day)

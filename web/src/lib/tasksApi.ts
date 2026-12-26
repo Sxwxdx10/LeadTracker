@@ -95,15 +95,11 @@ export const tasksApi = {
   updateTask: async (id: string, changes: UpdateTaskDto): Promise<Task> => {
     const { data: current } = await apiClient.get<Task>(`/api/tasks/${id}`);
     const updated = { ...current, ...changes };
-    if (
+    const reminderChanged =
       new Date(updated.dueDate).getTime() !== new Date(current.dueDate).getTime() ||
       updated.hasReminder !== current.hasReminder ||
-      updated.reminderMinutesBefore !== current.reminderMinutesBefore
-    ) {
-      // Un nouveau rappel doit partir
-      updated.reminderSent = false;
-    }
-    if (updated.reminderMinutesBefore != null) {
+      updated.reminderMinutesBefore !== current.reminderMinutesBefore;
+    if (reminderChanged && updated.reminderMinutesBefore != null) {
       // L'API recalcule le moment du rappel à partir de l'échéance
       delete updated.reminderAt;
     }

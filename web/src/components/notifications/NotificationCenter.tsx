@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Bell, Check, CheckCheck, Trash2, X } from 'lucide-react';
 import { useNotifications } from '@/hooks/useNotifications';
 import { formatDistanceToNow } from 'date-fns';
@@ -12,6 +13,7 @@ interface NotificationCenterProps {
 }
 
 export function NotificationCenter({ className = '' }: NotificationCenterProps) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [showUnreadOnly, setShowUnreadOnly] = useState(false);
   
@@ -19,6 +21,7 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
     notifications,
     unreadCount,
     isLoading,
+    fetchNotifications,
     markAsRead,
     markAllAsRead,
     deleteNotification,
@@ -31,8 +34,9 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
 
   const handleToggle = () => {
     setIsOpen(!isOpen);
-    if (!isOpen && showUnreadOnly) {
-      updateParams({ unreadOnly: true });
+    if (!isOpen) {
+      // Only the count is refreshed while the panel is closed
+      fetchNotifications();
     }
   };
 
@@ -69,12 +73,13 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
     }
 
     // Navigate to related entity if applicable
-    if (notification.relatedTaskId) {
-      // Navigate to task details
-      window.location.href = `/tasks/${notification.relatedTaskId}`;
-    } else if (notification.relatedLeadId) {
-      // Navigate to lead details
-      window.location.href = `/leads/${notification.relatedLeadId}`;
+    if (notification.relatedLeadId) {
+      setIsOpen(false);
+      router.push(`/leads/${notification.relatedLeadId}`);
+    } else if (notification.relatedTaskId) {
+      // A task has no page of its own
+      setIsOpen(false);
+      router.push('/tasks');
     }
   };
 
@@ -234,18 +239,6 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                 ))
               )}
             </div>
-
-            {/* Footer */}
-            {displayedNotifications.length > 0 && (
-              <div className="p-3 border-t border-gray-200 text-center">
-                <a
-                  href="/notifications"
-                  className="text-sm text-brand-600 hover:text-brand-700 font-medium"
-                >
-                  Voir toutes les notifications
-                </a>
-              </div>
-            )}
           </div>
         </>
       )}

@@ -206,7 +206,7 @@ public class TaskService : ITaskService
                 UserId = task.AssignedUserId,
                 Type = "TaskAssigned",
                 Title = $"Nouvelle tâche: {task.Title}",
-                Message = $"Une nouvelle tâche '{task.Title}' vous a été assignée. Due le {task.DueDate:dd/MM/yyyy à HH:mm}.",
+                Message = $"Une nouvelle tâche '{task.Title}' vous a été assignée. Due le {task.DueDate.ToText(await FindTimeZoneAsync())}.",
                 RelatedTaskId = task.Id,
                 RelatedLeadId = task.LeadId
             };
@@ -250,7 +250,7 @@ public class TaskService : ITaskService
                     UserId = updateDto.AssignedUserId,
                     Type = "TaskAssigned",
                     Title = $"Tâche réassignée: {updateDto.Title}",
-                    Message = $"La tâche '{updateDto.Title}' vous a été réassignée. Due le {updateDto.DueDate:dd/MM/yyyy à HH:mm}.",
+                    Message = $"La tâche '{updateDto.Title}' vous a été réassignée. Due le {updateDto.DueDate.ToText(await FindTimeZoneAsync())}.",
                     RelatedTaskId = task.Id,
                     RelatedLeadId = updateDto.LeadId
                 };
@@ -263,11 +263,13 @@ public class TaskService : ITaskService
             }
         }
 
-        // Check if reminder settings changed
+        // A reminder that was moved or turned back on is a new one, to be sent once.
         var reminderAt = updateDto.ReminderAt.AsUtc();
-        bool reminderChanged = task.HasReminder != updateDto.HasReminder 
-                             || task.ReminderAt != reminderAt 
-                             || task.ReminderMinutesBefore != updateDto.ReminderMinutesBefore;
+        if (updateDto.HasReminder && !reminderAt.HasValue && updateDto.ReminderMinutesBefore.HasValue)
+        {
+            reminderAt = updateDto.DueDate.AsUtc().AddMinutes(-updateDto.ReminderMinutesBefore.Value);
+        }
+        var isNewReminder = updateDto.HasReminder && (!task.HasReminder || task.ReminderAt != reminderAt);
 
         task.Title = updateDto.Title;
         task.Description = updateDto.Description;
@@ -285,7 +287,11 @@ public class TaskService : ITaskService
         task.HasReminder = updateDto.HasReminder;
         task.ReminderAt = reminderAt;
         task.ReminderMinutesBefore = updateDto.ReminderMinutesBefore;
-        task.ReminderSent = updateDto.ReminderSent;
+        if (isNewReminder)
+        {
+            task.ReminderSent = false;
+            _context.Entry(task).Property(t => t.ReminderSent).IsModified = true; // The old reminder may be sent meanwhile
+        }
         task.IsRecurring = updateDto.IsRecurring;
         task.RecurrencePattern = updateDto.RecurrencePattern;
         task.RecurrenceInterval = updateDto.RecurrenceInterval;
@@ -293,18 +299,11 @@ public class TaskService : ITaskService
         task.ParentTaskId = updateDto.ParentTaskId;
         task.UpdatedAt = DateTime.UtcNow;
 
-        // Recalculate reminder time if needed
-        if (task.HasReminder && !task.ReminderAt.HasValue && task.ReminderMinutesBefore.HasValue)
-        {
-            task.ReminderAt = task.DueDate.AddMinutes(-task.ReminderMinutesBefore.Value);
-        }
-
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Task {TaskId} updated successfully", task.Id);
 
-        // Reschedule reminder if settings changed and reminder not yet sent
-        if (reminderChanged && task.HasReminder && !task.ReminderSent)
+        if (isNewReminder)
         {
             await _taskReminderService.ScheduleTaskReminderAsync(task.Id);
         }
@@ -437,9 +436,9 @@ public class TaskService : ITaskService
     }
 
     /// <summary>The time zone asked for, else the organization's, else UTC.</summary>
-    private async Task<TimeZoneInfo> FindTimeZoneAsync(string? requested)
+    private async Task<TimeZoneInfo> FindTimeZoneAsync(string? requested = null)
     {
-        if (requested != null && TimeZoneInfo.TryFindSystemTimeZoneById(requested, out var zone))
+        if (DateTimeExtensions.FindTimeZone(requested) is { } zone)
         {
             return zone;
         }
@@ -448,7 +447,7 @@ public class TaskService : ITaskService
             .Where(organization => organization.Id == _tenantContext.OrganizationId)
             .Select(organization => organization.TimeZone)
             .FirstOrDefaultAsync();
-        return ofOrganization != null && TimeZoneInfo.TryFindSystemTimeZoneById(ofOrganization, out zone) ? zone : TimeZoneInfo.Utc;
+        return DateTimeExtensions.FindTimeZone(ofOrganization) ?? TimeZoneInfo.Utc;
     }
 
     public async Task<List<TaskResponseDto>> GetUpcomingTasksAsync(int days)

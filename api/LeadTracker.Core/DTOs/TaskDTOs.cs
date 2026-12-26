@@ -90,7 +90,6 @@ public class UpdateTaskDto
     public bool HasReminder { get; set; } = true;
     public DateTime? ReminderAt { get; set; }
     public int? ReminderMinutesBefore { get; set; } = 60;
-    public bool ReminderSent { get; set; } = false;
     
     // Recurrence configuration
     public bool IsRecurring { get; set; } = false;

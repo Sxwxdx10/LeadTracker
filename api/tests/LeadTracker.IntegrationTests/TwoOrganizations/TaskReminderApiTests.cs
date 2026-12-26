@@ -6,6 +6,7 @@ using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Services;
 using LeadTracker.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -59,7 +60,7 @@ public class TaskReminderApiTests : TwoOrganizationsTest
         using var scope = Fixture.Services.CreateScope();
         var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();
         var service = new TaskReminderService(context, Fixture.Emails, notifications,
-            NullLogger<TaskReminderService>.Instance, backgroundJobs: null);
+            NullLogger<TaskReminderService>.Instance, new ConfigurationBuilder().Build(), Fixture.Clock, backgroundJobs: null);
 
         await service.ScheduleTaskReminderAsync(task.Id);
 
