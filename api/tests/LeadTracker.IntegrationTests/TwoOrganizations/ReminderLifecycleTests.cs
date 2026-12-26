@@ -166,7 +166,7 @@ public class ReminderLifecycleTests : TwoOrganizationsTest
         Fixture.Clock.Now = Reminder;
 
         await RunDuringAChangeAsync(
-            tasks => tasks.Where(t => t.Id == task.Id).ExecuteUpdateAsync(t => t.SetProperty(x => x.Notes, "Held")),
+            context => context.Tasks.Where(t => t.Id == task.Id).ExecuteUpdateAsync(t => t.SetProperty(x => x.Notes, "Held")),
             () => SendReminderAsync(task.Id), () => SendReminderAsync(task.Id));
 
         await RunJobsAtAsync(Reminder);
@@ -180,7 +180,7 @@ public class ReminderLifecycleTests : TwoOrganizationsTest
         Fixture.Clock.Now = Reminder;
 
         await RunDuringAChangeAsync(
-            tasks => tasks.Where(t => t.Id == task.Id).ExecuteUpdateAsync(t => t
+            context => context.Tasks.Where(t => t.Id == task.Id).ExecuteUpdateAsync(t => t
                 .SetProperty(x => x.DueDate, Due.AddDays(2)).SetProperty(x => x.ReminderAt, Reminder.AddDays(2))),
             () => SendReminderAsync(task.Id));
 
@@ -198,7 +198,7 @@ public class ReminderLifecycleTests : TwoOrganizationsTest
         Fixture.Clock.Now = Reminder;
 
         await RunDuringAChangeAsync(
-            tasks => tasks.Where(t => t.Id == task.Id).ExecuteUpdateAsync(t => t.SetProperty(x => x.AssignedUserId, First.Admin.BusinessUser.Id)),
+            context => context.Tasks.Where(t => t.Id == task.Id).ExecuteUpdateAsync(t => t.SetProperty(x => x.AssignedUserId, First.Admin.BusinessUser.Id)),
             () => SendReminderAsync(task.Id));
 
         await RunJobsAtAsync(Reminder);
@@ -212,7 +212,7 @@ public class ReminderLifecycleTests : TwoOrganizationsTest
         var task = await CreateAsync();
 
         await RunDuringAChangeAsync(
-            tasks => tasks.Where(t => t.Id == task.Id).ExecuteUpdateAsync(t => t.SetProperty(x => x.ReminderSent, true)),
+            context => context.Tasks.Where(t => t.Id == task.Id).ExecuteUpdateAsync(t => t.SetProperty(x => x.ReminderSent, true)),
             () => ApplyAsync("moved", task.Id));
 
         await RunJobsAtAsync(Reminder.AddDays(2));
@@ -274,7 +274,7 @@ public class ReminderLifecycleTests : TwoOrganizationsTest
         (await owner.PutAsync($"/api/notifications/{id}/read", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         var read = (await owner.GetFromJsonAsync<NotificationResponseDto>($"/api/notifications/{id}"))!;
         read.IsRead.Should().BeTrue();
-        read.ReadAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        read.ReadAt.Should().BeCloseTo(Fixture.Clock.GetUtcNow().UtcDateTime, TimeSpan.FromSeconds(1));
         (await UnreadAsync(owner)).Should().Be(3);
         (await owner.GetFromJsonAsync<NotificationListResponseDto>("/api/notifications?unreadOnly=true"))!.Data.Should().HaveCount(3).And.NotContain(n => n.Id == id);
 
@@ -304,15 +304,6 @@ public class ReminderLifecycleTests : TwoOrganizationsTest
         var answer = await client.PostAsJsonAsync("/api/tasks", new { title, dueDate = Due, reminderMinutesBefore = 60, leadId = First.Lead.Id, assignedUserId = Assignee.BusinessUser.Id });
         answer.StatusCode.Should().Be(HttpStatusCode.Created, await answer.Content.ReadAsStringAsync());
         return (await answer.Content.ReadFromJsonAsync<TaskResponseDto>())!;
-    }
-
-    private async Task EditAsync(Guid id, Action<JsonObject> change)
-    {
-        using var client = Fixture.CreateClient(First.Admin);
-        var body = (await client.GetFromJsonAsync<JsonObject>($"/api/tasks/{id}"))!;
-        change(body);
-        var answer = await client.PutAsJsonAsync($"/api/tasks/{id}", body);
-        answer.StatusCode.Should().Be(HttpStatusCode.OK, await answer.Content.ReadAsStringAsync());
     }
 
     private async Task ApplyAsync(string change, Guid id, int days = 2)
@@ -376,35 +367,6 @@ public class ReminderLifecycleTests : TwoOrganizationsTest
         return answer.Data.Where(n => n.Type == type && n.Title != "First notification" && n.Title != "Second notification").ToList();
     }
 
-    /// <summary>
-    /// Starts the actions while another transaction changes the task: they wait for it, and go on once the change is stored.
-    /// </summary>
-    private async Task RunDuringAChangeAsync(Func<DbSet<Core.Entities.Task>, Task> change, params Func<Task>[] actions)
-    {
-        Task[] running;
-        await using (var context = Fixture.CreateUnfilteredContext())
-        await using (var activity = Fixture.CreateUnfilteredContext()) // A transaction sees the same activity until its end
-        {
-            await using var transaction = await context.Database.BeginTransactionAsync();
-            await change(context.Tasks);
-            running = actions.Select(action => action()).ToArray();
-            for (var waiting = 0; waiting < running.Length; await Task.Delay(20))
-            {
-                running.Should().NotContain(action => action.IsCompleted, "every action waits for the change");
-                waiting = await activity.Database.SqlQuery<int>(
-                    $"SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").SingleAsync();
-            }
-            await transaction.CommitAsync();
-        }
-        await Task.WhenAll(running);
-    }
-
     private static async Task<int> UnreadAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<UnreadCountResponseDto>("/api/notifications/unread-count"))!.Count;
-
-    private async Task ChangeAsync(Func<LeadTracker.Infrastructure.LeadTrackerDbContext, Task> change)
-    {
-        await using var context = Fixture.CreateUnfilteredContext();
-        await change(context);
-    }
 }

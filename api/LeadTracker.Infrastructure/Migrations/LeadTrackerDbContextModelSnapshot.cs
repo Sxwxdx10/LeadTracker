@@ -1008,6 +1008,9 @@ namespace LeadTracker.Infrastructure.Migrations
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("OverdueNotifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("ParentTaskId")
                         .HasColumnType("uuid");
 
@@ -1018,6 +1021,9 @@ namespace LeadTracker.Infrastructure.Migrations
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("Medium");
 
+                    b.Property<DateTime?>("RecurrenceCreatedUntil")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("RecurrenceEndDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -1027,6 +1033,9 @@ namespace LeadTracker.Infrastructure.Migrations
                     b.Property<string>("RecurrencePattern")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("RecurrenceStart")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("ReminderAt")
                         .HasColumnType("timestamp with time zone");
@@ -1104,6 +1113,9 @@ namespace LeadTracker.Infrastructure.Migrations
 
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("DigestSentAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Email")
                         .IsRequired()

@@ -41,6 +41,7 @@ public class CreateTaskDto
     public bool IsRecurring { get; set; } = false;
     [MaxLength(20)]
     public string? RecurrencePattern { get; set; }
+    [Range(1, 365)]
     public int? RecurrenceInterval { get; set; }
     public DateTime? RecurrenceEndDate { get; set; }
 }
@@ -95,6 +96,7 @@ public class UpdateTaskDto
     public bool IsRecurring { get; set; } = false;
     [MaxLength(20)]
     public string? RecurrencePattern { get; set; }
+    [Range(1, 365)]
     public int? RecurrenceInterval { get; set; }
     public DateTime? RecurrenceEndDate { get; set; }
     public Guid? ParentTaskId { get; set; }

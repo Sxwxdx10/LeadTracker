@@ -1,7 +1,12 @@
+using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using FluentAssertions;
 using Hangfire;
 using Hangfire.States;
 using Hangfire.Storage;
+using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Services;
 using LeadTracker.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -71,6 +76,14 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
 
     /// <summary>The in-memory way into the API, for clients other than <see cref="HttpClient"/>.</summary>
     public HttpMessageHandler CreateHandler() => _factory.Server.CreateHandler();
+
+    /// <summary>Runs a scheduled job at this time, the way the Hangfire server does.</summary>
+    public async Task RunJobAsync<TService>(DateTime time, Func<TService, Task> job) where TService : notnull
+    {
+        Clock.Now = time;
+        await using var scope = Services.CreateAsyncScope();
+        await job(scope.ServiceProvider.GetRequiredService<TService>());
+    }
 
     /// <summary>
     /// Runs the jobs that are due, and the ones they add, the way the Hangfire server does: each one in a new scope,
@@ -159,4 +172,43 @@ public abstract class TwoOrganizationsTest : IAsyncLifetime
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
+
+    /// <summary>Saves a task the way the web app does: the whole task, with a change.</summary>
+    protected async Task EditAsync(Guid id, Action<JsonObject> change)
+    {
+        using var client = Fixture.CreateClient(First.Admin);
+        var body = (await client.GetFromJsonAsync<JsonObject>($"/api/tasks/{id}"))!;
+        change(body);
+        var answer = await client.PutAsJsonAsync($"/api/tasks/{id}", body);
+        answer.StatusCode.Should().Be(HttpStatusCode.OK, await answer.Content.ReadAsStringAsync());
+    }
+
+    protected async Task ChangeAsync(Func<LeadTrackerDbContext, Task> change)
+    {
+        await using var context = Fixture.CreateUnfilteredContext();
+        await change(context);
+    }
+
+    /// <summary>
+    /// Starts the actions while another transaction changes the task: they wait for it, and go on once the change is stored.
+    /// </summary>
+    protected async Task RunDuringAChangeAsync(Func<LeadTrackerDbContext, Task> change, params Func<Task>[] actions)
+    {
+        Task[] running;
+        await using (var context = Fixture.CreateUnfilteredContext())
+        await using (var activity = Fixture.CreateUnfilteredContext()) // A transaction sees the same activity until its end
+        {
+            await using var transaction = await context.Database.BeginTransactionAsync();
+            await change(context);
+            running = actions.Select(action => action()).ToArray();
+            for (var waiting = 0; waiting < running.Length; await Task.Delay(20))
+            {
+                running.Should().NotContain(action => action.IsCompleted, "every action waits for the change");
+                waiting = await activity.Database.SqlQuery<int>(
+                    $"SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").SingleAsync();
+            }
+            await transaction.CommitAsync();
+        }
+        await Task.WhenAll(running);
+    }
 }

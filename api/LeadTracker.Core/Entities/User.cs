@@ -29,6 +29,11 @@ public class User : TenantEntity
     public bool IsActive { get; set; } = true;
     
     public DateTime? LastLoginAt { get; set; }
+
+    /// <summary>
+    /// When the last daily digest was created for this user
+    /// </summary>
+    public DateTime? DigestSentAt { get; set; }
     
     /// <summary>
     /// Reference to AspNetCore Identity User ID

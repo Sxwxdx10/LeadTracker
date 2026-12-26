@@ -176,6 +176,7 @@ public class TaskService : ITaskService
             RecurrencePattern = createDto.RecurrencePattern,
             RecurrenceInterval = createDto.RecurrenceInterval,
             RecurrenceEndDate = createDto.RecurrenceEndDate.AsUtc(),
+            RecurrenceStart = createDto.IsRecurring ? createDto.DueDate.AsUtc() : null,
             OrganizationId = _tenantContext.OrganizationId.Value,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -291,6 +292,11 @@ public class TaskService : ITaskService
         {
             task.ReminderSent = false;
             _context.Entry(task).Property(t => t.ReminderSent).IsModified = true; // The old reminder may be sent meanwhile
+        }
+        if (updateDto.IsRecurring && (!task.IsRecurring || task.RecurrencePattern != updateDto.RecurrencePattern
+            || task.RecurrenceInterval != updateDto.RecurrenceInterval))
+        {
+            task.RecurrenceStart = task.DueDate; // A new rhythm starts from the task as it is now
         }
         task.IsRecurring = updateDto.IsRecurring;
         task.RecurrencePattern = updateDto.RecurrencePattern;
