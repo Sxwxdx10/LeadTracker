@@ -31,6 +31,17 @@ public class RecordLinkTests : TwoOrganizationsTest
     }
 
     [Fact]
+    public async Task GoogleSheetsImport_ForAnotherOrganizationsUser_IsRefusedBeforeTheDownload()
+    {
+        const string sheetUrl = "https://docs.google.com/spreadsheets/d/not-a-sheet/edit";
+        var nextStep = new { title = "Call", type = "Call", dueDate = "2099-05-04T14:00:00Z", assignedUserId = Second.Member.BusinessUser.Id };
+
+        var refused = await Probe("POST api/lead-import/google-sheets").IsRefusedAndStoresNothing(new { sheetUrl, mapping = new { sheetUrl, nextStep } });
+
+        refused.Body.Should().Contain("User not found");
+    }
+
+    [Fact]
     public async Task InvitationEmails_HoldOnlyTheInvitingOrganizationsData()
     {
         await Probe("POST api/users/invite").ExpectSuccessAsync(null,

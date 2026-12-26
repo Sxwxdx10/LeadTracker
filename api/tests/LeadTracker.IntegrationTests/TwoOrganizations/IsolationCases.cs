@@ -45,7 +45,7 @@ public static class IsolationCases
         ["POST api/Users/accept-invitation"] = "Not signed in yet: the secret invitation token decides the organization.",
         ["POST api/lead-import/screenshot/extract"] = "Returns a fixed answer and reads no record.",
         ["POST api/lead-import/google-sheets/preview"] = "Downloads the sheet, then runs the same code as the CSV preview.",
-        ["POST api/lead-import/google-sheets"] = "Downloads the sheet, then runs the same code as the CSV import. Its stage is checked in RecordLinkTests.",
+        ["POST api/lead-import/google-sheets"] = "Downloads the sheet, then runs the same code as the CSV import. Its stage and its assigned user are checked in RecordLinkTests.",
         ["ANY kanbanhub/negotiate"] = "First step of the live Kanban connection, covered by its case.",
     };
 
@@ -241,6 +241,7 @@ public static class IsolationCases
             ImportCounts(imported).Should().Be((1, 0, 0), "the other organization's lead is not a duplicate for us");
             await ExpectLeadsAsync(p, 2);
             await p.IsRefusedAndStoresNothing(CsvForm("new@example.test", p.Second.Stage.Id));
+            await p.IsRefusedAndStoresNothing(CsvForm("new@example.test", assignedUserId: p.Second.Member.BusinessUser.Id));
         },
         ["POST api/lead-import/batch"] = async p =>
         {
@@ -424,12 +425,13 @@ public static class IsolationCases
         (await context.Leads.CountAsync(lead => lead.OrganizationId == p.First.Id)).Should().Be(expected);
     }
 
-    private static MultipartFormDataContent CsvForm(string email, Guid? defaultStageId = null)
+    private static MultipartFormDataContent CsvForm(string email, Guid? defaultStageId = null, Guid? assignedUserId = null)
     {
         var mapping = new
         {
             columnMapping = new Dictionary<string, string> { ["FirstName"] = "FirstName", ["LastName"] = "LastName", ["Email"] = "Email" },
-            defaultStageId
+            defaultStageId,
+            nextStep = new { title = "Call", type = "Call", dueDate = "2027-05-04T14:00:00Z", assignedUserId }
         };
         return new MultipartFormDataContent
         {

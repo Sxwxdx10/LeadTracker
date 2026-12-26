@@ -11,9 +11,13 @@ namespace LeadTracker.Infrastructure.Services;
 
 public class LeadImportService : ILeadImportService
 {
+    private const int FirstRowsShown = 10;
+    private const int SkippedRowsShown = 200;
+
     private readonly LeadTrackerDbContext _context;
     private readonly ITenantContext _tenantContext;
     private readonly ILeadService _leadService;
+    private readonly ITaskService _taskService;
     private readonly ILogger<LeadImportService> _logger;
     private readonly HttpClient _googleSheets;
 
@@ -21,12 +25,14 @@ public class LeadImportService : ILeadImportService
         LeadTrackerDbContext context,
         ITenantContext tenantContext,
         ILeadService leadService,
+        ITaskService taskService,
         ILogger<LeadImportService> logger,
         HttpClient googleSheets)
     {
         _context = context;
         _tenantContext = tenantContext;
         _leadService = leadService;
+        _taskService = taskService;
         _logger = logger;
         _googleSheets = googleSheets;
     }
@@ -34,34 +40,40 @@ public class LeadImportService : ILeadImportService
     public async Task<ImportPreviewDto> PreviewCsvImportAsync(Stream fileStream, string fileName, CsvMappingDto mapping)
     {
         var preview = new ImportPreviewDto();
+        var dayFirstWasChosen = mapping.DayFirst != null;
         
         try
         {
-            var rows = await ReadRowsAsync(fileStream, mapping);
+            var file = await ReadFileAsync(fileStream, mapping);
+            var rows = file.Rows.Select((row, index) => MapToImportRow(row, index + (mapping.SkipFirstRow ? 2 : 1), mapping)).ToList();
+            var valid = rows.Where(row => row.IsValid).ToList();
+            await FindDuplicatesAsync(valid);
+
             preview.TotalRows = rows.Count;
-            
-            // Validate and convert rows
-            var validRows = new List<ImportRowDto>();
-            foreach (var (row, index) in rows.Select((r, i) => (r, i)))
+            preview.ValidRows = valid.Count;
+            preview.DuplicateRows = valid.Count(row => row.IsDuplicate);
+            preview.Errors.AddRange(rows.SelectMany(row => row.ValidationErrors));
+            var skipped = rows.Where(row => !row.IsValid || (row.IsDuplicate && mapping.SkipDuplicates)).Take(SkippedRowsShown);
+            preview.PreviewRows = rows.Take(FirstRowsShown).Union(skipped).OrderBy(row => row.RowNumber).ToList();
+            preview.Columns = file.Headers.Select(header => new ImportColumnDto
             {
-                var importRow = MapToImportRow(row, index + (mapping.SkipFirstRow ? 2 : 1), mapping);
-                validRows.Add(importRow);
-                
-                if (importRow.IsValid)
-                {
-                    preview.ValidRows++;
-                }
-                else
-                {
-                    preview.Errors.AddRange(importRow.ValidationErrors);
-                }
+                Name = header,
+                Field = mapping.ColumnMapping.TryGetValue(header, out var field) && field.Length > 0 ? field.ToLowerInvariant() : null,
+                Sample = file.Rows.Select(row => row[header]).FirstOrDefault(value => value.Length > 0)
+            }).Where(column => column.Sample != null || !column.Name.StartsWith('#')).ToList();
+
+            var numericDates = NextStepDates(file, mapping).Where(ImportedDate.IsNumeric).ToList();
+            if (numericDates.Count > 0)
+            {
+                preview.DayFirst = mapping.DayFirst;
+                var found = ImportedDate.FindDayFirst(numericDates, out var disagree);
+                preview.DatesDisagree = disagree;
+                preview.DayFirstIsAGuess = !dayFirstWasChosen && !disagree && found == null;
             }
-            
-            // Return first 10 rows for preview
-            preview.PreviewRows = validRows.Take(10).ToList();
-            
-            var knownEmails = await LoadKnownEmailsAsync();
-            preview.DuplicateRows = validRows.Count(row => row.IsValid && IsDuplicate(row.Email, knownEmails));
+
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, await FindTimeZoneAsync(mapping.NextStep?.TimeZone)));
+            preview.PastDates = valid.Count(row => row.NextStepDate < today && !(row.IsDuplicate && mapping.SkipDuplicates));
+
             if (preview.DuplicateRows > 0)
             {
                 var plural = preview.DuplicateRows > 1 ? "s" : "";
@@ -84,14 +96,16 @@ public class LeadImportService : ILeadImportService
     private async Task<ImportResultDto> ImportFileAsync(Stream fileStream, string fileName, ImportSource source, CsvMappingDto mapping)
     {
         await _context.EnsureInCurrentTenantAsync<Stage>(mapping.DefaultStageId);
+        await _context.EnsureInCurrentTenantAsync<User>(mapping.NextStep?.AssignedUserId);
 
         var history = NewHistory(fileName, source);
+        var timeZone = await FindTimeZoneAsync(mapping.NextStep?.TimeZone);
         return await SaveImportAsync(history, mapping.SkipDuplicates, mapping.DefaultStageId, async () =>
         {
             try
             {
-                var rows = await ReadRowsAsync(fileStream, mapping);
-                return rows.Select((row, index) => ToLine(row, index + (mapping.SkipFirstRow ? 2 : 1), source, mapping)).ToList();
+                var file = await ReadFileAsync(fileStream, mapping);
+                return file.Rows.Select((row, index) => ToLine(row, index + (mapping.SkipFirstRow ? 2 : 1), source, mapping, timeZone)).ToList();
             }
             finally
             {
@@ -115,9 +129,9 @@ public class LeadImportService : ILeadImportService
     /// <summary>
     /// A lead to create, or the reason why its row can't become one.
     /// </summary>
-    private sealed record ImportLine(int RowNumber, CreateLeadDto? Lead, string? Error, Dictionary<string, string> RowData);
+    private sealed record ImportLine(int RowNumber, CreateLeadDto? Lead, string? Error, Dictionary<string, string> RowData, NextStepDto? NextStep = null);
 
-    private ImportLine ToLine(Dictionary<string, string> row, int rowNumber, ImportSource source, CsvMappingDto mapping)
+    private ImportLine ToLine(Dictionary<string, string> row, int rowNumber, ImportSource source, CsvMappingDto mapping, TimeZoneInfo timeZone)
     {
         var importRow = MapToImportRow(row, rowNumber, mapping);
         if (!importRow.IsValid)
@@ -128,7 +142,7 @@ public class LeadImportService : ILeadImportService
         var title = importRow.Title ?? string.Join(" - ", new[] { $"{importRow.FirstName} {importRow.LastName}".Trim(), importRow.Company }.Where(part => !string.IsNullOrWhiteSpace(part)));
         return new ImportLine(rowNumber, new CreateLeadDto
         {
-            Title = title.Length > 200 ? title[..197] + "..." : title,
+            Title = title.Shorten(200),
             FirstName = importRow.FirstName,
             LastName = importRow.LastName,
             Email = importRow.Email,
@@ -139,7 +153,41 @@ public class LeadImportService : ILeadImportService
             Probability = importRow.Probability ?? 50,
             Source = importRow.Source ?? (source == ImportSource.GoogleSheets ? "Google Sheets" : "CSV Import"),
             Notes = importRow.Notes
-        }, null, row);
+        }, null, row, ToNextStep(importRow, mapping.NextStep, timeZone));
+    }
+
+    /// <summary>
+    /// The date of the row, else the one chosen for the whole import. Without any, the lead has no next step.
+    /// </summary>
+    private static NextStepDto? ToNextStep(ImportRowDto row, ImportNextStepDto? chosen, TimeZoneInfo timeZone)
+    {
+        var dueDate = row.NextStepDate is { } date
+            ? timeZone.ToUtc(date.ToDateTime(new TimeOnly(23, 59, 59, 999)))
+            : chosen?.DueDate;
+        if (dueDate == null)
+        {
+            return null;
+        }
+
+        chosen ??= new ImportNextStepDto();
+        var name = $"{row.FirstName} {row.LastName}".Trim();
+        var title = chosen.Title.Replace("{lead}", name.Length > 0 ? name : row.Company, StringComparison.Ordinal);
+        return new NextStepDto
+        {
+            Title = title.Shorten(200),
+            Type = chosen.Type,
+            DueDate = dueDate,
+            AssignedUserId = chosen.AssignedUserId
+        };
+    }
+
+    private async Task<TimeZoneInfo> FindTimeZoneAsync(string? requested)
+    {
+        var ofOrganization = await _context.Organizations
+            .Where(organization => organization.Id == _tenantContext.OrganizationId)
+            .Select(organization => organization.TimeZone)
+            .FirstOrDefaultAsync();
+        return DateTimeExtensions.FindTimeZone(requested) ?? DateTimeExtensions.FindTimeZone(ofOrganization) ?? TimeZoneInfo.Utc;
     }
 
     /// <summary>
@@ -149,6 +197,7 @@ public class LeadImportService : ILeadImportService
     private async Task<ImportResultDto> SaveImportAsync(ImportHistory history, bool skipDuplicates, Guid? defaultStageId, Func<Task<List<ImportLine>>> readLines)
     {
         var result = new ImportResultDto { ImportId = history.Id, ImportedAt = history.ImportedAt };
+        var tasks = new List<TaskResponseDto>();
         try
         {
             var lines = await readLines();
@@ -160,7 +209,7 @@ public class LeadImportService : ILeadImportService
             var knownEmails = skipDuplicates ? await LoadKnownEmailsAsync() : null;
             foreach (var line in lines)
             {
-                await SaveLineAsync(line, defaultStageId.Value, knownEmails, result);
+                await SaveLineAsync(line, defaultStageId.Value, knownEmails, result, tasks);
             }
 
             history.SuccessCount = result.SuccessCount;
@@ -172,7 +221,6 @@ public class LeadImportService : ILeadImportService
             history.ErrorDetails = result.Errors.Count > 0 ? JsonSerializer.Serialize(result.Errors.Take(100)) : null;
             await StoreHistoryAsync(history);
             await transaction.CommitAsync();
-            return result;
         }
         catch (Exception ex)
         {
@@ -186,9 +234,16 @@ public class LeadImportService : ILeadImportService
             await StoreHistoryAsync(history);
             throw;
         }
+
+        // Only now: a reminder planned for an import that is then undone would have no task.
+        foreach (var ofUser in tasks.GroupBy(task => task.AssignedUserId))
+        {
+            await _taskService.AnnounceTasksAsync(ofUser.Select(task => task.Id).ToList(), ofUser.Key);
+        }
+        return result;
     }
 
-    private async System.Threading.Tasks.Task SaveLineAsync(ImportLine line, Guid defaultStageId, HashSet<string>? knownEmails, ImportResultDto result)
+    private async System.Threading.Tasks.Task SaveLineAsync(ImportLine line, Guid defaultStageId, HashSet<string>? knownEmails, ImportResultDto result, List<TaskResponseDto> tasks)
     {
         var error = line.Error;
         if (line.Lead is { } lead)
@@ -206,7 +261,17 @@ public class LeadImportService : ILeadImportService
 
             try
             {
-                result.CreatedLeadIds.Add((await _leadService.CreateLeadAsync(lead)).Id);
+                if (line.NextStep is { } nextStep)
+                {
+                    var captured = await _leadService.CaptureLeadAsync(new CaptureLeadRequest { Lead = lead, NextStep = nextStep }, announce: false);
+                    result.CreatedLeadIds.Add(captured.Lead.Id);
+                    result.NextStepCount++;
+                    tasks.Add(captured.NextStep);
+                }
+                else
+                {
+                    result.CreatedLeadIds.Add((await _leadService.CreateLeadAsync(lead)).Id);
+                }
                 result.SuccessCount++;
                 return;
             }
@@ -251,6 +316,28 @@ public class LeadImportService : ILeadImportService
     private static bool IsDuplicate(string? email, HashSet<string> knownEmails) =>
         !string.IsNullOrWhiteSpace(email) && !knownEmails.Add(email.Trim());
 
+    /// <summary>
+    /// Marks the rows the import would find as duplicates, and what they repeat.
+    /// </summary>
+    private async System.Threading.Tasks.Task FindDuplicatesAsync(List<ImportRowDto> rows)
+    {
+        var emailsOfLeads = await LoadKnownEmailsAsync();
+        var emailsOfRows = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in rows.Where(row => !string.IsNullOrWhiteSpace(row.Email)))
+        {
+            var email = row.Email!.Trim();
+            if (emailsOfLeads.Contains(email))
+            {
+                row.IsDuplicate = true;
+            }
+            else if (!emailsOfRows.TryAdd(email, row.RowNumber))
+            {
+                row.IsDuplicate = true;
+                row.DuplicateOfRow = emailsOfRows[email];
+            }
+        }
+    }
+
     public async Task<ImportPreviewDto> PreviewGoogleSheetsImportAsync(string sheetUrl, SheetMappingDto mapping)
     {
         var preview = new ImportPreviewDto();
@@ -286,7 +373,9 @@ public class LeadImportService : ILeadImportService
         SkipFirstRow = mapping.SkipFirstRow,
         Delimiter = ",",
         DefaultStageId = mapping.DefaultStageId,
-        SkipDuplicates = mapping.SkipDuplicates
+        SkipDuplicates = mapping.SkipDuplicates,
+        DayFirst = mapping.DayFirst,
+        NextStep = mapping.NextStep
     };
 
     private async Task<Stream> DownloadSheetAsync(string sheetUrl)
@@ -420,9 +509,9 @@ public class LeadImportService : ILeadImportService
     // Helper methods
     
     /// <summary>
-    /// Reads the rows of the file, and finds its columns when none were chosen.
+    /// Reads the file, and finds its columns and the order of its dates when they were not chosen.
     /// </summary>
-    private static async Task<List<Dictionary<string, string>>> ReadRowsAsync(Stream fileStream, CsvMappingDto mapping)
+    private static async Task<ImportedFile> ReadFileAsync(Stream fileStream, CsvMappingDto mapping)
     {
         var file = await ImportedFile.ReadAsync(fileStream, mapping.Delimiter, mapping.SkipFirstRow);
         if (mapping.ColumnMapping == null || mapping.ColumnMapping.Count == 0)
@@ -430,7 +519,14 @@ public class LeadImportService : ILeadImportService
             mapping.ColumnMapping = ImportedColumns.Detect(file.Headers);
         }
 
-        return file.Rows;
+        mapping.DayFirst ??= ImportedDate.FindDayFirst(NextStepDates(file, mapping)) ?? true;
+        return file;
+    }
+
+    private static IEnumerable<string> NextStepDates(ImportedFile file, CsvMappingDto mapping)
+    {
+        var column = mapping.ColumnMapping.FirstOrDefault(entry => entry.Value.Equals("nextstepdate", StringComparison.OrdinalIgnoreCase)).Key;
+        return column == null ? [] : file.Rows.Select(row => row.GetValueOrDefault(column, string.Empty));
     }
     
     private ImportRowDto MapToImportRow(Dictionary<string, string> row, int rowNumber, CsvMappingDto mapping)
@@ -440,6 +536,13 @@ public class LeadImportService : ILeadImportService
             RowNumber = rowNumber,
             IsValid = true
         };
+
+        void Refuse(string message, string code, string? column = null, string? value = null, int? maxLength = null)
+        {
+            importRow.ValidationErrors.Add(message);
+            importRow.Problems.Add(new ImportProblemDto { Code = code, Column = column, Value = value, MaxLength = maxLength });
+            importRow.IsValid = false;
+        }
         
         // Map fields based on column mapping
         foreach (var map in mapping.ColumnMapping)
@@ -476,8 +579,7 @@ public class LeadImportService : ILeadImportService
                         }
                         else if (!string.IsNullOrWhiteSpace(value))
                         {
-                            importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{map.Key}': Le montant « {value} » est illisible (exemples : 1234,56 ou 1234.56)");
-                            importRow.IsValid = false;
+                            Refuse($"Ligne {rowNumber}, colonne '{map.Key}': Le montant « {value} » est illisible (exemples : 1234,56 ou 1234.56)", "amountInvalid", map.Key, value);
                         }
                         break;
                     case "probability":
@@ -487,8 +589,17 @@ public class LeadImportService : ILeadImportService
                         }
                         else if (!string.IsNullOrWhiteSpace(value))
                         {
-                            importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{map.Key}': La probabilité « {value} » doit être un nombre entier de 0 à 100");
-                            importRow.IsValid = false;
+                            Refuse($"Ligne {rowNumber}, colonne '{map.Key}': La probabilité « {value} » doit être un nombre entier de 0 à 100", "probabilityInvalid", map.Key, value);
+                        }
+                        break;
+                    case "nextstepdate":
+                        if (ImportedDate.TryRead(value, mapping.DayFirst ?? true, out var nextStepDate))
+                        {
+                            importRow.NextStepDate = nextStepDate;
+                        }
+                        else if (!string.IsNullOrWhiteSpace(value))
+                        {
+                            Refuse($"Ligne {rowNumber}, colonne '{map.Key}': La date « {value} » est illisible (exemple : 2027-01-31)", "dateInvalid", map.Key, value);
                         }
                         break;
                     case "source":
@@ -502,12 +613,9 @@ public class LeadImportService : ILeadImportService
         }
         
         // Helper function to get column name from mapping
-        string GetColumnName(string fieldName)
-        {
-            var mappingEntry = mapping.ColumnMapping.FirstOrDefault(m => 
-                m.Value.Equals(fieldName, StringComparison.OrdinalIgnoreCase));
-            return mappingEntry.Key ?? fieldName;
-        }
+        string? ColumnOf(string fieldName) => mapping.ColumnMapping.FirstOrDefault(m => m.Value.Equals(fieldName, StringComparison.OrdinalIgnoreCase)).Key;
+
+        string GetColumnName(string fieldName) => ColumnOf(fieldName) ?? fieldName;
         
         // Validate required fields
         // Rule:
@@ -523,16 +631,14 @@ public class LeadImportService : ILeadImportService
             var phoneColumn = mapping.ColumnMapping.FirstOrDefault(m => 
                 m.Value.Equals("phonenumber", StringComparison.OrdinalIgnoreCase) || 
                 m.Value.Equals("phone", StringComparison.OrdinalIgnoreCase)).Key ?? "Phone";
-            importRow.ValidationErrors.Add($"Ligne {rowNumber}: Au moins un moyen de contact (Email '{emailColumn}' ou Téléphone '{phoneColumn}') est requis");
-            importRow.IsValid = false;
+            Refuse($"Ligne {rowNumber}: Au moins un moyen de contact (Email '{emailColumn}' ou Téléphone '{phoneColumn}') est requis", "contactRequired");
         }
         
         // Validate email format only when provided
         if (hasEmail && !IsValidEmail(importRow.Email!))
         {
             var emailColumn = GetColumnName("email");
-            importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{emailColumn}': Le format de l'email est invalide ({importRow.Email})");
-            importRow.IsValid = false;
+            Refuse($"Ligne {rowNumber}, colonne '{emailColumn}': Le format de l'email est invalide ({importRow.Email})", "emailInvalid", emailColumn, importRow.Email);
         }
 
         // Name requirement depends on company
@@ -543,15 +649,13 @@ public class LeadImportService : ILeadImportService
             if (string.IsNullOrWhiteSpace(importRow.FirstName))
             {
                 var firstNameColumn = GetColumnName("firstname");
-                importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{firstNameColumn}': FirstName est requis lorsque Company est vide");
-                importRow.IsValid = false;
+                Refuse($"Ligne {rowNumber}, colonne '{firstNameColumn}': FirstName est requis lorsque Company est vide", "nameRequired", ColumnOf("firstname"));
             }
             
             if (string.IsNullOrWhiteSpace(importRow.LastName))
             {
                 var lastNameColumn = GetColumnName("lastname");
-                importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{lastNameColumn}': LastName est requis lorsque Company est vide");
-                importRow.IsValid = false;
+                Refuse($"Ligne {rowNumber}, colonne '{lastNameColumn}': LastName est requis lorsque Company est vide", "nameRequired", ColumnOf("lastname"));
             }
         }
         
@@ -559,22 +663,19 @@ public class LeadImportService : ILeadImportService
         if (!string.IsNullOrWhiteSpace(importRow.Email) && importRow.Email.Length > 255)
         {
             var emailColumn = GetColumnName("email");
-            importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{emailColumn}': L'email dépasse 255 caractères");
-            importRow.IsValid = false;
+            Refuse($"Ligne {rowNumber}, colonne '{emailColumn}': L'email dépasse 255 caractères", "tooLong", emailColumn, maxLength: 255);
         }
         
         if (!string.IsNullOrWhiteSpace(importRow.FirstName) && importRow.FirstName.Length > 100)
         {
             var firstNameColumn = GetColumnName("firstname");
-            importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{firstNameColumn}': Le prénom dépasse 100 caractères");
-            importRow.IsValid = false;
+            Refuse($"Ligne {rowNumber}, colonne '{firstNameColumn}': Le prénom dépasse 100 caractères", "tooLong", firstNameColumn, maxLength: 100);
         }
         
         if (!string.IsNullOrWhiteSpace(importRow.LastName) && importRow.LastName.Length > 100)
         {
             var lastNameColumn = GetColumnName("lastname");
-            importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{lastNameColumn}': Le nom dépasse 100 caractères");
-            importRow.IsValid = false;
+            Refuse($"Ligne {rowNumber}, colonne '{lastNameColumn}': Le nom dépasse 100 caractères", "tooLong", lastNameColumn, maxLength: 100);
         }
         
         if (!string.IsNullOrWhiteSpace(importRow.PhoneNumber) && importRow.PhoneNumber.Length > 20)
@@ -582,15 +683,13 @@ public class LeadImportService : ILeadImportService
             var phoneColumn = mapping.ColumnMapping.FirstOrDefault(m => 
                 m.Value.Equals("phonenumber", StringComparison.OrdinalIgnoreCase) || 
                 m.Value.Equals("phone", StringComparison.OrdinalIgnoreCase)).Key ?? "Phone";
-            importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{phoneColumn}': Le téléphone dépasse 20 caractères");
-            importRow.IsValid = false;
+            Refuse($"Ligne {rowNumber}, colonne '{phoneColumn}': Le téléphone dépasse 20 caractères", "tooLong", phoneColumn, maxLength: 20);
         }
         
         if (!string.IsNullOrWhiteSpace(importRow.Company) && importRow.Company.Length > 200)
         {
             var companyColumn = GetColumnName("company");
-            importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{companyColumn}': L'entreprise dépasse 200 caractères");
-            importRow.IsValid = false;
+            Refuse($"Ligne {rowNumber}, colonne '{companyColumn}': L'entreprise dépasse 200 caractères", "tooLong", companyColumn, maxLength: 200);
         }
         
         foreach (var (field, value, maxLength) in new[]
@@ -602,8 +701,7 @@ public class LeadImportService : ILeadImportService
         {
             if (value?.Length > maxLength)
             {
-                importRow.ValidationErrors.Add($"Ligne {rowNumber}, colonne '{GetColumnName(field)}': Le texte dépasse {maxLength} caractères");
-                importRow.IsValid = false;
+                Refuse($"Ligne {rowNumber}, colonne '{GetColumnName(field)}': Le texte dépasse {maxLength} caractères", "tooLong", GetColumnName(field), maxLength: maxLength);
             }
         }
         

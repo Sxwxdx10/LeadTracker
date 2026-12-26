@@ -159,7 +159,7 @@ public class LeadService : ILeadService
         return await LoadLeadAsync(lead.Id);
     }
 
-    public async Task<CaptureLeadResponse> CaptureLeadAsync(CaptureLeadRequest request)
+    public async Task<CaptureLeadResponse> CaptureLeadAsync(CaptureLeadRequest request, bool announce = true)
     {
         var assignedUserId = request.NextStep.AssignedUserId ?? _tenantContext.UserId
             ?? throw new InvalidOperationException("User context is not available");
@@ -172,7 +172,7 @@ public class LeadService : ILeadService
             Type = request.NextStep.Type,
             DueDate = request.NextStep.DueDate!.Value,
             AssignedUserId = assignedUserId
-        }, lead);
+        }, lead, announce);
         return new CaptureLeadResponse { Lead = await LoadLeadAsync(lead.Id), NextStep = nextStep };
     }
 

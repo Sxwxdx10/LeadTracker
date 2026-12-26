@@ -26,7 +26,8 @@ public interface ILeadService
     /// <summary>
     /// Save a reviewed capture: the lead and its next step, together or not at all
     /// </summary>
-    Task<CaptureLeadResponse> CaptureLeadAsync(CaptureLeadRequest request);
+    /// <param name="announce">False when the save can still be undone: the caller then announces the task itself.</param>
+    Task<CaptureLeadResponse> CaptureLeadAsync(CaptureLeadRequest request, bool announce = true);
     
     /// <summary>
     /// Update an existing lead

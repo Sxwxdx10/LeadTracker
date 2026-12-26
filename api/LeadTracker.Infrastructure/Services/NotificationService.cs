@@ -105,8 +105,8 @@ public class NotificationService : INotificationService
             Id = Guid.NewGuid(),
             UserId = createDto.UserId,
             Type = createDto.Type,
-            Title = Shorten(createDto.Title, 200),
-            Message = Shorten(createDto.Message, 1000),
+            Title = createDto.Title.Shorten(200),
+            Message = createDto.Message.Shorten(1000),
             RelatedTaskId = createDto.RelatedTaskId,
             RelatedLeadId = createDto.RelatedLeadId,
             IsRead = false,
@@ -121,23 +121,6 @@ public class NotificationService : INotificationService
         _logger.LogInformation("Notification {NotificationId} created for user {UserId}", notification.Id, createDto.UserId);
 
         return MapToResponseDto(notification);
-    }
-
-    /// <summary>A notification adds words to a task title that may already be as long as its column.</summary>
-    private static string Shorten(string text, int maxLength)
-    {
-        if (text.Length <= maxLength)
-        {
-            return text;
-        }
-
-        var end = maxLength - 3;
-        if (char.IsHighSurrogate(text[end - 1])) // Half an emoji can't be saved
-        {
-            end--;
-        }
-
-        return text[..end] + "...";
     }
 
     public async Task<bool> MarkAsReadAsync(Guid notificationId, Guid userId)

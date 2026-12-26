@@ -115,7 +115,8 @@ public class ImportLifecycleTests : TwoOrganizationsTest
             """);
         try
         {
-            var answer = await PostCsvAsync("/api/lead-import/csv", "Company,Email\nBefore,before@example.test\nOutage,outage@example.test\nAfter,after@example.test");
+            var answer = await PostCsvAsync("/api/lead-import/csv", "Company,Email\nBefore,before@example.test\nOutage,outage@example.test\nAfter,after@example.test",
+                new { nextStep = new { title = "Call {lead}", type = "Call", dueDate = "2027-05-04T14:00:00Z", assignedUserId = First.Admin.BusinessUser.Id } });
             answer.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         }
         finally
@@ -124,6 +125,8 @@ public class ImportLifecycleTests : TwoOrganizationsTest
         }
 
         (await ImportedLeadsAsync()).Should().BeEmpty("the user can import the same file again");
+        Fixture.Jobs.Jobs.Should().BeEmpty("a reminder would have no task");
+        (await TaskNotificationsAsync()).Should().BeEmpty();
         (await HistoriesAsync()).Should().ContainSingle().Which.Should().BeEquivalentTo(
             new { Status = ImportStatus.Failed, TotalRows = 3, SuccessCount = 0, DuplicateCount = 0, ErrorCount = 3 });
     }
@@ -190,6 +193,134 @@ public class ImportLifecycleTests : TwoOrganizationsTest
 
         preview.ValidRows.Should().Be(0);
         preview.Errors.Should().ContainSingle().Which.Should().Contain("accessible à toute personne disposant du lien");
+    }
+
+    [Fact]
+    public async Task Import_WithoutANextStep_CreatesNoTask()
+    {
+        var result = await ImportAsync("Company,Email\nAcme,acme@example.test");
+
+        result.Should().BeEquivalentTo(new { SuccessCount = 1, NextStepCount = 0 });
+        (await ImportedTasksAsync(result)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Import_GivesEachLeadTheDateOfItsRow_ElseTheOneChosen()
+    {
+        var due = new DateTime(2027, 5, 4, 14, 0, 0, DateTimeKind.Utc);
+        var csv = $"Prénom,Nom,Company,Email,Date de relance\nAda,Lovelace,Engines,ada@example.test,2027-07-01\n,,Acme,acme@example.test,\n,,Known,{First.Lead.Email},2027-07-01\n,,Bad,bad,2027-07-01";
+
+        var result = await ImportAsync(csv, new { nextStep = new { title = "Call {lead}", type = "Call", dueDate = due, timeZone = "America/Toronto" } });
+
+        result.Should().BeEquivalentTo(new { SuccessCount = 2, DuplicateCount = 1, ErrorCount = 1, NextStepCount = 2 });
+        var tasks = await ImportedTasksAsync(result);
+        tasks.Should().BeEquivalentTo(new[]
+        {
+            new { Title = "Call Ada Lovelace", Type = "Call", DueDate = new DateTime(2027, 7, 2, 3, 59, 59, 999, DateTimeKind.Utc), AssignedUserId = First.Member.BusinessUser.Id },
+            new { Title = "Call Acme", Type = "Call", DueDate = due, AssignedUserId = First.Member.BusinessUser.Id }
+        });
+        Fixture.Jobs.Jobs.Should().HaveCount(2, "each task has its reminder");
+        (await TaskNotificationsAsync()).Should().BeEmpty("nobody is told about their own import");
+    }
+
+    [Fact]
+    public async Task Import_WithDatesOnly_GivesNoNextStepToTheOtherRows()
+    {
+        var result = await ImportAsync("Company,Email,Date de relance\nAcme,acme@example.test,2027-07-01\nOther,other@example.test,");
+
+        result.Should().BeEquivalentTo(new { SuccessCount = 2, NextStepCount = 1 });
+        (await ImportedTasksAsync(result)).Should().ContainSingle().Which.Should().BeEquivalentTo(new { Title = "Relancer Acme", Type = "Follow-up" });
+    }
+
+    [Fact]
+    public async Task Import_TellsTheAssignedUserOnce_HoweverManyLeads()
+    {
+        var result = await ImportAsync("Company,Email\nAcme,acme@example.test\nOther,other@example.test",
+            new { nextStep = new { title = "Call {lead}", type = "Call", dueDate = "2027-05-04T14:00:00Z", assignedUserId = First.Admin.BusinessUser.Id } });
+
+        (await ImportedTasksAsync(result)).Should().HaveCount(2).And.OnlyContain(task => task.AssignedUserId == First.Admin.BusinessUser.Id);
+        (await TaskNotificationsAsync()).Should().ContainSingle().Which.Should().BeEquivalentTo(new { UserId = First.Admin.BusinessUser.Id, Title = "2 nouvelles tâches" });
+    }
+
+    [Fact]
+    public async Task RefusedRow_LeavesNoTask_AndTheRestIsImported()
+    {
+        var result = await ImportAsync(MixedRows, new { nextStep = new { title = "Call {lead}", type = "Call", dueDate = "2027-05-04T14:00:00Z" } });
+
+        result.Should().BeEquivalentTo(new { SuccessCount = 2, ErrorCount = 2, NextStepCount = 2 });
+        (await ImportedTasksAsync(result)).Select(task => task.Title).Should().BeEquivalentTo("Call Before", "Call After");
+        Fixture.Jobs.Jobs.Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData("", "Call")]
+    [InlineData("Call", "")]
+    [InlineData("Call", "A type that is much too long")]
+    public async Task WrongNextStep_IsRefused_AndStoresNothing(string title, string type)
+    {
+        var answer = await PostCsvAsync("/api/lead-import/csv", "Company,Email\nAcme,acme@example.test", new { nextStep = new { title, type, dueDate = "2027-05-04T14:00:00Z" } });
+
+        answer.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ImportedLeadsAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task PastDates_AreCountedInThePreview_AndSendNoReminder()
+    {
+        const string csv = "Company,Email,Date de relance\nOld,old@example.test,2020-07-01\nNew,new@example.test,2099-07-01";
+
+        (await PreviewAsync(csv)).PastDates.Should().Be(1);
+        var result = await ImportAsync(csv);
+
+        (await ImportedTasksAsync(result)).Should().HaveCount(2);
+        Fixture.Jobs.Jobs.Should().ContainSingle("only the task that is not late has a reminder");
+    }
+
+    [Fact]
+    public async Task GoogleSheets_GivesTheNextStepsChosen()
+    {
+        Fixture.Google.Sheet = "Company,Email,Date de relance\nAcme,acme@example.test,03/04/2099\nOther,other@example.test,\n";
+        var nextStep = new { title = "Call {lead}", type = "Call", dueDate = "2099-05-04T14:00:00Z", timeZone = "America/Toronto" };
+
+        var result = await PostAsync<ImportResultDto>("/api/lead-import/google-sheets", new { sheetUrl = SheetUrl, mapping = new { sheetUrl = SheetUrl, dayFirst = false, nextStep } });
+
+        result.NextStepCount.Should().Be(2);
+        (await ImportedTasksAsync(result)).Select(task => (task.Title, task.DueDate)).Should().BeEquivalentTo(new[]
+        {
+            ("Call Acme", new DateTime(2099, 3, 5, 4, 59, 59, 999, DateTimeKind.Utc)),
+            ("Call Other", new DateTime(2099, 5, 4, 14, 0, 0, DateTimeKind.Utc))
+        });
+    }
+
+    [Fact]
+    public async Task LongName_IsCutWithoutBreakingAnEmoji()
+    {
+        var company = new string('a', 187) + string.Concat(Enumerable.Repeat("😀", 6));
+
+        var result = await ImportAsync($"Company,Email\n{company},acme@example.test", new { nextStep = new { title = "Relancer {lead}", type = "Call", dueDate = "2099-05-04T14:00:00Z" } });
+
+        result.SuccessCount.Should().Be(1);
+        (await ImportedTasksAsync(result)).Single().Title.Should().Be("Relancer " + new string('a', 187) + "...");
+    }
+
+    [Fact]
+    public async Task Preview_SaysWhatADuplicateRepeats()
+    {
+        var preview = await PreviewAsync(MixedRows.Replace("\0", string.Empty));
+
+        preview.PreviewRows.Where(row => row.IsDuplicate).Select(row => (row.RowNumber, row.DuplicateOfRow)).Should().Equal((5, null), (6, 2));
+    }
+
+    private async Task<List<Core.Entities.Task>> ImportedTasksAsync(ImportResultDto result)
+    {
+        await using var context = Fixture.CreateUnfilteredContext();
+        return await context.Tasks.Where(task => result.CreatedLeadIds.Contains(task.LeadId!.Value)).ToListAsync();
+    }
+
+    private async Task<List<Notification>> TaskNotificationsAsync()
+    {
+        await using var context = Fixture.CreateUnfilteredContext();
+        return await context.Notifications.Where(notification => notification.OrganizationId == First.Id && notification.Id != First.Notification.Id && notification.Type == "TaskAssigned").ToListAsync();
     }
 
     private Task<ImportPreviewDto> PreviewAsync(string csv) => ReadAsync<ImportPreviewDto>(PostCsvAsync("/api/lead-import/csv/preview", csv));

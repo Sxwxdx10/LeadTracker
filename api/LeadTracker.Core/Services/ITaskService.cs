@@ -26,7 +26,14 @@ public interface ITaskService
     /// <summary>
     /// Create a task and the new lead it belongs to, in one save. The caller has checked that both belong to the organization.
     /// </summary>
-    Task<TaskResponseDto> CreateTaskWithLeadAsync(CreateTaskDto createDto, Lead newLead);
+    /// <param name="announce">False when the save can still be undone: <see cref="AnnounceTasksAsync"/> does it later.</param>
+    Task<TaskResponseDto> CreateTaskWithLeadAsync(CreateTaskDto createDto, Lead newLead, bool announce = true);
+
+    /// <summary>
+    /// Plan the reminders of tasks that were just saved for one user, and tell that user once. A task that is
+    /// already late gets no reminder. The tasks stay saved if this fails.
+    /// </summary>
+    System.Threading.Tasks.Task AnnounceTasksAsync(IReadOnlyCollection<Guid> taskIds, Guid assignedUserId);
     
     /// <summary>
     /// Update an existing task
