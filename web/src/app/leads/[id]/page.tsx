@@ -11,13 +11,9 @@ import { useLead, useStages, useUpdateLead } from '@/hooks/useLeads';
 import { LeadStatus } from '@/types/lead';
 import { useToast } from '@/hooks/useToast';
 import { useTasksByLead } from '@/hooks/useTasks';
-// import { ActivityTimeline } from '@/components/lead/ActivityTimeline';
 import { DeleteLeadDialog } from '@/components/leads/DeleteLeadDialog';
 import { TaskList } from '@/components/lead/TaskList';
-import { CommentSection } from '@/components/lead/CommentSection';
-import { tasksApi } from '@/lib/tasksApi';
-import type { Comment } from '@/types/task';
-// import { AttachmentSection } from '@/components/lead/AttachmentSection';
+import { LeadActivities, LeadAttachments, LeadComments } from '@/components/lead/LeadRecords';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/utils';
 
 
@@ -61,36 +57,11 @@ export default function LeadDetailPage() {
   const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
   const updateLeadMutation = useUpdateLead();
   const { data: stages } = useStages();
-  const [comments, setComments] = React.useState<Comment[]>([]);
-  const [commentsLoading, setCommentsLoading] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!leadId) return;
-    setCommentsLoading(true);
-    tasksApi.getComments(leadId)
-      .then(setComments)
-      .catch(() => setComments([]))
-      .finally(() => setCommentsLoading(false));
-  }, [leadId]);
-
-  const handleCreateComment = async (content: string) => {
-    const created = await tasksApi.createComment({ leadId, content });
-    setComments(prev => [created, ...prev]);
-  };
-
   const handleStageChange = async (stageId: string) => {
     if (!lead) return;
     await updateLeadMutation.mutateAsync({
       id: leadId,
-      data: {
-        title: lead.title,
-        firstName: lead.firstName,
-        lastName: lead.lastName,
-        email: lead.email,
-        stageId,
-        ...(lead.phoneNumber ? { phoneNumber: lead.phoneNumber } : {}),
-        ...(lead.company ? { company: lead.company } : {}),
-      },
+      data: { title: lead.title, stageId },
     });
   };
   
@@ -426,10 +397,12 @@ export default function LeadDetailPage() {
           {/* Contenu principal */}
           <div className="lg:col-span-2">
             <Tabs defaultValue="details" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="flex w-full justify-start overflow-x-auto sm:grid sm:grid-cols-5">
                 <TabsTrigger value="details">Détails</TabsTrigger>
                 <TabsTrigger value="tasks">Tâches</TabsTrigger>
+                <TabsTrigger value="activities">Activités</TabsTrigger>
                 <TabsTrigger value="comments">Commentaires</TabsTrigger>
+                <TabsTrigger value="attachments">Pièces jointes</TabsTrigger>
               </TabsList>
 
               <TabsContent value="details" className="space-y-6">
@@ -454,16 +427,11 @@ export default function LeadDetailPage() {
                 </div>
               </TabsContent>
 
-              {/* TODO: Uncomment when activities are implemented
-              <TabsContent value="activities" className="space-y-6">
+              <TabsContent value="activities">
                 <div className="bg-white shadow-sm rounded-lg p-6">
-                  <ActivityTimeline 
-                    activities={[]} 
-                    isLoading={false} 
-                  />
+                  <LeadActivities leadId={leadId} />
                 </div>
               </TabsContent>
-              */}
 
               <TabsContent value="tasks" className="space-y-6">
                 <div className="bg-white shadow-sm rounded-lg p-6">
@@ -480,27 +448,15 @@ export default function LeadDetailPage() {
 
               <TabsContent value="comments" className="space-y-6">
                 <div className="bg-white shadow-sm rounded-lg p-6">
-                  <CommentSection
-                    comments={comments}
-                    leadId={leadId}
-                    isLoading={commentsLoading}
-                    onCreateComment={handleCreateComment}
-                  />
+                  <LeadComments leadId={leadId} />
                 </div>
               </TabsContent>
 
-              {/* TODO: Uncomment when attachments are implemented
-              <TabsContent value="attachments" className="space-y-6">
+              <TabsContent value="attachments">
                 <div className="bg-white shadow-sm rounded-lg p-6">
-                  <AttachmentSection 
-                    attachments={[]} 
-                    leadId={leadId}
-                    isLoading={false}
-                    onUploadAttachment={handleUploadAttachment}
-                  />
+                  <LeadAttachments leadId={leadId} />
                 </div>
               </TabsContent>
-              */}
             </Tabs>
           </div>
         </div>

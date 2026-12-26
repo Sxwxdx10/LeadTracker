@@ -10,6 +10,7 @@ export interface SearchBarProps {
   placeholder?: string;
   className?: string;
   showClearButton?: boolean;
+  inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 }
 
 export function SearchBar({
@@ -18,6 +19,7 @@ export function SearchBar({
   placeholder = "Rechercher des leads...",
   className,
   showClearButton = true,
+  inputProps,
 }: SearchBarProps) {
   const handleClear = () => {
     onChange('');
@@ -28,6 +30,7 @@ export function SearchBar({
       <div className="relative">
         <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
         <Input
+          {...inputProps}
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -43,6 +46,7 @@ export function SearchBar({
             variant="ghost"
             size="sm"
             onClick={handleClear}
+            aria-label="Effacer la recherche"
             className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 rounded-full hover:bg-gray-100"
           >
             <XMarkIcon className="h-4 w-4 text-gray-400" />

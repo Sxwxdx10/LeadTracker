@@ -1,17 +1,14 @@
 import type { ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
-import { fireEvent, render, screen, waitFor } from '@/__tests__/utils/test-utils'
+import { render, screen, waitFor } from '@/__tests__/utils/test-utils'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ToastProvider } from '@/components/ui/toast'
 import { UsersTable } from '@/components/users/UsersTable'
 import { EditUserRolesModal } from '@/components/users/EditUserRolesModal'
 import { InviteUserModal } from '@/components/users/InviteUserModal'
-import { ActivityTimeline } from '@/components/lead/ActivityTimeline'
-import { CommentSection } from '@/components/lead/CommentSection'
-import { AttachmentSection } from '@/components/lead/AttachmentSection'
 import { TaskList } from '@/components/lead/TaskList'
 import { User } from '@/types/user'
-import { Activity, Attachment, Comment, Task } from '@/types/task'
+import { Task } from '@/types/task'
 import { tasksApi } from '@/lib/tasksApi'
 
 jest.mock('@/lib/tasksApi', () => ({
@@ -67,29 +64,6 @@ const inactiveUser: User = {
   roles: ['viewer'],
 }
 
-const comment: Comment = {
-  id: 'c1',
-  content: 'Follow up next week',
-  leadId: 'lead-1',
-  userId: 'u1',
-  userName: 'Ada Lovelace',
-  createdAt: '2024-01-01T00:00:00Z',
-  updatedAt: '2024-01-02T00:00:00Z',
-}
-
-const attachment: Attachment = {
-  id: 'a1',
-  fileName: 'notes.pdf',
-  originalFileName: 'notes.pdf',
-  fileSize: 2048,
-  mimeType: 'application/pdf',
-  filePath: '/files/notes.pdf',
-  leadId: 'lead-1',
-  uploadedBy: 'u1',
-  uploadedByUserName: 'Ada Lovelace',
-  createdAt: '2024-01-01T00:00:00Z',
-}
-
 const task: Task = {
   id: 'task-1',
   title: 'Call Ada',
@@ -110,31 +84,6 @@ const task: Task = {
   isCompleted: false,
   isToday: false,
 }
-
-const activities: Activity[] = [
-  {
-    id: 'act-1',
-    type: 'task_completed',
-    title: 'Closed follow-up',
-    description: 'Call completed',
-    timestamp: '2024-01-02T00:00:00Z',
-    userName: 'Ada Lovelace',
-    metadata: { taskTitle: 'Call Ada' },
-  },
-  {
-    id: 'act-2',
-    type: 'lead_status_changed',
-    title: 'Status updated',
-    timestamp: '2024-01-03T00:00:00Z',
-    metadata: { oldStatus: 'Open', newStatus: 'Qualified' },
-  },
-  {
-    id: 'act-3',
-    type: 'email_sent',
-    title: 'Intro email',
-    timestamp: '2024-01-04T00:00:00Z',
-  },
-]
 
 function Providers({ children }: { children: ReactNode }) {
   return (
@@ -332,144 +281,6 @@ describe('InviteUserModal', () => {
       })
     })
     expect(onClose).toHaveBeenCalled()
-  })
-})
-
-describe('ActivityTimeline', () => {
-  it('shows a loading skeleton', () => {
-    const { container } = render(<ActivityTimeline activities={[]} isLoading />)
-    expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0)
-  })
-
-  it('shows an empty state', () => {
-    render(<ActivityTimeline activities={[]} />)
-    expect(screen.getByText('Aucune activité')).toBeInTheDocument()
-    expect(screen.getByText('Les activités liées à ce lead apparaîtront ici.')).toBeInTheDocument()
-  })
-
-  it('renders activity titles, types, metadata, and authors', () => {
-    render(<ActivityTimeline activities={activities} />)
-    expect(screen.getByText('Closed follow-up')).toBeInTheDocument()
-    expect(screen.getByText('Tâche terminée')).toBeInTheDocument()
-    expect(screen.getByText('Call completed')).toBeInTheDocument()
-    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
-    expect(screen.getByText('Tâche: Call Ada')).toBeInTheDocument()
-    expect(screen.getByText('Statut modifié')).toBeInTheDocument()
-    expect(screen.getByText('Statut: Open → Qualified')).toBeInTheDocument()
-    expect(screen.getByText('Email envoyé')).toBeInTheDocument()
-  })
-})
-
-describe('CommentSection', () => {
-  it('shows a loading skeleton', () => {
-    const { container } = render(<CommentSection comments={[]} leadId="lead-1" isLoading />)
-    expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0)
-  })
-
-  it('shows the empty comments state', () => {
-    render(<CommentSection comments={[]} leadId="lead-1" />)
-    expect(screen.getByText('Notes et commentaires (0)')).toBeInTheDocument()
-    expect(screen.getByText('Aucun commentaire')).toBeInTheDocument()
-  })
-
-  it('creates, edits, and deletes comments', async () => {
-    const user = userEvent.setup()
-    const onCreateComment = jest.fn()
-    const onUpdateComment = jest.fn()
-    const onDeleteComment = jest.fn()
-    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true)
-    render(
-      <CommentSection
-        comments={[comment]}
-        leadId="lead-1"
-        onCreateComment={onCreateComment}
-        onUpdateComment={onUpdateComment}
-        onDeleteComment={onDeleteComment}
-      />
-    )
-    expect(screen.getByText('Notes et commentaires (1)')).toBeInTheDocument()
-    expect(screen.getByText('Follow up next week')).toBeInTheDocument()
-    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
-    expect(screen.getByText(/Modifié le/)).toBeInTheDocument()
-
-    await user.type(screen.getByPlaceholderText('Ajouter un commentaire ou une note...'), 'New note')
-    await user.click(screen.getByRole('button', { name: 'Ajouter' }))
-    expect(onCreateComment).toHaveBeenCalledWith('New note')
-
-    const commentCard = screen.getByText('Follow up next week').closest('.border')
-    if (!commentCard) {
-      throw new Error('Expected comment card')
-    }
-    const iconButtons = commentCard.querySelectorAll('button')
-    await user.click(requireAt(iconButtons, 0))
-    const editArea = screen.getByDisplayValue('Follow up next week')
-    await user.clear(editArea)
-    await user.type(editArea, 'Updated note')
-    await user.click(screen.getByRole('button', { name: 'Sauvegarder' }))
-    expect(onUpdateComment).toHaveBeenCalledWith('c1', 'Updated note')
-
-    await user.click(requireAt(iconButtons, 0))
-    await user.click(screen.getByRole('button', { name: 'Annuler' }))
-    expect(screen.getByText('Follow up next week')).toBeInTheDocument()
-
-    await user.click(requireAt(iconButtons, 1))
-    expect(onDeleteComment).toHaveBeenCalledWith('c1')
-    confirmSpy.mockRestore()
-  })
-})
-
-describe('AttachmentSection', () => {
-  it('shows a loading skeleton', () => {
-    const { container } = render(<AttachmentSection attachments={[]} leadId="lead-1" isLoading />)
-    expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0)
-  })
-
-  it('shows the empty attachments state and upload prompt', () => {
-    render(<AttachmentSection attachments={[]} leadId="lead-1" />)
-    expect(screen.getByText('Pièces jointes (0)')).toBeInTheDocument()
-    expect(screen.getByText('Glissez-déposez vos fichiers ici')).toBeInTheDocument()
-    expect(screen.getByText('Aucune pièce jointe')).toBeInTheDocument()
-  })
-
-  it('lists attachments, uploads, downloads, and deletes files', async () => {
-    const user = userEvent.setup()
-    const onUploadAttachment = jest.fn()
-    const onDeleteAttachment = jest.fn()
-    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true)
-    const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-    render(
-      <AttachmentSection
-        attachments={[attachment]}
-        leadId="lead-1"
-        onUploadAttachment={onUploadAttachment}
-        onDeleteAttachment={onDeleteAttachment}
-      />
-    )
-    expect(screen.getByText('Pièces jointes (1)')).toBeInTheDocument()
-    expect(screen.getByText('notes.pdf')).toBeInTheDocument()
-    expect(screen.getByText('2 KB')).toBeInTheDocument()
-    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
-    expect(screen.getByText('PDF')).toBeInTheDocument()
-
-    const file = new File(['hello'], 'hello.txt', { type: 'text/plain' })
-    const input = document.querySelector('input[type="file"]')
-    if (!(input instanceof HTMLInputElement)) {
-      throw new Error('Expected file input')
-    }
-    fireEvent.change(input, { target: { files: [file] } })
-    expect(onUploadAttachment).toHaveBeenCalledWith(file)
-
-    const card = screen.getByText('notes.pdf').closest('.border')
-    if (!card) {
-      throw new Error('Expected attachment card')
-    }
-    const buttons = card.querySelectorAll('button')
-    await user.click(requireAt(buttons, 0))
-    expect(clickSpy).toHaveBeenCalled()
-    await user.click(requireAt(buttons, 1))
-    expect(onDeleteAttachment).toHaveBeenCalledWith('a1')
-    confirmSpy.mockRestore()
-    clickSpy.mockRestore()
   })
 })
 

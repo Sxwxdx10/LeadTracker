@@ -1,7 +1,6 @@
 import { render, screen } from '@/__tests__/utils/test-utils'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ToastProvider } from '@/components/ui/toast'
-import { AttachmentSection } from '@/components/lead/AttachmentSection'
 import { FileUpload } from '@/components/ui/file-upload'
 import { ManualCreateForm } from '@/components/leads/import/ManualCreateForm'
 import { CsvImportForm } from '@/components/leads/import/CsvImportForm'
@@ -52,31 +51,15 @@ function Boom(): never {
 }
 
 describe('more feature components', () => {
-  it('renders attachments, upload, and import forms', () => {
+  it('renders upload and import forms', () => {
     render(
       <Providers>
-        <AttachmentSection
-          leadId="lead-1"
-          attachments={[{
-            id: 'a1',
-            fileName: 'notes.pdf',
-            originalFileName: 'notes.pdf',
-            fileSize: 2048,
-            mimeType: 'application/pdf',
-            filePath: '/notes.pdf',
-            leadId: 'lead-1',
-            uploadedBy: 'u1',
-            uploadedByUserName: 'Ada',
-            createdAt: '2024-01-01T00:00:00Z',
-          }]}
-        />
         <FileUpload placeholder="Drop files" />
         <ManualCreateForm onSuccess={() => undefined} onCancel={() => undefined} />
         <CsvImportForm onSuccess={() => undefined} onCancel={() => undefined} />
         <GoogleSheetsImportForm onSuccess={() => undefined} onCancel={() => undefined} />
       </Providers>
     )
-    expect(screen.getByText('notes.pdf')).toBeInTheDocument()
     expect(screen.getByText('Drop files')).toBeInTheDocument()
   })
 

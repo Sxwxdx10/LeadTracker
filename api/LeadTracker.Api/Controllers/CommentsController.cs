@@ -157,6 +157,7 @@ public class CommentsController : ControllerBase
     /// <returns>No content</returns>
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> DeleteComment(Guid id)
@@ -175,6 +176,11 @@ public class CommentsController : ControllerBase
         {
             _logger.LogWarning(ex, "Unauthorized attempt to delete comment {CommentId}", id);
             return Forbid();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "Comment {CommentId} has replies", id);
+            return Conflict(new { message = ex.Message });
         }
         catch (Exception ex)
         {

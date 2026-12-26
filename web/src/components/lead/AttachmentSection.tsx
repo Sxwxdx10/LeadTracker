@@ -8,17 +8,20 @@ import { formatDateTime } from '@/lib/utils';
 
 interface AttachmentSectionProps {
   attachments: Attachment[];
-  leadId: string;
   isLoading?: boolean;
-  onUploadAttachment?: (file: File) => void;
-  onDeleteAttachment?: (id: string) => void;
+  onUploadAttachment: (file: File) => Promise<boolean>;
+  onDownloadAttachment: (attachment: Attachment) => Promise<boolean>;
+  onDeleteAttachment: (id: string) => Promise<boolean>;
 }
+
+// The types the API accepts
+const ACCEPTED_FILES = '.pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
 
 // Function to format file size
 const formatFileSize = (bytes: number) => {
-  if (bytes === 0) return '0 Bytes';
+  if (bytes === 0) return '0 octet';
   const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const sizes = ['octets', 'Ko', 'Mo', 'Go'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
@@ -63,25 +66,21 @@ const getFileTypeColor = (mimeType: string) => {
 
 export function AttachmentSection({ 
   attachments, 
-  leadId: _leadId, 
   isLoading, 
   onUploadAttachment, 
+  onDownloadAttachment,
   onDeleteAttachment 
 }: AttachmentSectionProps) {
-  // Ensure attachments is always an array
-  const safeAttachments = Array.isArray(attachments) ? attachments : [];
   const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleFileSelect = (files: FileList | null) => {
-    if (files && files.length > 0 && onUploadAttachment) {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        if (file) {
-          onUploadAttachment(file);
-        }
-      }
+  const handleFileSelect = async (files: FileList | null) => {
+    setIsUploading(true);
+    for (const file of Array.from(files ?? [])) {
+      await onUploadAttachment(file);
     }
+    setIsUploading(false);
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -97,28 +96,17 @@ export function AttachmentSection({
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    handleFileSelect(e.dataTransfer.files);
+    void handleFileSelect(e.dataTransfer.files);
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    handleFileSelect(e.target.files);
-  };
-
-  const handleDownload = (attachment: Attachment) => {
-    // Mock download functionality
-    const link = document.createElement('a');
-    link.href = attachment.filePath;
-    link.download = attachment.originalFileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    void handleFileSelect(e.target.files);
+    e.target.value = ''; // So the same file can be chosen again
   };
 
   const handleDeleteAttachment = (attachment: Attachment) => {
     if (window.confirm(`Êtes-vous sûr de vouloir supprimer le fichier "${attachment.originalFileName}" ?`)) {
-      if (onDeleteAttachment) {
-        onDeleteAttachment(attachment.id);
-      }
+      void onDeleteAttachment(attachment.id);
     }
   };
 
@@ -178,17 +166,18 @@ export function AttachmentSection({
               Glissez-déposez vos fichiers ici
             </p>
             <p className="text-sm text-gray-500">
-              ou cliquez pour sélectionner des fichiers
+              PDF, images, texte, CSV, Word, Excel ou PowerPoint, 10 Mo au maximum
             </p>
           </div>
           <div className="mt-4">
             <Button
               variant="outline"
               onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-2"
+              disabled={isUploading}
+              className="gap-2"
             >
               <DocumentIcon className="h-4 w-4" />
-              Sélectionner des fichiers
+              {isUploading ? 'Envoi en cours...' : 'Sélectionner des fichiers'}
             </Button>
           </div>
           <input
@@ -197,7 +186,8 @@ export function AttachmentSection({
             multiple
             className="hidden"
             onChange={handleFileInputChange}
-            accept="*/*"
+            accept={ACCEPTED_FILES}
+            aria-label="Ajouter des pièces jointes"
           />
         </div>
       </div>
@@ -215,7 +205,7 @@ export function AttachmentSection({
         </div>
       ) : (
         <div className="space-y-3">
-          {safeAttachments.map((attachment) => (
+          {attachments.map((attachment) => (
             <div
               key={attachment.id}
               className="border border-gray-200 rounded-lg p-4 bg-white hover:shadow-sm transition-shadow"
@@ -224,7 +214,7 @@ export function AttachmentSection({
                 <div className="flex items-center space-x-3 flex-1 min-w-0">
                   <div className="flex-shrink-0">
                     <div className="text-2xl">
-                      {getFileIcon(attachment.mimeType)}
+                      {getFileIcon(attachment.contentType)}
                     </div>
                   </div>
                   
@@ -233,8 +223,8 @@ export function AttachmentSection({
                       <p className="text-sm font-medium text-gray-900 truncate">
                         {attachment.originalFileName}
                       </p>
-                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getFileTypeColor(attachment.mimeType)}`}>
-                        {attachment.mimeType.split('/')[1]?.toUpperCase() || 'FILE'}
+                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getFileTypeColor(attachment.contentType)}`}>
+                        {attachment.contentType.split('/')[1]?.toUpperCase() || 'FILE'}
                       </span>
                     </div>
                     
@@ -256,7 +246,8 @@ export function AttachmentSection({
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => handleDownload(attachment)}
+                    aria-label={`Télécharger ${attachment.originalFileName}`}
+                    onClick={() => void onDownloadAttachment(attachment)}
                     className="text-gray-600 hover:text-gray-700 hover:bg-gray-50"
                   >
                     <ArrowDownTrayIcon className="h-4 w-4" />
@@ -264,6 +255,7 @@ export function AttachmentSection({
                   <Button
                     size="sm"
                     variant="ghost"
+                    aria-label={`Supprimer ${attachment.originalFileName}`}
                     onClick={() => handleDeleteAttachment(attachment)}
                     className="text-red-600 hover:text-red-700 hover:bg-red-50"
                   >

@@ -71,12 +71,12 @@ public class ActivityService : IActivityService
 
         if (query.ScheduledFrom.HasValue)
         {
-            activitiesQuery = activitiesQuery.Where(a => a.ScheduledAt >= query.ScheduledFrom.Value);
+            activitiesQuery = activitiesQuery.Where(a => a.ScheduledAt >= query.ScheduledFrom.Value.AsUtc());
         }
 
         if (query.ScheduledTo.HasValue)
         {
-            activitiesQuery = activitiesQuery.Where(a => a.ScheduledAt <= query.ScheduledTo.Value);
+            activitiesQuery = activitiesQuery.Where(a => a.ScheduledAt <= query.ScheduledTo.Value.AsUtc());
         }
 
         // Apply sorting
@@ -147,7 +147,7 @@ public class ActivityService : IActivityService
             Description = createDto.Description,
             Type = createDto.Type,
             Status = "Planned",
-            ScheduledAt = createDto.ScheduledAt,
+            ScheduledAt = createDto.ScheduledAt?.AsUtc(),
             Location = createDto.Location,
             LeadId = createDto.LeadId,
             UserId = _tenantContext.UserId.Value,
@@ -181,8 +181,10 @@ public class ActivityService : IActivityService
         activity.Description = updateDto.Description;
         activity.Type = updateDto.Type;
         activity.Status = updateDto.Status;
-        activity.ScheduledAt = updateDto.ScheduledAt;
-        activity.CompletedAt = updateDto.CompletedAt;
+        activity.ScheduledAt = updateDto.ScheduledAt?.AsUtc();
+        activity.CompletedAt = activity.IsCompleted
+            ? updateDto.CompletedAt?.AsUtc() ?? activity.CompletedAt ?? DateTime.UtcNow
+            : null;
         activity.DurationMinutes = updateDto.DurationMinutes;
         activity.Location = updateDto.Location;
         activity.Outcome = updateDto.Outcome;
@@ -220,7 +222,7 @@ public class ActivityService : IActivityService
             .Where(a => a.OrganizationId == _tenantContext.OrganizationId && a.LeadId == leadId)
             .Include(a => a.Lead)
             .Include(a => a.User)
-            .OrderByDescending(a => a.ScheduledAt)
+            .OrderByDescending(a => a.CompletedAt ?? a.ScheduledAt ?? a.CreatedAt)
             .ToListAsync();
 
         return activities.Select(MapToResponseDto).ToList();
@@ -255,9 +257,10 @@ public class ActivityService : IActivityService
         }
 
         activity.Status = "Completed";
-        activity.CompletedAt = DateTime.UtcNow;
-        activity.Outcome = outcome;
-        activity.DurationMinutes = durationMinutes;
+        // Completing it again, or with nothing to add, keeps what is already there.
+        activity.CompletedAt ??= DateTime.UtcNow;
+        activity.Outcome = string.IsNullOrWhiteSpace(outcome) ? activity.Outcome : outcome;
+        activity.DurationMinutes = durationMinutes ?? activity.DurationMinutes;
         activity.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();

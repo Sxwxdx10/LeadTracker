@@ -15,7 +15,7 @@ public class CreateActivityDto
     public string? Description { get; set; }
     
     [Required]
-    [MaxLength(50)]
+    [AllowedValues("Call", "Email", "Meeting", "Note", "Task")]
     public string Type { get; set; } = "Note";
     
     public DateTime? ScheduledAt { get; set; }
@@ -39,17 +39,18 @@ public class UpdateActivityDto
     public string? Description { get; set; }
     
     [Required]
-    [MaxLength(50)]
+    [AllowedValues("Call", "Email", "Meeting", "Note", "Task")]
     public string Type { get; set; } = "Note";
     
     [Required]
-    [MaxLength(20)]
+    [AllowedValues("Planned", "Completed", "Cancelled")]
     public string Status { get; set; } = "Planned";
     
     public DateTime? ScheduledAt { get; set; }
     
     public DateTime? CompletedAt { get; set; }
     
+    [Range(0, int.MaxValue)]
     public int? DurationMinutes { get; set; }
     
     [MaxLength(500)]

@@ -112,39 +112,55 @@ export interface PaginatedTasksResponse {
   hasPreviousPage: boolean;
 }
 
-// Activity types for timeline
+// Activity types
+export type ActivityType = 'Call' | 'Email' | 'Meeting' | 'Note' | 'Task';
+
 export interface Activity {
   id: string;
-  type: 'task_completed' | 'task_created' | 'lead_status_changed' | 'lead_updated' | 'note_added' | 'call_made' | 'email_sent' | 'meeting_scheduled';
   title: string;
-  description?: string;
-  timestamp: string;
-  userId?: string;
-  userName?: string; // String instead of user object
-  metadata?: {
-    [key: string]: any;
-  };
+  description?: string | null;
+  type: ActivityType;
+  status: 'Planned' | 'Completed' | 'Cancelled';
+  scheduledAt?: string | null;
+  completedAt?: string | null;
+  durationMinutes?: number | null;
+  outcome?: string | null;
+  createdAt: string;
+  userName?: string | null;
+  isCompleted: boolean;
+  isOverdue: boolean;
 }
 
-export interface ActivityTimeline {
-  activities: Activity[];
-  totalCount: number;
+export interface CreateActivityDto {
+  title: string;
+  type: ActivityType;
+  leadId: string;
+  description?: string;
+  scheduledAt?: string;
+}
+
+export interface CompleteActivityDto {
+  outcome?: string;
+  durationMinutes?: number;
 }
 
 // Comment types
 export interface Comment {
   id: string;
   content: string;
-  leadId: string;
+  leadId?: string | null;
   userId: string;
-  userName: string; // String instead of user object
+  userName?: string | null; // String instead of user object
   createdAt: string;
   updatedAt: string;
+  editedAt?: string | null;
+  replies: Comment[];
 }
 
 export interface CreateCommentDto {
   content: string;
   leadId: string;
+  parentCommentId?: string;
 }
 
 export interface UpdateCommentDto {
@@ -154,14 +170,10 @@ export interface UpdateCommentDto {
 // Attachment types
 export interface Attachment {
   id: string;
-  fileName: string;
   originalFileName: string;
   fileSize: number;
-  mimeType: string;
-  filePath: string;
-  leadId: string;
-  uploadedBy: string;
-  uploadedByUserName: string; // String instead of user object
+  contentType: string;
+  uploadedByUserName?: string | null; // String instead of user object
   createdAt: string;
 }
 

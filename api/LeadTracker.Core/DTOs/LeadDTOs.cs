@@ -92,7 +92,7 @@ public class UpdateLeadDto
     public decimal? EstimatedValue { get; set; }
     
     [Range(0, 100, ErrorMessage = "Probability must be between 0 and 100")]
-    public int Probability { get; set; } = 50;
+    public int? Probability { get; set; }
     
     public DateTime? ExpectedCloseDate { get; set; }
     
@@ -103,7 +103,7 @@ public class UpdateLeadDto
     public string? Source { get; set; }
     
     [MaxLength(20)]
-    public string Status { get; set; } = "Open";
+    public string? Status { get; set; }
     
     public DateTime? LastContactedAt { get; set; }
     

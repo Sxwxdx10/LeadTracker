@@ -70,7 +70,7 @@ Contre-métriques : aucune n’a été choisie. OQ-P2.
 | Surface | Reste | Change | Ajouté | Ne doit pas changer |
 | --- | --- | --- | --- | --- |
 | Auth | JWT, cookie refresh HttpOnly, jeton d’accès en mémoire | E-mails d’invitation et de reset via SMTP Brevo | — | Isolation `org_id` depuis le JWT |
-| UI | Parcours leads / Kanban / tâches | Nom Relansly, bilinguisme FR d’abord, CAD | Suggestions de recherche, activités, pièces jointes ([#46](https://github.com/Sxwxdx10/LeadTracker/issues/46)) | Copie FR/EN synchronisée une fois i18n branché |
+| UI | Parcours leads / Kanban / tâches, suggestions de recherche, activités, pièces jointes | Nom Relansly, bilinguisme FR d’abord, CAD | — | Copie FR/EN synchronisée une fois i18n branché |
 | Ops | Compose local, CI GitHub Actions | Images GHCR ; bêta VPS OVHcloud Canada | Sauvegarde Postgres hors serveur | Secrets hors dépôt |
 | Capture | Import CSV / Sheets de base ; OCR capture d’écran navigateur | Revue avant enregistrement | E-mail transféré, note vocale | Fichiers capturés dans le tenant |
 
