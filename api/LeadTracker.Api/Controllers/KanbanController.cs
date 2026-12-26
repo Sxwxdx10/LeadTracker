@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using LeadTracker.Core.DTOs;
+using LeadTracker.Core.Entities;
 using LeadTracker.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using LeadTracker.Api.Attributes;
@@ -80,11 +81,24 @@ public class KanbanController : ControllerBase
     [HttpDelete("stages/{stageId}")]
     [RequireAdmin]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteStage(string stageId)
+    [ProducesResponseType(typeof(StageDeletionToConfirmDto), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteStage(Guid stageId, [FromBody] DeleteStageDto? confirmation = null)
     {
-        await _kanbanService.DeleteStageAsync(stageId);
-        return NoContent();
+        try
+        {
+            var leadsToConfirm = await _kanbanService.DeleteStageAsync(stageId, confirmation);
+            return leadsToConfirm.Count == 0 ? NoContent() : Conflict(new StageDeletionToConfirmDto
+            {
+                Message = $"This stage has leads. Confirm twice to delete it and move them to \"{Stage.UnassignedName}\".",
+                Leads = leadsToConfirm
+            });
+        }
+        catch (StageInUseException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpPost("stages/reorder")]

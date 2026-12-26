@@ -1,7 +1,7 @@
 // LeadStatus aligné avec le backend (LeadStatus.cs)
 // Backend enum: Open = 1, Qualified = 2, Won = 3, Lost = 4, Cancelled = 5
-export type LeadStatus = 'Open' | 'Qualified' | 'Won' | 'Lost' | 'Cancelled';
-export type LeadStatusOption = LeadStatus | 'InProgress' | 'Unqualified';
+export type LeadStatus = 'Open' | 'Qualified' | 'InProgress' | 'Won' | 'Lost' | 'Cancelled';
+export type LeadStatusOption = LeadStatus | 'Unqualified';
 
 export interface Lead {
   id: string;
@@ -93,6 +93,15 @@ export interface LeadQueryParams {
   assignedUserId?: string | undefined; // Changed from ownerId to assignedUserId to match backend
   createdFrom?: string | undefined;
   createdTo?: string | undefined;
+  // A lead matches a list when it has one of its values
+  stageIds?: string[];
+  assignedUserIds?: string[];
+  statuses?: string[];
+  companies?: string[];
+  minValue?: number;
+  maxValue?: number;
+  minProbability?: number;
+  maxProbability?: number;
 }
 
 export interface PaginatedLeadsResponse {
@@ -109,10 +118,13 @@ export interface LeadStats {
   totalLeads: number;
   openLeads: number;
   qualifiedLeads: number;
+  inProgressLeads: number;
   wonLeads: number;
-  lostLeads?: number;
+  lostLeads: number;
   totalValue: number;
-  averageValue: number;
+  wonValue: number;
+  potentialValue: number;
+  averageDealSize: number;
   conversionRate: number;
 }
 
@@ -123,6 +135,22 @@ export interface LeadTaskToDelete {
   status: string;
   dueDate: string;
   assignedUserName?: string;
+}
+
+// A lead that would move to "Non assigné" when its stage is deleted
+export interface StageLeadToMove {
+  id: string;
+  title: string;
+  fullName?: string;
+  company?: string | null;
+  status: string;
+  assignedUserName?: string | null;
+}
+
+// What the user confirmed before deleting a stage that has leads
+export interface DeleteStageConfirmation {
+  confirmedLeadIds: string[];
+  confirmedTwice: boolean;
 }
 
 // What the user confirmed before deleting a lead that has tasks

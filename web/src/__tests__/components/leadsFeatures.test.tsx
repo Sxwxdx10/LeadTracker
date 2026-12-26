@@ -430,6 +430,26 @@ describe('LeadFiltersPanel', () => {
     expect(onReset).toHaveBeenCalled()
   })
 
+  it('filters the leads of the signed-in user, and those with a high value and probability', async () => {
+    const user = userEvent.setup()
+    const onFiltersChange = jest.fn()
+    render(
+      <LeadFiltersPanel
+        isOpen
+        onClose={jest.fn()}
+        filters={emptyFilters}
+        onFiltersChange={onFiltersChange}
+        onApply={jest.fn()}
+        onReset={jest.fn()}
+        currentUserId="user-1"
+      />
+    )
+    await user.click(screen.getByText('Mes leads'))
+    expect(onFiltersChange).toHaveBeenLastCalledWith({ ...emptyFilters, ownerIds: ['user-1'] })
+    await user.click(screen.getByText('Fort potentiel'))
+    expect(onFiltersChange).toHaveBeenLastCalledWith({ ...emptyFilters, valueRange: { min: 50000 }, probabilityRange: { min: 75 } })
+  })
+
   it('loads a saved filter and saves a new one', async () => {
     const user = userEvent.setup()
     const saved: SavedFilter = {

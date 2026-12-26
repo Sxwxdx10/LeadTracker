@@ -60,44 +60,28 @@ public class KanbanService : IKanbanService
             throw new UnauthorizedAccessException("No organization context available");
         }
 
-        var stages = await _context.Stages
-            .Where(s => s.OrganizationId == organizationId.Value && s.IsActive)
-            .OrderBy(s => s.Order)
-            .ToListAsync();
-
-        var stageDtos = new List<KanbanColumnDto>();
-
-        foreach (var stage in stages)
-        {
-            var leadCount = await _context.Leads
-                .CountAsync(l => l.OrganizationId == organizationId.Value && l.StageId == stage.Id && l.IsActive);
-
-            var totalValue = await _context.Leads
-                .Where(l => l.OrganizationId == organizationId.Value && l.StageId == stage.Id && l.IsActive)
-                .SumAsync(l => l.EstimatedValue ?? 0);
-
-            var potentialValue = await _context.Leads
-                .Where(l => l.OrganizationId == organizationId.Value && l.StageId == stage.Id && l.IsActive)
-                .SumAsync(l => (l.EstimatedValue ?? 0) * (l.Probability / 100.0m));
-
-            stageDtos.Add(new KanbanColumnDto
-            {
-                Id = stage.Id.ToString(),
-                Name = stage.Name,
-                Color = stage.Color ?? "#3B82F6",
-                Order = stage.Order,
-                IsActive = stage.IsActive,
-                IsWonStage = stage.IsWonStage,
-                IsLostStage = stage.IsLostStage,
-                LeadCount = leadCount,
-                TotalValue = totalValue,
-                PotentialValue = potentialValue,
-                AverageTimeInStageDays = 0 // TODO: Calculate based on stage history
-            });
-        }
-
-        return stageDtos;
+        return await ToColumnsAsync(_context.Stages.Where(s => s.OrganizationId == organizationId.Value && s.IsActive));
     }
+
+    /// <summary>These stages in their order, with the totals of their leads</summary>
+    private Task<List<KanbanColumnDto>> ToColumnsAsync(IQueryable<Stage> stages) => stages
+        .OrderBy(s => s.Order)
+        .Select(s => new KanbanColumnDto
+        {
+            Id = s.Id.ToString(),
+            Name = s.Name,
+            Description = s.Description,
+            Color = s.Color,
+            Order = s.Order,
+            IsActive = s.IsActive,
+            IsWonStage = s.IsWonStage,
+            IsLostStage = s.IsLostStage,
+            LeadCount = s.Leads.Count(l => l.IsActive),
+            TotalValue = s.Leads.Where(l => l.IsActive).Sum(l => l.EstimatedValue ?? 0),
+            PotentialValue = s.Leads.Where(l => l.IsActive).Sum(l => (l.EstimatedValue ?? 0) * (l.Probability / 100.0m)),
+            AverageTimeInStageDays = 0 // TODO: Calculate based on stage history
+        })
+        .ToListAsync();
 
     public async Task<List<KanbanLeadDto>> GetLeadsForBoardAsync()
     {
@@ -278,20 +262,7 @@ public class KanbanService : IKanbanService
         _context.Stages.Add(stage);
         await _context.SaveChangesAsync();
 
-        var stageDto = new KanbanColumnDto
-        {
-            Id = stage.Id.ToString(),
-            Name = stage.Name,
-            Color = stage.Color ?? "#3B82F6",
-            Order = stage.Order,
-            IsActive = stage.IsActive,
-            IsWonStage = stage.IsWonStage,
-            IsLostStage = stage.IsLostStage,
-            LeadCount = 0,
-            TotalValue = 0,
-            PotentialValue = 0,
-            AverageTimeInStageDays = 0
-        };
+        var stageDto = (await ToColumnsAsync(_context.Stages.Where(s => s.Id == stage.Id))).Single();
 
         // TODO: Notify via SignalR
         // await _notificationService.NotifyStageCreated(organizationId.Value.ToString(), stageDto);
@@ -328,20 +299,7 @@ public class KanbanService : IKanbanService
 
         await _context.SaveChangesAsync();
 
-        var stageDto = new KanbanColumnDto
-        {
-            Id = stage.Id.ToString(),
-            Name = stage.Name,
-            Color = stage.Color ?? "#3B82F6",
-            Order = stage.Order,
-            IsActive = stage.IsActive,
-            IsWonStage = stage.IsWonStage,
-            IsLostStage = stage.IsLostStage,
-            LeadCount = 0, // TODO: Calculate actual values
-            TotalValue = 0,
-            PotentialValue = 0,
-            AverageTimeInStageDays = 0
-        };
+        var stageDto = (await ToColumnsAsync(_context.Stages.Where(s => s.Id == stage.Id))).Single();
 
         // TODO: Notify via SignalR
         // await _notificationService.NotifyStageUpdated(organizationId.Value.ToString(), stageDto);
@@ -349,7 +307,7 @@ public class KanbanService : IKanbanService
         return stageDto;
     }
 
-    public async System.Threading.Tasks.Task DeleteStageAsync(string stageId)
+    public async Task<List<StageLeadToMoveDto>> DeleteStageAsync(Guid stageId, DeleteStageDto? confirmation)
     {
         var organizationId = _tenantContext.OrganizationId;
         if (!organizationId.HasValue)
@@ -357,30 +315,73 @@ public class KanbanService : IKanbanService
             throw new UnauthorizedAccessException("No organization context available");
         }
 
-        var stageGuid = Guid.Parse(stageId);
+        // No lead can enter these stages, and no other stage can be deleted, until this is over
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await _context.Database.ExecuteSqlAsync($"SELECT 1 FROM \"Stages\" WHERE \"OrganizationId\" = {organizationId.Value} ORDER BY \"Id\" FOR UPDATE");
 
-        var stage = await _context.Stages
-            .FirstOrDefaultAsync(s => s.Id == stageGuid && s.OrganizationId == organizationId.Value);
-
+        var stages = await _context.Stages.Where(s => s.OrganizationId == organizationId.Value).ToListAsync();
+        var stage = stages.FirstOrDefault(s => s.Id == stageId);
         if (stage == null)
         {
-            throw new RecordNotFoundException(nameof(Stage), stageGuid);
+            throw new RecordNotFoundException(nameof(Stage), stageId);
         }
 
-        // Check if stage has leads
-        var hasLeads = await _context.Leads
-            .AnyAsync(l => l.StageId == stageGuid && l.OrganizationId == organizationId.Value);
+        var stageLeads = _context.Leads.Where(l => l.StageId == stageId && l.OrganizationId == organizationId.Value);
+        var leads = await stageLeads
+            .OrderBy(l => l.Title)
+            .Select(l => new StageLeadToMoveDto
+            {
+                Id = l.Id,
+                Title = l.Title,
+                FullName = (l.FirstName + " " + l.LastName).Trim(),
+                Company = l.Company,
+                Status = l.Status,
+                AssignedUserName = l.AssignedUser == null ? null : (l.AssignedUser.FirstName + " " + l.AssignedUser.LastName).Trim()
+            })
+            .ToListAsync();
 
-        if (hasLeads)
+        if (leads.Count > 0)
         {
-            throw new InvalidOperationException("Cannot delete stage with assigned leads");
+            if (stage.Name == Stage.UnassignedName)
+            {
+                throw new StageInUseException($"The leads of \"{Stage.UnassignedName}\" must be moved to another stage first");
+            }
+
+            // A lead added since the list was shown was never confirmed, so the whole list is shown again.
+            var confirmed = confirmation is { ConfirmedTwice: true } ? confirmation.ConfirmedLeadIds : new List<Guid>();
+            if (leads.Any(lead => !confirmed.Contains(lead.Id)))
+            {
+                return leads;
+            }
+
+            var unassigned = stages.FirstOrDefault(s => s.Name == Stage.UnassignedName);
+            if (unassigned == null)
+            {
+                unassigned = new Stage
+                {
+                    OrganizationId = organizationId.Value,
+                    Name = Stage.UnassignedName,
+                    Description = "Leads dont l'étape a été supprimée",
+                    Color = "#6B7280",
+                    Order = stages.Max(s => s.Order) + 1
+                };
+                _context.Stages.Add(unassigned);
+            }
+            unassigned.IsActive = true; // The leads must stay visible
+            await _context.SaveChangesAsync();
+
+            // Only the stage changes: a sale stays a sale in the reports, on the day it was made
+            await stageLeads.ExecuteUpdateAsync(l => l.SetProperty(x => x.StageId, unassigned.Id));
         }
 
         _context.Stages.Remove(stage);
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         // TODO: Notify via SignalR
         // await _notificationService.NotifyStageDeleted(organizationId.Value.ToString(), stageId);
+
+        return new List<StageLeadToMoveDto>();
     }
 
     public async System.Threading.Tasks.Task ReorderStagesAsync(ReorderStagesRequest request)

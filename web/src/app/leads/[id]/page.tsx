@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Skeleton, SkeletonCard } from '@/components/ui/skeleton';
 import { useLead, useStages, useUpdateLead } from '@/hooks/useLeads';
+import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
 import { LeadStatus } from '@/types/lead';
 import { useToast } from '@/hooks/useToast';
 import { useTasksByLead } from '@/hooks/useTasks';
@@ -22,6 +23,8 @@ const getStatusBadgeVariant = (status: LeadStatus) => {
   switch (status) {
     case 'Open':
       return 'info';
+    case 'InProgress':
+      return 'warning';
     case 'Qualified':
       return 'success';
     case 'Won':
@@ -33,18 +36,6 @@ const getStatusBadgeVariant = (status: LeadStatus) => {
     default:
       return 'default';
   }
-};
-
-// Fonction utilitaire pour traduire le statut
-const translateStatus = (status: LeadStatus) => {
-  const translations: Record<LeadStatus, string> = {
-    'Open': 'Ouvert',
-    'Qualified': 'Qualifié',
-    'Won': 'Gagné',
-    'Lost': 'Perdu',
-    'Cancelled': 'Annulé',
-  };
-  return translations[status] || status;
 };
 
 export default function LeadDetailPage() {
@@ -231,7 +222,7 @@ export default function LeadDetailPage() {
             
             <div className="flex flex-wrap items-center gap-2 sm:space-x-4 sm:gap-0">
               <Badge variant={getStatusBadgeVariant(lead.status)}>
-                {translateStatus(lead.status)}
+                {leadStatusLabels[lead.status] ?? lead.status}
               </Badge>
               <select
                 aria-label="Étape du lead"

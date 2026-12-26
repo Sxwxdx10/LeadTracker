@@ -437,8 +437,9 @@ Disponibles uniquement pour les administrateurs :
    - Cliquez sur l'étape
    - Modifiez le nom, la couleur ou l'ordre
 4. **Supprimer une étape** :
-   - ⚠️ Les leads dans cette étape seront déplacés vers "Non assigné"
-   - Confirmez la suppression
+   - Cliquez sur la corbeille de l'étape, puis confirmez
+   - ⚠️ Si l'étape a des leads, ils sont tous affichés et vous confirmez deux fois. Ils sont alors déplacés vers l'étape "Non assigné", avec le même statut : une vente reste comptée dans les rapports
+   - "Non assigné" est créée au besoin, et ne peut être supprimée que lorsqu'elle est vide
 
 ### Notifications
 

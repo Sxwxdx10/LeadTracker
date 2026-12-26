@@ -33,9 +33,12 @@ public interface IKanbanService
     Task<KanbanColumnDto> UpdateStageAsync(UpdateStageRequest request);
 
     /// <summary>
-    /// Delete stage (only if no leads assigned)
+    /// Delete a stage. Its leads move to "Non assigné", once the user has seen them all and confirmed twice.
     /// </summary>
-    Task DeleteStageAsync(string stageId);
+    /// <param name="stageId">Stage ID</param>
+    /// <param name="confirmation">What the user confirmed, for a stage that has leads</param>
+    /// <returns>The leads still to confirm, in which case nothing was changed. Empty once the stage is deleted.</returns>
+    Task<List<StageLeadToMoveDto>> DeleteStageAsync(Guid stageId, DeleteStageDto? confirmation);
 
     /// <summary>
     /// Get Kanban metrics for current tenant

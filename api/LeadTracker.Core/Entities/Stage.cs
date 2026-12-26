@@ -7,6 +7,9 @@ namespace LeadTracker.Core.Entities;
 /// </summary>
 public class Stage : TenantEntity
 {
+    /// <summary>Where the leads of a deleted stage go. It is created when it is first needed.</summary>
+    public const string UnassignedName = "Non assigné";
+
     [Required]
     [MaxLength(100)]
     public string Name { get; set; } = string.Empty;

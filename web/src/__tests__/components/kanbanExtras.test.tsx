@@ -101,6 +101,7 @@ const otherLead: KanbanLead = {
 
 const pipelineMetrics: KanbanMetricsType = {
   totalLeads: 10,
+  inProgressLeads: 0,
   openLeads: 4,
   qualifiedLeads: 3,
   wonLeads: 2,

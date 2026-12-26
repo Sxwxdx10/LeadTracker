@@ -22,7 +22,8 @@ export interface LeadFiltersPanelProps {
   savedFilters?: SavedFilter[];
   onLoadSavedFilter?: (filter: SavedFilter) => void;
   onSaveFilter?: (name: string, isFavorite: boolean) => void;
-  leads?: Lead[]; // Ajouter les leads pour extraire les options dynamiques
+  leads?: Lead[]; // Tous les leads, sans les filtres, pour en extraire les choix
+  currentUserId?: string | undefined;
   stages?: Stage[]; // Ajouter les stages pour la logique Kanban
   className?: string;
 }
@@ -41,6 +42,7 @@ export function LeadFiltersPanel({
   onSaveFilter,
   leads = [],
   stages = [],
+  currentUserId,
   className,
 }: LeadFiltersPanelProps) {
   const [showSaveModal, setShowSaveModal] = useState(false);
@@ -196,13 +198,15 @@ export function LeadFiltersPanel({
                     Filtres rapides
                   </h3>
                   <div className="flex flex-wrap gap-2">
-                    <FilterPill
-                      label="Mes leads"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleMultiSelectChange('ownerIds', ['user-current'])}
-                      className="cursor-pointer"
-                    />
+                    {currentUserId && (
+                      <FilterPill
+                        label="Mes leads"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleMultiSelectChange('ownerIds', [currentUserId])}
+                        className="cursor-pointer"
+                      />
+                    )}
                     <FilterPill
                       label="Qualifiés"
                       variant="outline"
@@ -214,10 +218,7 @@ export function LeadFiltersPanel({
                       label="Fort potentiel"
                       variant="outline"
                       size="sm"
-                      onClick={() => {
-                        handleFilterChange('valueRange', { min: 50000 });
-                        handleFilterChange('probabilityRange', { min: 75 });
-                      }}
+                      onClick={() => onFiltersChange({ ...filters, valueRange: { min: 50000 }, probabilityRange: { min: 75 } })}
                       className="cursor-pointer"
                     />
                   </div>

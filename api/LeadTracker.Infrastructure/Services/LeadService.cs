@@ -81,16 +81,20 @@ public class LeadService : ILeadService
             leadsQuery = leadsQuery.Where(l => l.Status == query.Status);
         }
 
-        // Apply date range filter
-        if (query.CreatedFrom.HasValue)
+        leadsQuery = await ApplyFiltersAsync(leadsQuery, new LeadSearchRequest
         {
-            leadsQuery = leadsQuery.Where(l => l.CreatedAt >= query.CreatedFrom.Value);
-        }
-
-        if (query.CreatedTo.HasValue)
-        {
-            leadsQuery = leadsQuery.Where(l => l.CreatedAt <= query.CreatedTo.Value);
-        }
+            StageIds = query.StageIds,
+            OwnerIds = query.AssignedUserIds,
+            Statuses = query.Statuses,
+            Companies = query.Companies,
+            CreatedFrom = query.CreatedFrom,
+            CreatedTo = query.CreatedTo,
+            MinValue = query.MinValue,
+            MaxValue = query.MaxValue,
+            MinProbability = query.MinProbability,
+            MaxProbability = query.MaxProbability,
+            IncludeInactive = true
+        });
 
         // Apply sorting
         leadsQuery = query.SortBy?.ToLower() switch
@@ -151,7 +155,8 @@ public class LeadService : ILeadService
             throw new InvalidOperationException("Organization context is not available");
         }
 
-        await _context.EnsureInCurrentTenantAsync<Stage>(createDto.StageId);
+        var stage = await _context.GetStagesForCurrentTenant().FirstOrDefaultAsync(s => s.Id == createDto.StageId)
+            ?? throw new RecordNotFoundException(nameof(Stage), createDto.StageId);
         await _context.EnsureInCurrentTenantAsync<User>(createDto.AssignedUserId);
 
         var lead = new Lead
@@ -170,7 +175,7 @@ public class LeadService : ILeadService
             ExpectedCloseDate = createDto.ExpectedCloseDate.AsUtc(),
             Notes = createDto.Notes,
             Source = createDto.Source,
-            Status = "Open",
+            Status = FindStatusByStage(stage) ?? "Open",
             StageId = createDto.StageId,
             AssignedUserId = createDto.AssignedUserId,
             OrganizationId = _tenantContext.OrganizationId.Value,
@@ -226,7 +231,7 @@ public class LeadService : ILeadService
             var newStage = stages.FirstOrDefault(s => s.Id == updateDto.StageId);
             if (newStage != null)
             {
-                var matchingStatus = FindStatusByStage(newStage, stages);
+                var matchingStatus = FindStatusByStage(newStage);
                 if (!string.IsNullOrEmpty(matchingStatus))
                 {
                     _logger.LogInformation("🔄 [SYNC] Stage changed to {StageName}, syncing status to {NewStatus}", 
@@ -250,10 +255,7 @@ public class LeadService : ILeadService
             {
                 // Check if the current stageId matches the expected stage for this status
                 var currentStage = stages.FirstOrDefault(s => s.Id == lead.StageId);
-                var shouldUpdateStage = currentStage == null || 
-                                       (updateDto.Status == "Qualified" && currentStage.Name != "Qualifié") ||
-                                       (updateDto.Status == "Open" && currentStage.Name != "Nouveau") ||
-                                       (updateDto.Status == "InProgress" && currentStage.Name != "Proposition" && currentStage.Name != "Négociation");
+                var shouldUpdateStage = currentStage == null || FindStatusByStage(currentStage) != updateDto.Status;
                 
                 if (shouldUpdateStage)
                 {
@@ -363,6 +365,7 @@ public class LeadService : ILeadService
         var totalLeads = leads.Count;
         var openLeads = leads.Count(l => l.Status == "Open");
         var qualifiedLeads = leads.Count(l => l.Status == "Qualified");
+        var inProgressLeads = leads.Count(l => l.Status == "InProgress");
         var wonLeads = leads.Count(l => l.Status == "Won");
         var lostLeads = leads.Count(l => l.Status == "Lost");
         
@@ -377,10 +380,12 @@ public class LeadService : ILeadService
             TotalLeads = totalLeads,
             OpenLeads = openLeads,
             QualifiedLeads = qualifiedLeads,
+            InProgressLeads = inProgressLeads,
             WonLeads = wonLeads,
             LostLeads = lostLeads,
             TotalValue = totalValue,
             WonValue = wonValue,
+            PotentialValue = leads.Sum(l => (l.EstimatedValue ?? 0) * (l.Probability / 100.0m)),
             AverageDealSize = averageDealSize,
             WinRate = winRate,
             ConversionRate = winRate // Same as WinRate for frontend compatibility
@@ -407,23 +412,21 @@ public class LeadService : ILeadService
             // Apply full-text search
             if (!string.IsNullOrEmpty(request.SearchQuery))
             {
-                var searchTerm = request.SearchQuery.Trim();
-                
-                // Simple search with LIKE
-                query = query.Where(l => 
-                    (l.Title != null && l.Title.Contains(searchTerm)) ||
-                    (l.FirstName != null && l.FirstName.Contains(searchTerm)) ||
-                    (l.LastName != null && l.LastName.Contains(searchTerm)) ||
-                    (l.Email != null && l.Email.Contains(searchTerm)) ||
-                    (l.Company != null && l.Company.Contains(searchTerm)) ||
-                    (l.JobTitle != null && l.JobTitle.Contains(searchTerm)) ||
-                    (l.Notes != null && l.Notes.Contains(searchTerm)) ||
-                    (l.Source != null && l.Source.Contains(searchTerm))
+                // Whatever the capitals, in any field or across the first and last name
+                var searchTerm = request.SearchQuery.Trim().ToLower();
+                query = query.Where(l =>
+                    l.Title.ToLower().Contains(searchTerm) ||
+                    (l.FirstName + " " + l.LastName).ToLower().Contains(searchTerm) ||
+                    (l.Email != null && l.Email.ToLower().Contains(searchTerm)) ||
+                    (l.Company != null && l.Company.ToLower().Contains(searchTerm)) ||
+                    (l.JobTitle != null && l.JobTitle.ToLower().Contains(searchTerm)) ||
+                    (l.Notes != null && l.Notes.ToLower().Contains(searchTerm)) ||
+                    (l.Source != null && l.Source.ToLower().Contains(searchTerm))
                 );
             }
 
             // Apply filters
-            query = ApplyFilters(query, request);
+            query = await ApplyFiltersAsync(query, request);
 
             // Apply sorting
             query = ApplySorting(query, request);
@@ -565,7 +568,7 @@ public class LeadService : ILeadService
             var baseQuery = _context.GetLeadsForCurrentTenant();
             if (baseRequest != null)
             {
-                baseQuery = ApplyFilters(baseQuery, baseRequest);
+                baseQuery = await ApplyFiltersAsync(baseQuery, baseRequest);
             }
 
             var stages = await baseQuery
@@ -793,6 +796,7 @@ public class LeadService : ILeadService
         filter.Name = request.Name;
         filter.Description = request.Description;
         filter.SearchCriteriaJson = JsonSerializer.Serialize(request.SearchCriteria);
+        filter.IsShared = request.IsShared;
         filter.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
@@ -822,12 +826,21 @@ public class LeadService : ILeadService
             .FirstOrDefaultAsync();
     }
 
-    private IQueryable<Lead> ApplyFilters(IQueryable<Lead> query, LeadSearchRequest request)
+    private async Task<IQueryable<Lead>> ApplyFiltersAsync(IQueryable<Lead> query, LeadSearchRequest request)
     {
         // Stage filter
         if (request.StageIds != null && request.StageIds.Any())
         {
-            query = query.Where(l => request.StageIds.Contains(l.StageId));
+            // As on the board: a won or lost lead left in an ordinary stage is in the won or lost one, if there is one
+            var closedStages = await _context.GetStagesForCurrentTenant().Where(s => s.IsWonStage || s.IsLostStage).OrderBy(s => s.Order).ToListAsync();
+            var closedIds = closedStages.Select(s => s.Id).ToList();
+            var wonId = closedStages.FirstOrDefault(s => s.IsWonStage)?.Id;
+            var lostId = closedStages.FirstOrDefault(s => s.IsLostStage)?.Id;
+            query = query.Where(l => request.StageIds.Contains(
+                closedIds.Contains(l.StageId) ? l.StageId
+                : l.Status == "Won" ? wonId ?? l.StageId
+                : l.Status == "Lost" ? lostId ?? l.StageId
+                : l.StageId));
         }
 
         // Owner filter
@@ -848,25 +861,52 @@ public class LeadService : ILeadService
             query = query.Where(l => l.Source != null && request.Sources.Contains(l.Source));
         }
 
+        // Company filter
+        if (request.Companies != null && request.Companies.Any())
+        {
+            query = query.Where(l => l.Company != null && request.Companies.Contains(l.Company));
+        }
+
         // Date range filters
-        if (request.CreatedFrom.HasValue)
+        if (request.CreatedFrom.AsUtc() is { } createdFrom)
         {
-            query = query.Where(l => l.CreatedAt >= request.CreatedFrom.Value);
+            query = query.Where(l => l.CreatedAt >= createdFrom);
         }
 
-        if (request.CreatedTo.HasValue)
+        if (request.CreatedTo.AsUtc() is { } createdTo)
         {
-            query = query.Where(l => l.CreatedAt <= request.CreatedTo.Value);
+            query = query.Where(l => l.CreatedAt <= createdTo);
         }
 
-        if (request.LastActivityFrom.HasValue)
+        if (request.LastActivityFrom.AsUtc() is { } lastActivityFrom)
         {
-            query = query.Where(l => l.LastContactedAt >= request.LastActivityFrom.Value);
+            query = query.Where(l => l.LastContactedAt >= lastActivityFrom);
         }
 
-        if (request.LastActivityTo.HasValue)
+        if (request.LastActivityTo.AsUtc() is { } lastActivityTo)
         {
-            query = query.Where(l => l.LastContactedAt <= request.LastActivityTo.Value);
+            query = query.Where(l => l.LastContactedAt <= lastActivityTo);
+        }
+
+        // Value and probability ranges
+        if (request.MinValue.HasValue)
+        {
+            query = query.Where(l => (l.EstimatedValue ?? 0) >= request.MinValue.Value);
+        }
+
+        if (request.MaxValue.HasValue)
+        {
+            query = query.Where(l => (l.EstimatedValue ?? 0) <= request.MaxValue.Value);
+        }
+
+        if (request.MinProbability.HasValue)
+        {
+            query = query.Where(l => l.Probability >= request.MinProbability.Value);
+        }
+
+        if (request.MaxProbability.HasValue)
+        {
+            query = query.Where(l => l.Probability <= request.MaxProbability.Value);
         }
 
         // Active filter
@@ -882,7 +922,7 @@ public class LeadService : ILeadService
     {
         return request.SortBy?.ToLower() switch
         {
-            "name" => request.SortDirection == "asc" ? query.OrderBy(l => l.FullName) : query.OrderByDescending(l => l.FullName),
+            "name" => request.SortDirection == "asc" ? query.OrderBy(l => l.FirstName + " " + l.LastName) : query.OrderByDescending(l => l.FirstName + " " + l.LastName),
             "email" => request.SortDirection == "asc" ? query.OrderBy(l => l.Email) : query.OrderByDescending(l => l.Email),
             "company" => request.SortDirection == "asc" ? query.OrderBy(l => l.Company) : query.OrderByDescending(l => l.Company),
             "stage" => request.SortDirection == "asc" ? query.OrderBy(l => l.Stage != null ? l.Stage.Name : string.Empty) : query.OrderByDescending(l => l.Stage != null ? l.Stage.Name : string.Empty),
@@ -910,7 +950,7 @@ public class LeadService : ILeadService
                 Value = u.Id.ToString(),
                 Label = $"{u.FirstName} {u.LastName}".Trim(),
                 Description = u.Email,
-                Count = 0 // TODO: Count leads assigned to this user
+                Count = u.AssignedLeads.Count
             })
             .Take(limit)
             .ToListAsync();
@@ -984,7 +1024,7 @@ public class LeadService : ILeadService
     /// Find the appropriate status based on the stage
     /// Mapping: Nouveau -> Open, Qualifié -> Qualified, Proposition/Négociation -> InProgress, Fermé - Gagné -> Won, Fermé - Perdu -> Lost
     /// </summary>
-    private static string? FindStatusByStage(Stage stage, List<Stage> stages)
+    private static string? FindStatusByStage(Stage stage)
     {
         if (stage.IsWonStage || stage.Name == "Fermé - Gagné" || stage.Name == "Won")
             return "Won";

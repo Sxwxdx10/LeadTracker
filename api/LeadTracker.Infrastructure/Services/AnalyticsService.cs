@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using LeadTracker.Core.DTOs;
@@ -234,26 +235,20 @@ public class AnalyticsService : IAnalyticsService
             return new List<TemporalTrendDataDto>();
         }
 
-        // Group by period based on query period
-        var groupByFunction = query.Period switch
-        {
-            "7d" => (Func<DateTime, string>)(d => d.ToString("ddd d")), // Day of week
-            "30d" => d => d.ToString("MMM d"), // Day of month
-            "90d" => d => d.ToString("MMM yyyy"), // Month
-            "1y" => d => d.ToString("MMM yyyy"), // Month
-            _ => d => d.ToString("MMM d") // Default to day
-        };
+        // Long periods are cut in months, the others in days
+        var byMonth = query.Period is "90d" or "1y";
+        var format = byMonth ? "MMM yyyy" : query.Period == "7d" ? "ddd d" : "MMM d";
 
         var periodGroups = leads
-            .GroupBy(l => groupByFunction(l.CreatedAt))
+            .GroupBy(l => byMonth ? new DateTime(l.CreatedAt.Year, l.CreatedAt.Month, 1) : l.CreatedAt.Date)
+            .OrderBy(g => g.Key)
             .Select(g => new
             {
-                Period = g.Key,
+                Period = g.Key.ToString(format, CultureInfo.InvariantCulture),
                 Leads = g.Count(),
                 Conversions = g.Count(l => l.Status == "Won"),
                 WonLeads = g.Where(l => l.Status == "Won").ToList()
             })
-            .OrderBy(g => g.Period)
             .ToList();
 
         var result = periodGroups.Select(g =>
@@ -317,12 +312,12 @@ public class AnalyticsService : IAnalyticsService
     /// </summary>
     private (DateTime Start, DateTime End) GetDateRange(AnalyticsQueryDto query)
     {
-        var endDate = query.EndDate ?? DateTime.UtcNow;
+        var endDate = query.EndDate.AsUtc() ?? DateTime.UtcNow;
         DateTime startDate;
 
         if (query.Period == "custom" && query.StartDate.HasValue)
         {
-            startDate = query.StartDate.Value;
+            startDate = query.StartDate.Value.AsUtc();
         }
         else
         {

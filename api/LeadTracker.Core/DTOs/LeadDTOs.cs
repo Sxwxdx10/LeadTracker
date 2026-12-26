@@ -185,6 +185,17 @@ public class LeadQueryDto
     public string? Status { get; set; }
     public DateTime? CreatedFrom { get; set; }
     public DateTime? CreatedTo { get; set; }
+
+    // A lead matches a list when it has one of its values
+    public List<Guid>? StageIds { get; set; }
+    public List<Guid>? AssignedUserIds { get; set; }
+    public List<string>? Statuses { get; set; }
+    public List<string>? Companies { get; set; }
+
+    public decimal? MinValue { get; set; }
+    public decimal? MaxValue { get; set; }
+    public int? MinProbability { get; set; }
+    public int? MaxProbability { get; set; }
 }
 
 /// <summary>
