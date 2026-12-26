@@ -2,6 +2,7 @@ import * as React from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useKeyboardNavigation } from '@/hooks/useKeyboardNavigation';
+import { t } from '@/lib/i18n';
 
 export interface SelectOption {
   value: string;
@@ -23,7 +24,7 @@ export interface SelectProps {
 }
 
 const Select = React.forwardRef<HTMLDivElement, SelectProps>(
-  ({ value, onChange, options, placeholder = "Sélectionner...", disabled = false, multiple = false, className, error = false, label, id }, ref) => {
+  ({ value, onChange, options, placeholder = t('ui.selectionner'), disabled = false, multiple = false, className, error = false, label, id }, ref) => {
     const [isOpen, setIsOpen] = React.useState(false);
     const [selectedValues, setSelectedValues] = React.useState<string[]>(
       multiple 
@@ -124,7 +125,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
           const option = options.find(opt => opt.value === selectedValues[0]);
           return option?.label || selectedValues[0];
         }
-        return `${selectedValues.length} sélectionné(s)`;
+        return t('ui.selectionne', { count: selectedValues.length });
       } else {
         const option = options.find(opt => opt.value === selectedValues[0]);
         return option?.label || selectedValues[0];
@@ -195,7 +196,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
             <div className="max-h-60 overflow-auto py-1">
               {options.length === 0 ? (
                 <div className="px-3 py-2 text-sm text-gray-500">
-                  Aucune option disponible
+                  {t('ui.aucuneOptionDisponible')}
                 </div>
               ) : (
                 options.map((option, index) => (

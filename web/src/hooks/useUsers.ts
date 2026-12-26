@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { usersApi } from '@/lib/users-api';
 import { User, PaginatedUsersResponse, UserQueryParams, CreateUserDto, UpdateUserDto, InviteUserDto, UserStats, Role } from '@/types/user';
+import { t } from '@/lib/i18nScreens';
 
 export interface UseUsersResult {
   users: User[];
@@ -57,7 +58,7 @@ export function useUsers(initialParams?: UserQueryParams): UseUsersResult {
       setHasNextPage(response.hasNextPage);
       setHasPreviousPage(response.hasPreviousPage);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Erreur lors du chargement des utilisateurs');
+      setError(err.response?.data?.message || t('users.erreurLorsChargementUtilisateurs'));
       console.error('Error fetching users:', err);
     } finally {
       setIsLoading(false);
@@ -92,7 +93,7 @@ export function useUsers(initialParams?: UserQueryParams): UseUsersResult {
       await fetchStats(); // Rafraîchir les stats
       return newUser;
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Erreur lors de la création de l\'utilisateur';
+      const errorMessage = err.response?.data?.message || t('users.erreurLorsCreationUtilisateur');
       setError(errorMessage);
       throw new Error(errorMessage);
     }
@@ -105,7 +106,7 @@ export function useUsers(initialParams?: UserQueryParams): UseUsersResult {
       await fetchUsers(); // Rafraîchir la liste
       await fetchStats(); // Rafraîchir les stats
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Erreur lors de l\'invitation';
+      const errorMessage = err.response?.data?.message || t('common.erreurLorsInvitation');
       setError(errorMessage);
       throw new Error(errorMessage);
     }
@@ -124,7 +125,7 @@ export function useUsers(initialParams?: UserQueryParams): UseUsersResult {
       await fetchStats(); // Rafraîchir les stats
       return updatedUser;
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Erreur lors de la mise à jour';
+      const errorMessage = err.response?.data?.message || t('common.erreurLorsMiseJour');
       setError(errorMessage);
       throw new Error(errorMessage);
     }
@@ -142,7 +143,7 @@ export function useUsers(initialParams?: UserQueryParams): UseUsersResult {
       
       await fetchStats(); // Rafraîchir les stats
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Erreur lors du changement de statut';
+      const errorMessage = err.response?.data?.message || t('users.erreurLorsChangementStatut');
       setError(errorMessage);
       throw new Error(errorMessage);
     }
@@ -158,7 +159,7 @@ export function useUsers(initialParams?: UserQueryParams): UseUsersResult {
         user.id === id ? updatedUser : user
       ));
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Erreur lors de la mise à jour des rôles';
+      const errorMessage = err.response?.data?.message || t('users.erreurLorsMiseJourRoles');
       setError(errorMessage);
       throw new Error(errorMessage);
     }
@@ -175,7 +176,7 @@ export function useUsers(initialParams?: UserQueryParams): UseUsersResult {
       
       await fetchStats(); // Rafraîchir les stats
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Erreur lors de la suppression';
+      const errorMessage = err.response?.data?.message || t('users.erreurLorsSuppression');
       setError(errorMessage);
       throw new Error(errorMessage);
     }
@@ -186,7 +187,7 @@ export function useUsers(initialParams?: UserQueryParams): UseUsersResult {
     try {
       await usersApi.resendInvitation(id);
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Erreur lors du renvoi de l\'invitation';
+      const errorMessage = err.response?.data?.message || t('common.erreurLorsRenvoiInvitation');
       setError(errorMessage);
       throw new Error(errorMessage);
     }
@@ -211,7 +212,7 @@ export function useUsers(initialParams?: UserQueryParams): UseUsersResult {
         ]);
       } catch (error) {
         console.error('Error initializing user data:', error);
-        setError('Erreur lors du chargement des données');
+        setError(t('users.erreurLorsChargementDonnees'));
         setIsLoading(false);
       }
     };

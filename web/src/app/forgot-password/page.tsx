@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { toast } from 'react-hot-toast';
+import { t } from '@/lib/i18nScreens';
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -31,16 +32,16 @@ export default function ForgotPasswordPage() {
     
     // Validation email
     if (!formData.email.trim()) {
-      errors.email = 'L\'adresse email est requise';
+      errors.email = t('common.adresseEmailRequise');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      errors.email = 'Veuillez saisir une adresse email valide';
+      errors.email = t('common.veuillezSaisirAdresseEmailValide');
     }
     
     // Validation domaine organisation
     if (!formData.organizationDomain.trim()) {
-      errors.organizationDomain = 'L\'identifiant de l\'organisation est requis';
+      errors.organizationDomain = t('forgotPassword.identifiantOrganisationRequis');
     } else if (!/^[a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]$/.test(formData.organizationDomain)) {
-      errors.organizationDomain = 'Veuillez saisir un identifiant d\'organisation valide (ex: demo-corp)';
+      errors.organizationDomain = t('forgotPassword.veuillezSaisirIdentifiantOrganisationValide');
     }
     
     setFormErrors(errors);
@@ -64,11 +65,11 @@ export default function ForgotPasswordPage() {
     try {
       await authApi.requestPasswordReset(formData);
       setIsSuccess(true);
-      toast.success('Instructions de réinitialisation envoyées !');
+      toast.success(t('forgotPassword.instructionsReinitialisationEnvoyees'));
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || 
         error.response?.data?.errors?.[0]?.description ||
-        'Une erreur est survenue lors de l\'envoi de la demande de réinitialisation';
+        t('forgotPassword.erreurSurvenueLorsEnvoiDemande');
       
       setError(errorMessage);
       toast.error(errorMessage);
@@ -120,19 +121,19 @@ export default function ForgotPasswordPage() {
                 </svg>
               </div>
               <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                Email envoyé !
+                {t('forgotPassword.emailEnvoye')}
               </h2>
               <p className="mt-2 text-center text-sm text-gray-600">
-                Nous avons envoyé les instructions de réinitialisation à :
+                {t('forgotPassword.nousAvonsEnvoyeInstructionsReinitialisation')}
               </p>
               <p className="mt-1 text-center text-sm font-medium text-gray-900">
                 {formData.email}
               </p>
               <p className="mt-4 text-center text-sm text-gray-600">
-                Vérifiez votre boîte email et suivez les instructions pour créer un nouveau mot de passe.
+                {t('forgotPassword.verifiezBoiteEmailSuivezInstructions')}
               </p>
               <p className="mt-2 text-center text-xs text-gray-500">
-                Si vous ne recevez pas l&apos;email dans les prochaines minutes, vérifiez votre dossier spam.
+                {t('forgotPassword.siNeRecevezPasEmail')}
               </p>
             </div>
 
@@ -141,7 +142,7 @@ export default function ForgotPasswordPage() {
                 onClick={handleBackToLogin}
                 className="w-full"
               >
-                Retour à la connexion
+                {t('common.retourConnexion')}
               </Button>
               
               <div className="text-center">
@@ -152,7 +153,7 @@ export default function ForgotPasswordPage() {
                   }}
                   className="text-sm text-brand-600 hover:text-brand-500"
                 >
-                  Envoyer à une autre adresse
+                  {t('forgotPassword.envoyerAutreAdresse')}
                 </button>
               </div>
             </div>
@@ -169,10 +170,10 @@ export default function ForgotPasswordPage() {
         <div className="max-w-md w-full space-y-8">
           <div>
             <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-              Mot de passe oublié
+              {t('forgotPassword.motPasseOublie')}
             </h2>
             <p className="mt-2 text-center text-sm text-gray-600">
-              Saisissez votre adresse email et l&apos;identifiant de votre organisation pour recevoir les instructions de réinitialisation.
+              {t('forgotPassword.saisissezAdresseEmailIdentifiantOrganisation')}
             </p>
           </div>
           
@@ -180,7 +181,7 @@ export default function ForgotPasswordPage() {
             <div className="space-y-4">
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                  Adresse email *
+                  {t('common.adresseEmail')}
                 </label>
                 <Input
                   id="email"
@@ -191,7 +192,7 @@ export default function ForgotPasswordPage() {
                   value={formData.email}
                   onChange={handleChange}
                   className={`mt-1 ${formErrors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
-                  placeholder="votre@email.com"
+                  placeholder={t('login.emailCom')}
                   disabled={isSubmitting}
                 />
                 {formErrors.email && (
@@ -201,7 +202,7 @@ export default function ForgotPasswordPage() {
               
               <div>
                 <label htmlFor="organizationDomain" className="block text-sm font-medium text-gray-700">
-                  Identifiant de l&apos;organisation *
+                  {t('common.identifiantOrganisation')}
                 </label>
                 <Input
                   id="organizationDomain"
@@ -211,14 +212,14 @@ export default function ForgotPasswordPage() {
                   value={formData.organizationDomain}
                   onChange={handleChange}
                   className={`mt-1 ${formErrors.organizationDomain ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
-                  placeholder="demo-corp"
+                  placeholder={t('login.demoCorp')}
                   disabled={isSubmitting}
                 />
                 {formErrors.organizationDomain && (
                   <p className="mt-1 text-sm text-red-600">{formErrors.organizationDomain}</p>
                 )}
                 <p className="mt-1 text-xs text-gray-500">
-                  L&apos;identifiant de votre organisation (ex: demo-corp)
+                  {t('login.identifiantOrganisationExDemoCorp')}
                 </p>
               </div>
             </div>
@@ -254,7 +255,7 @@ export default function ForgotPasswordPage() {
                 disabled={isSubmitting}
                 className="w-full"
               >
-                {isSubmitting ? 'Envoi en cours...' : 'Envoyer les instructions'}
+                {isSubmitting ? t('common.envoiCours') : t('forgotPassword.envoyerInstructions')}
               </Button>
             </div>
 
@@ -263,14 +264,14 @@ export default function ForgotPasswordPage() {
                 href="/login"
                 className="font-medium text-brand-600 hover:text-brand-500"
               >
-                Retour à la connexion
+                {t('common.retourConnexion')}
               </Link>
               <span className="text-gray-300">•</span>
               <Link
                 href="/register"
                 className="font-medium text-brand-600 hover:text-brand-500"
               >
-                Créer un compte
+                {t('common.creerCompte')}
               </Link>
             </div>
           </form>

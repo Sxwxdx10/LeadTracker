@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/useToast';
+import { t } from '@/lib/i18nScreens';
 
 /**
  * The activities, comments or attachments of a lead. `run` does an action, shows the message if it fails,
@@ -17,7 +18,7 @@ export function useLeadRecords<T>(kind: string, leadId: string, load: (leadId: s
       return true;
     } catch (error) {
       console.error(failure, error);
-      toast.error('Erreur', failure);
+      toast.error(t('common.error'), failure);
       return false;
     } finally {
       await queryClient.invalidateQueries({ queryKey });

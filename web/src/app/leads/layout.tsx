@@ -1,8 +1,9 @@
 import { Metadata } from 'next';
+import { t } from '@/lib/i18nScreens';
 
 export const metadata: Metadata = {
-  title: 'Leads',
-  description: 'Gestion des leads et prospects',
+  get title() { return t('common.leads'); },
+  get description() { return t('leads.gestionLeadsProspects'); },
 };
 
 export default function LeadsLayout({

@@ -7,6 +7,7 @@ import { UsersTable } from '@/components/users/UsersTable';
 import { InviteUserModal } from '@/components/users/InviteUserModal';
 import { useUsers } from '@/hooks/useUsers';
 import { useToast } from '@/hooks/useToast';
+import { plural, t } from '@/lib/i18nScreens';
 
 export default function UsersPage() {
   const toast = useToast();
@@ -19,13 +20,13 @@ export default function UsersPage() {
         <div className="mx-auto max-w-7xl space-y-6">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Gestion des utilisateurs</h1>
+              <h1 className="text-2xl font-bold text-gray-900">{t('users.gestionUtilisateurs')}</h1>
               <p className="text-sm text-gray-600">
-                {`${totalCount} utilisateur${totalCount === 1 ? '' : 's'}`}
+                {t('users.nombreUtilisateurs', { totalCount, s: plural(totalCount) })}
               </p>
             </div>
             <Button type="button" onClick={() => setInviteOpen(true)}>
-              Inviter un utilisateur
+              {t('users.inviterUtilisateur')}
             </Button>
           </div>
 
@@ -33,7 +34,7 @@ export default function UsersPage() {
             <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
               {error}
               <button type="button" className="ml-3 underline" onClick={() => refetch()}>
-                Reessayer
+                {t('users.reessayer')}
               </button>
             </div>
           )}
@@ -52,7 +53,7 @@ export default function UsersPage() {
         roles={roles}
         onInvite={async (data) => {
           await inviteUser(data);
-          toast.success('Invitation envoyee', `${data.email} a ete invite.`);
+          toast.success(t('users.invitationEnvoyee'), t('users.personneInvitee', { email: data.email }));
           setInviteOpen(false);
         }}
       />

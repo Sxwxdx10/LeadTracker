@@ -11,6 +11,7 @@ import { Task, TaskPriority } from '@/types/task';
 import EmptyState from '@/components/ui/empty-state';
 import Loading from '@/components/ui/loading';
 import { formatLocalDate } from '@/lib/utils';
+import { t } from '@/lib/i18nScreens';
 
 interface TasksListProps {
   tasks: Task[];
@@ -21,10 +22,10 @@ interface TasksListProps {
 }
 
 const filterOptions = [
-  { value: 'today', label: "Aujourd'hui" },
-  { value: 'overdue', label: 'En retard' },
-  { value: 'upcoming', label: 'À venir' },
-  { value: 'completed', label: 'Terminées' }
+  { value: 'today', get label() { return t('common.aujourdHui'); } },
+  { value: 'overdue', get label() { return t('common.retard'); } },
+  { value: 'upcoming', get label() { return t('tasks.venir'); } },
+  { value: 'completed', get label() { return t('tasks.terminees'); } }
 ];
 
 const priorityColors: Record<TaskPriority, string> = {
@@ -35,16 +36,16 @@ const priorityColors: Record<TaskPriority, string> = {
 };
 
 const priorityLabels: Record<TaskPriority, string> = {
-  'Urgent': 'Urgente',
-  'High': 'Élevée',
-  'Medium': 'Moyenne',
-  'Low': 'Basse'
+  get 'Urgent'() { return t('common.urgente'); },
+  get 'High'() { return t('common.elevee'); },
+  get 'Medium'() { return t('common.moyenne'); },
+  get 'Low'() { return t('tasks.basse'); }
 };
 
 const statusLabels = {
-  'Pending': 'À faire',
-  'Completed': 'Terminée',
-  'Cancelled': 'Annulée'
+  get 'Pending'() { return t('tasks.faire'); },
+  get 'Completed'() { return t('common.terminee'); },
+  get 'Cancelled'() { return t('common.annulee'); }
 };
 
 export default function TasksList({ tasks, loading = false, onEdit, onDelete, onComplete }: TasksListProps) {
@@ -132,20 +133,20 @@ export default function TasksList({ tasks, loading = false, onEdit, onDelete, on
               {task.durationMinutes && (
                 <div className="flex items-center gap-1">
                   <ClockIcon className="h-4 w-4" />
-                  {task.durationMinutes} min
+                  {t('common.min', { durationMinutes: task.durationMinutes })}
                 </div>
               )}
               {task.hasReminder && (
                 <div className="flex items-center gap-1 text-purple-600">
                   <BellAlertIcon className="h-4 w-4" />
-                  Rappel
+                  {t('tasks.rappel')}
                 </div>
               )}
             </div>
             
             {task.leadTitle && (
               <div className="mt-2 text-sm text-gray-500">
-                Lead: <span className="font-medium">{task.leadTitle}</span>
+                {t('tasks.lead')} <span className="font-medium">{task.leadTitle}</span>
               </div>
             )}
           </div>
@@ -157,7 +158,7 @@ export default function TasksList({ tasks, loading = false, onEdit, onDelete, on
                 variant="outline"
                 onClick={() => onComplete(task.id)}
                 className="text-green-600 hover:text-green-700"
-                title="Marquer comme terminée"
+                title={t('tasks.marquerCommeTerminee')}
               >
                 <CheckCircleIcon className="h-4 w-4" />
               </Button>
@@ -166,7 +167,7 @@ export default function TasksList({ tasks, loading = false, onEdit, onDelete, on
               size="sm"
               variant="outline"
               onClick={() => onEdit(task)}
-              title="Modifier"
+              title={t('common.edit')}
             >
               <PencilIcon className="h-4 w-4" />
             </Button>
@@ -175,7 +176,7 @@ export default function TasksList({ tasks, loading = false, onEdit, onDelete, on
               variant="outline"
               onClick={() => onDelete(task.id)}
               className="text-red-600 hover:text-red-700"
-              title="Supprimer"
+              title={t('common.delete')}
             >
               <TrashIcon className="h-4 w-4" />
             </Button>
@@ -199,7 +200,7 @@ export default function TasksList({ tasks, loading = false, onEdit, onDelete, on
               <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
                 type="text"
-                placeholder="Rechercher une tâche..."
+                placeholder={t('tasks.rechercherTache')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
@@ -221,19 +222,19 @@ export default function TasksList({ tasks, loading = false, onEdit, onDelete, on
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="today" className="flex items-center gap-2">
             <CalendarDaysIcon className="h-4 w-4" />
-            Aujourd&apos;hui
+            {t('common.aujourdHui')}
           </TabsTrigger>
           <TabsTrigger value="overdue" className="flex items-center gap-2">
             <ExclamationTriangleIcon className="h-4 w-4" />
-            En retard
+            {t('common.retard')}
           </TabsTrigger>
           <TabsTrigger value="upcoming" className="flex items-center gap-2">
             <ClockIcon className="h-4 w-4" />
-            À venir
+            {t('tasks.venir')}
           </TabsTrigger>
           <TabsTrigger value="completed" className="flex items-center gap-2">
             <CheckCircleIcon className="h-4 w-4" />
-            Terminées
+            {t('tasks.terminees')}
           </TabsTrigger>
         </TabsList>
 
@@ -241,8 +242,8 @@ export default function TasksList({ tasks, loading = false, onEdit, onDelete, on
           {filteredTasks.length === 0 ? (
             <EmptyState
               icon={CalendarDaysIcon}
-              title="Aucune tâche pour aujourd'hui"
-              description="Vous n'avez pas de tâche prévue pour aujourd'hui."
+              title={t('tasks.aucuneTacheAujourdHui')}
+              description={t('tasks.avezPasTachePrevueAujourd')}
             />
           ) : (
             <div className="space-y-4">
@@ -255,8 +256,8 @@ export default function TasksList({ tasks, loading = false, onEdit, onDelete, on
           {filteredTasks.length === 0 ? (
             <EmptyState
               icon={ExclamationTriangleIcon}
-              title="Aucune tâche en retard"
-              description="Bravo ! Vous n'avez pas de tâche en retard."
+              title={t('tasks.aucuneTacheRetard')}
+              description={t('tasks.bravoAvezPasTacheRetard')}
             />
           ) : (
             <div className="space-y-4">
@@ -269,8 +270,8 @@ export default function TasksList({ tasks, loading = false, onEdit, onDelete, on
           {filteredTasks.length === 0 ? (
             <EmptyState
               icon={ClockIcon}
-              title="Aucune tâche à venir"
-              description="Vous n'avez pas de tâche planifiée pour plus tard."
+              title={t('tasks.aucuneTacheVenir')}
+              description={t('tasks.avezPasTachePlanifieePlus')}
             />
           ) : (
             <div className="space-y-4">
@@ -283,8 +284,8 @@ export default function TasksList({ tasks, loading = false, onEdit, onDelete, on
           {filteredTasks.length === 0 ? (
             <EmptyState
               icon={CheckCircleIcon}
-              title="Aucune tâche terminée"
-              description="Vous n'avez pas encore terminé de tâche."
+              title={t('tasks.aucuneTacheTerminee')}
+              description={t('tasks.avezPasEncoreTermineTache')}
             />
           ) : (
             <div className="space-y-4">

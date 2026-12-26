@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 import { useFocusTrap } from '@/hooks/useKeyboardNavigation';
+import { t } from '@/lib/i18n';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -88,7 +89,7 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
                   size="icon"
                   onClick={onClose}
                   className="h-8 w-8"
-                  aria-label="Fermer la boîte de dialogue"
+                  aria-label={t('ui.fermerBoiteDialogue')}
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </Button>

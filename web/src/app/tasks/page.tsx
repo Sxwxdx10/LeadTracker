@@ -10,6 +10,7 @@ import { SimpleToastContainer, useSimpleToast } from '@/components/ui/simple-toa
 import { useTasks } from '@/hooks/useTasks';
 import { Task, CreateTaskDto, UpdateTaskDto } from '@/types/task';
 import { Button } from '@/components/ui/button';
+import { t } from '@/lib/i18nScreens';
 
 export default function TasksPage() {
   const {
@@ -60,23 +61,23 @@ export default function TasksPage() {
       if (modalMode === 'create') {
         const newTask = await createTask(data as CreateTaskDto);
         if (newTask) {
-          toast.success('Tâche créée', 'La tâche a été créée avec succès.');
+          toast.success(t('common.tacheCreee'), t('tasks.tacheEteCreeeSucces'));
           handleCloseFormModal();
         } else {
-          toast.error('Erreur', 'Impossible de créer la tâche.');
+          toast.error(t('common.error'), t('tasks.impossibleCreerTache'));
         }
       } else if (modalMode === 'edit' && selectedTask) {
         const updatedTask = await updateTask(selectedTask.id, data as UpdateTaskDto);
         if (updatedTask) {
-          toast.success('Tâche modifiée', 'La tâche a été mise à jour avec succès.');
+          toast.success(t('common.tacheModifiee'), t('tasks.tacheEteMiseJourSucces'));
           handleCloseFormModal();
         } else {
-          toast.error('Erreur', 'Impossible de modifier la tâche.');
+          toast.error(t('common.error'), t('tasks.impossibleModifierTache'));
         }
       }
     } catch (err) {
       console.error('Error submitting task form:', err);
-      toast.error('Erreur', 'Une erreur est survenue lors de l\'enregistrement.');
+      toast.error(t('common.error'), t('tasks.erreurSurvenueLorsEnregistrement'));
     }
   };
 
@@ -94,15 +95,15 @@ export default function TasksPage() {
     try {
       const success = await deleteTask(taskToDelete);
       if (success) {
-        toast.success('Tâche supprimée', 'La tâche a été supprimée avec succès.');
+        toast.success(t('common.tacheSupprimee'), t('tasks.tacheEteSupprimeeSucces'));
         setIsDeleteModalOpen(false);
         setTaskToDelete(null);
       } else {
-        toast.error('Erreur', 'Impossible de supprimer la tâche.');
+        toast.error(t('common.error'), t('tasks.impossibleSupprimerTache'));
       }
     } catch (err) {
       console.error('Error deleting task:', err);
-      toast.error('Erreur', 'Une erreur est survenue lors de la suppression.');
+      toast.error(t('common.error'), t('tasks.erreurSurvenueLorsSuppression'));
     } finally {
       setIsDeleting(false);
     }
@@ -113,13 +114,13 @@ export default function TasksPage() {
     try {
       const completedTask = await completeTask(taskId);
       if (completedTask) {
-        toast.success('Tâche terminée', 'La tâche a été marquée comme terminée.');
+        toast.success(t('tasks.tacheTerminee'), t('tasks.tacheEteMarqueeCommeTerminee'));
       } else {
-        toast.error('Erreur', 'Impossible de terminer la tâche.');
+        toast.error(t('common.error'), t('tasks.impossibleTerminerTache'));
       }
     } catch (err) {
       console.error('Error completing task:', err);
-      toast.error('Erreur', 'Une erreur est survenue.');
+      toast.error(t('common.error'), t('tasks.erreurSurvenue'));
     }
   };
 
@@ -129,20 +130,20 @@ export default function TasksPage() {
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-8">
-            <h1 className="text-2xl font-bold text-gray-900">Gestion des tâches</h1>
+            <h1 className="text-2xl font-bold text-gray-900">{t('tasks.gestionTaches')}</h1>
             <p className="mt-1 text-sm text-gray-600">
-              Organisez et suivez vos tâches quotidiennes
+              {t('tasks.organisezSuivezTachesQuotidiennes')}
             </p>
           </div>
           <div className="bg-red-50 border border-red-200 rounded-lg p-6">
-            <h3 className="text-lg font-medium text-red-800">Erreur de chargement</h3>
+            <h3 className="text-lg font-medium text-red-800">{t('common.erreurChargement')}</h3>
             <p className="mt-2 text-red-700">{error}</p>
             <Button
               onClick={refreshTasks}
               variant="outline"
               className="mt-4"
             >
-              Réessayer
+              {t('app.reessayer')}
             </Button>
           </div>
         </div>
@@ -158,9 +159,9 @@ export default function TasksPage() {
         <div className="mb-8">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Gestion des tâches</h1>
+              <h1 className="text-2xl font-bold text-gray-900">{t('tasks.gestionTaches')}</h1>
               <p className="mt-1 text-sm text-gray-600">
-                Organisez et suivez vos tâches quotidiennes
+                {t('tasks.organisezSuivezTachesQuotidiennes')}
               </p>
             </div>
             <Button
@@ -168,7 +169,7 @@ export default function TasksPage() {
               className="flex items-center gap-2"
             >
               <PlusIcon className="h-4 w-4" />
-              Nouvelle tâche
+              {t('common.nouvelleTache')}
             </Button>
           </div>
         </div>
@@ -204,10 +205,10 @@ export default function TasksPage() {
           setTaskToDelete(null);
         }}
         onConfirm={handleConfirmDelete}
-        title="Supprimer la tâche"
-        message="Êtes-vous sûr de vouloir supprimer cette tâche ? Cette action est irréversible."
-        confirmText="Supprimer"
-        cancelText="Annuler"
+        title={t('tasks.supprimerTache')}
+        message={t('tasks.etesVouloirSupprimerTacheAction')}
+        confirmText={t('common.delete')}
+        cancelText={t('common.cancel')}
         isLoading={isDeleting}
       />
 

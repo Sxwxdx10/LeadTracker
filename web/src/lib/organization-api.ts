@@ -1,6 +1,7 @@
 import { AxiosResponse } from 'axios';
 import apiClient from './api';
 import { Organization, UpdateOrganizationDto, DomainSettings, BillingSettings, Integration, AvailableIntegration, Webhook, CreateWebhookDto, Invoice } from '@/types/organization';
+import { t } from '@/lib/i18nScreens';
 
 const mapOrganizationAddress = (org: Organization): Organization['address'] => {
   if (org.address) {
@@ -89,7 +90,7 @@ export const organizationApi = {
       };
     } catch (error) {
       console.error('Error updating organization:', error);
-      throw new Error('Erreur lors de la mise à jour de l\'organisation');
+      throw new Error(t('organization.miseJourOrganisationEchouee'));
     }
   },
 
@@ -111,7 +112,7 @@ export const organizationApi = {
       return response.data;
     } catch (error) {
       console.error('Error uploading logo:', error);
-      throw new Error('Erreur lors du téléchargement du logo');
+      throw new Error(t('organization.erreurLorsTelechargementLogo'));
     }
   },
 
@@ -149,7 +150,7 @@ export const organizationApi = {
       return response.data;
     } catch (error) {
       console.error('Error updating domain settings:', error);
-      throw new Error('Erreur lors de la mise à jour des paramètres de domaine');
+      throw new Error(t('organization.erreurLorsMiseJourParametres'));
     }
   },
 
@@ -160,7 +161,7 @@ export const organizationApi = {
       return response.data;
     } catch (error) {
       console.error('Error verifying domain:', error);
-      throw new Error('Erreur lors de la vérification du domaine');
+      throw new Error(t('organization.erreurLorsVerificationDomaine'));
     }
   },
 
@@ -336,7 +337,7 @@ export const organizationApi = {
       return response.data;
     } catch (error) {
       console.error('Error connecting integration:', error);
-      throw new Error('Erreur lors de la connexion de l\'intégration');
+      throw new Error(t('organization.erreurLorsConnexionIntegration'));
     }
   },
 
@@ -346,7 +347,7 @@ export const organizationApi = {
       await apiClient.delete(`/api/organization/integrations/${integrationId}`);
     } catch (error) {
       console.error('Error disconnecting integration:', error);
-      throw new Error('Erreur lors de la déconnexion de l\'intégration');
+      throw new Error(t('organization.erreurLorsDeconnexionIntegration'));
     }
   },
 
@@ -378,7 +379,7 @@ export const organizationApi = {
       return response.data;
     } catch (error) {
       console.error('Error creating webhook:', error);
-      throw new Error('Erreur lors de la création du webhook');
+      throw new Error(t('organization.erreurLorsCreationWebhook'));
     }
   },
 
@@ -388,7 +389,7 @@ export const organizationApi = {
       await apiClient.delete(`/api/organization/webhooks/${webhookId}`);
     } catch (error) {
       console.error('Error deleting webhook:', error);
-      throw new Error('Erreur lors de la suppression du webhook');
+      throw new Error(t('organization.erreurLorsSuppressionWebhook'));
     }
   }
 };

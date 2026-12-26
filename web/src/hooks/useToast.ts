@@ -1,5 +1,6 @@
 import { useToast as useToastContext } from '@/components/ui/toast';
 import { ToastType } from '@/components/ui/toast';
+import { t } from '@/lib/i18nScreens';
 
 // Hook avec méthodes utilitaires pour faciliter l'utilisation
 export function useToast() {
@@ -177,8 +178,8 @@ export function useToastState() {
     } = {}
   ) => {
     const {
-      successMessage = 'Opération réussie !',
-      errorMessage = 'Une erreur est survenue'
+      successMessage = t('common.operationReussie'),
+      errorMessage = t('common.erreurSurvenue')
     } = options;
 
     try {

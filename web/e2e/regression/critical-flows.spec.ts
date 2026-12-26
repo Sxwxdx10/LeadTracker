@@ -235,7 +235,7 @@ test.describe('Regression - Mobile Responsiveness', () => {
   test('Tables responsive on mobile', async ({ page }) => {
     await login(page);
     await page.goto('/leads');
-    await page.getByRole('button', { name: 'Basculer vers la vue Table' }).click();
+    await page.getByRole('button', { name: 'Basculer vers la vue Tableau' }).click();
     await expect(page.locator('table').first()).toBeVisible({ timeout: 15000 });
   });
 });

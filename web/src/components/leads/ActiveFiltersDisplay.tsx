@@ -4,6 +4,8 @@ import { FilterPill } from '@/components/ui/FilterPill';
 import { Button } from '@/components/ui/button';
 import { FilterState } from '@/hooks/useFilterPanel';
 import { cn } from '@/lib/utils';
+import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
+import { getLocale, plural, t } from '@/lib/i18nScreens';
 
 export interface ActiveFiltersDisplayProps {
   filters: FilterState;
@@ -32,7 +34,7 @@ export function ActiveFiltersDisplay({
     if (filters.searchTerm) {
       filtersList.push({
         key: 'searchTerm',
-        label: 'Recherche',
+        label: t('leads.recherche'),
         value: filters.searchTerm,
       });
     }
@@ -41,7 +43,7 @@ export function ActiveFiltersDisplay({
     if (filters.stageIds && filters.stageIds.length > 0) {
       filtersList.push({
         key: 'stageIds',
-        label: filters.stageIds.length === 1 ? 'Étape' : 'Étapes',
+        label: filters.stageIds.length === 1 ? t('common.etape') : t('leads.etapes'),
         value: filters.stageIds.join(', '),
         count: filters.stageIds.length,
       });
@@ -51,7 +53,7 @@ export function ActiveFiltersDisplay({
     if (filters.ownerIds && filters.ownerIds.length > 0) {
       filtersList.push({
         key: 'ownerIds',
-        label: filters.ownerIds.length === 1 ? 'Propriétaire' : 'Propriétaires',
+        label: filters.ownerIds.length === 1 ? t('leads.proprietaire') : t('leads.proprietaires'),
         value: filters.ownerIds.join(', '),
         count: filters.ownerIds.length,
       });
@@ -61,8 +63,8 @@ export function ActiveFiltersDisplay({
     if (filters.statuses && filters.statuses.length > 0) {
       filtersList.push({
         key: 'statuses',
-        label: filters.statuses.length === 1 ? 'Statut' : 'Statuts',
-        value: filters.statuses.join(', '),
+        label: filters.statuses.length === 1 ? t('common.statut') : t('leads.statuts'),
+        value: filters.statuses.map((status) => leadStatusLabels[status] ?? status).join(', '),
         count: filters.statuses.length,
       });
     }
@@ -71,7 +73,7 @@ export function ActiveFiltersDisplay({
     if (filters.companies && filters.companies.length > 0) {
       filtersList.push({
         key: 'companies',
-        label: filters.companies.length === 1 ? 'Entreprise' : 'Entreprises',
+        label: filters.companies.length === 1 ? t('common.entreprise') : t('leads.entreprises'),
         value: filters.companies.join(', '),
         count: filters.companies.length,
       });
@@ -80,28 +82,28 @@ export function ActiveFiltersDisplay({
     // Date range
     if (filters.dateRange.from || filters.dateRange.to) {
       const fromDate = filters.dateRange.from 
-        ? new Date(filters.dateRange.from).toLocaleDateString('fr-CA')
-        : 'Début';
+        ? new Date(filters.dateRange.from).toLocaleDateString(getLocale())
+        : t('leads.debut');
       const toDate = filters.dateRange.to 
-        ? new Date(filters.dateRange.to).toLocaleDateString('fr-CA')
-        : 'Fin';
+        ? new Date(filters.dateRange.to).toLocaleDateString(getLocale())
+        : t('leads.fin');
       
       filtersList.push({
         key: 'dateRange',
-        label: 'Période',
+        label: t('leads.periode'),
         value: `${fromDate} - ${toDate}`,
       });
     }
 
     // Value range
     if (filters.valueRange.min !== undefined || filters.valueRange.max !== undefined) {
-      const min = filters.valueRange.min?.toLocaleString('fr-CA') || '0';
-      const max = filters.valueRange.max?.toLocaleString('fr-CA') || '∞';
+      const min = filters.valueRange.min?.toLocaleString(getLocale()) || '0';
+      const max = filters.valueRange.max?.toLocaleString(getLocale()) || '∞';
       
       filtersList.push({
         key: 'valueRange',
-        label: 'Valeur',
-        value: `${min} - ${max} $`,
+        label: t('common.valeur'),
+        value: t('leads.montantEntre', { min, max }),
       });
     }
 
@@ -112,7 +114,7 @@ export function ActiveFiltersDisplay({
       
       filtersList.push({
         key: 'probabilityRange',
-        label: 'Probabilité',
+        label: t('common.probabilite2'),
         value: `${min}% - ${max}%`,
       });
     }
@@ -135,11 +137,11 @@ export function ActiveFiltersDisplay({
         <div className="flex items-center gap-2">
           <FunnelIcon className="h-5 w-5 text-gray-500" />
           <h3 className="text-sm font-medium text-gray-900">
-            Filtres actifs
+            {t('leads.filtresActifs')}
           </h3>
           {resultsCount !== undefined && (
             <span className="text-sm text-gray-500">
-              ({resultsCount} résultat{resultsCount !== 1 ? 's' : ''})
+              {t('leads.resultat3', { resultsCount, s: plural(resultsCount) })}
             </span>
           )}
         </div>
@@ -152,7 +154,7 @@ export function ActiveFiltersDisplay({
             className="text-gray-500 hover:text-gray-700"
           >
             <XMarkIcon className="h-4 w-4 mr-1" />
-            Effacer tout
+            {t('leads.effacerTout')}
           </Button>
         )}
       </div>

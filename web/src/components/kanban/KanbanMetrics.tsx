@@ -5,6 +5,7 @@ import { KanbanMetrics as KanbanMetricsType } from '@/types/kanban';
 import { formatCurrency, formatPercentage, formatDays } from '@/utils/cardUtils';
 import { ChartBarIcon, CurrencyDollarIcon, ClockIcon, ArrowTrendingUpIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { t } from '@/lib/i18nScreens';
 
 interface KanbanMetricsProps {
   metrics: KanbanMetricsType;
@@ -13,35 +14,35 @@ interface KanbanMetricsProps {
 export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
   const metricCards = [
     {
-      title: 'Total Leads',
+      title: t('common.totalLeads'),
       value: metrics.totalLeads.toString(),
       icon: UserGroupIcon,
       color: 'text-brand-600',
       bgColor: 'bg-brand-100',
     },
     {
-      title: 'Valeur Totale',
+      title: t('common.valeurTotale'),
       value: formatCurrency(metrics.totalValue),
       icon: CurrencyDollarIcon,
       color: 'text-green-600',
       bgColor: 'bg-green-100',
     },
     {
-      title: 'Valeur Potentielle',
+      title: t('kanban.valeurPotentielle'),
       value: formatCurrency(metrics.potentialValue),
       icon: ArrowTrendingUpIcon,
       color: 'text-purple-600',
       bgColor: 'bg-purple-100',
     },
     {
-      title: 'Taux de Conversion',
+      title: t('common.tauxConversion'),
       value: formatPercentage(metrics.overallConversionRate),
       icon: ChartBarIcon,
       color: 'text-orange-600',
       bgColor: 'bg-orange-100',
     },
     {
-      title: 'Deal Moyen',
+      title: t('kanban.dealMoyen'),
       value: formatCurrency(metrics.averageDealSize),
       icon: CurrencyDollarIcon,
       color: 'text-indigo-600',
@@ -49,7 +50,7 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
     },
     // Not shown when it is not known
     ...(metrics.averageSalesCycle === undefined ? [] : [{
-      title: 'Cycle de Vente',
+      title: t('kanban.cycleVente'),
       value: formatDays(metrics.averageSalesCycle),
       icon: ClockIcon,
       color: 'text-red-600',
@@ -61,10 +62,10 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
     <div className="bg-white rounded-lg border border-gray-200 p-6">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-lg font-semibold text-gray-900">
-          Métriques du Pipeline
+          {t('kanban.metriquesPipeline')}
         </h2>
         <div className="text-sm text-gray-500">
-          Mise à jour en temps réel
+          {t('kanban.miseJourTempsReel')}
         </div>
       </div>
 
@@ -92,10 +93,10 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
         {metrics.leadCountByStage && Object.keys(metrics.leadCountByStage).length > 0 && (
           <div className="bg-white border border-gray-200 rounded-lg p-4">
             <h3 className="text-sm font-semibold text-gray-900 mb-4">
-            Leads par Étape
+            {t('kanban.leadsEtape')}
           </h3>
             <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={Object.entries(metrics.leadCountByStage).map(([stageId, count]) => ({ name: `Étape ${stageId}`, leads: count }))}>
+              <BarChart data={Object.entries(metrics.leadCountByStage).map(([stageId, count]) => ({ name: t('kanban.etape', { stageId }), leads: count }))}>
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip />
@@ -108,17 +109,17 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
         {/* Pie Chart: Status Distribution */}
         <div className="bg-white border border-gray-200 rounded-lg p-4">
           <h3 className="text-sm font-semibold text-gray-900 mb-4">
-            Répartition des Statuts
+            {t('kanban.repartitionStatuts')}
           </h3>
           <ResponsiveContainer width="100%" height={250}>
             <PieChart>
               <Pie
                 data={[
-                  { name: 'Ouverts', value: metrics.openLeads },
-                  { name: 'Qualifiés', value: metrics.qualifiedLeads },
-                  { name: 'En cours', value: metrics.inProgressLeads },
-                  { name: 'Gagnés', value: metrics.wonLeads },
-                  { name: 'Perdus', value: metrics.lostLeads }
+                  { name: t('kanban.ouverts'), value: metrics.openLeads },
+                  { name: t('common.qualifies'), value: metrics.qualifiedLeads },
+                  { name: t('common.cours'), value: metrics.inProgressLeads },
+                  { name: t('kanban.gagnes'), value: metrics.wonLeads },
+                  { name: t('kanban.perdus'), value: metrics.lostLeads }
                 ]}
                 cx="50%"
                 cy="50%"
@@ -147,10 +148,10 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
         {metrics.valueByStage && Object.keys(metrics.valueByStage).length > 0 && (
           <div className="bg-white border border-gray-200 rounded-lg p-4">
             <h3 className="text-sm font-semibold text-gray-900 mb-4">
-            Valeur par Étape
+            {t('kanban.valeurEtape')}
           </h3>
             <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={Object.entries(metrics.valueByStage).map(([stageId, value]) => ({ name: `Étape ${stageId}`, value }))}>
+              <BarChart data={Object.entries(metrics.valueByStage).map(([stageId, value]) => ({ name: t('kanban.etape', { stageId }), value }))}>
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip formatter={(value: number) => formatCurrency(value)} />
@@ -164,10 +165,10 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
         {metrics.conversionRatesByStage && Object.keys(metrics.conversionRatesByStage).length > 0 && (
           <div className="bg-white border border-gray-200 rounded-lg p-4">
             <h3 className="text-sm font-semibold text-gray-900 mb-4">
-            Taux de Conversion par Étape
+            {t('kanban.tauxConversionEtape')}
           </h3>
             <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={Object.entries(metrics.conversionRatesByStage).map(([stageId, rate]) => ({ name: `Étape ${stageId}`, rate }))}>
+              <BarChart data={Object.entries(metrics.conversionRatesByStage).map(([stageId, rate]) => ({ name: t('kanban.etape', { stageId }), rate }))}>
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} domain={[0, 100]} />
                 <Tooltip formatter={(value: number) => `${value}%`} />

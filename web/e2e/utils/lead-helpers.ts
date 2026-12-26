@@ -115,7 +115,7 @@ export async function searchLead(page: Page, searchTerm: string) {
  */
 export async function openLeadDetails(page: Page, leadName: string) {
   await goToLeadsPage(page);
-  await page.getByRole('button', { name: 'Basculer vers la vue Table' }).click();
+  await page.getByRole('button', { name: 'Basculer vers la vue Tableau' }).click();
   const row = page.locator('tr', { hasText: leadName }).first();
   await expect(row).toBeVisible({ timeout: 10000 });
   await row.getByRole('button', { name: 'Voir' }).click();

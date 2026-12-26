@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event'
-import { render, screen, requireItem } from '@/__tests__/utils/test-utils'
+import { render, screen, waitFor, requireItem } from '@/__tests__/utils/test-utils'
 import { TimelineView } from '@/components/views/TimelineView'
 import { ViewSelector, ViewSwitcher } from '@/components/views/ViewSelector'
 import { CalendarView } from '@/components/views/CalendarView'
@@ -80,10 +80,10 @@ describe('ViewSelector', () => {
     const onViewChange = jest.fn()
     render(<ViewSelector currentView="kanban" onViewChange={onViewChange} />)
     expect(screen.getByRole('button', { name: 'Basculer vers la vue Kanban' })).toBeInTheDocument()
-    expect(screen.getByText('Table')).toBeInTheDocument()
+    expect(screen.getByText('Tableau')).toBeInTheDocument()
     expect(screen.getByText('Timeline')).toBeInTheDocument()
-    expect(screen.getByText('Calendar')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Basculer vers la vue Table' }))
+    expect(screen.getByText('Calendrier')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Basculer vers la vue Tableau' }))
     expect(onViewChange).toHaveBeenCalledWith('table')
   })
 
@@ -91,7 +91,7 @@ describe('ViewSelector', () => {
     const user = userEvent.setup()
     const onViewChange = jest.fn()
     render(<ViewSwitcher currentView="table" onViewChange={onViewChange} />)
-    await user.click(screen.getByRole('button', { name: 'Basculer vers la vue Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Basculer vers la vue Calendrier' }))
     expect(onViewChange).toHaveBeenCalledWith('calendar')
   })
 })
@@ -157,7 +157,18 @@ describe('MondayTableView', () => {
   it('shows an empty table message', () => {
     render(<MondayTableView leads={[]} />)
     expect(screen.getByText('Aucun lead trouvé')).toBeInTheDocument()
-    expect(screen.getByText('0 leads')).toBeInTheDocument()
+    expect(screen.getByText('0 lead')).toBeInTheDocument()
+  })
+
+  it('filters the statuses by the words it shows', async () => {
+    const user = userEvent.setup()
+    render(<MondayTableView leads={[lead, secondLead]} />)
+
+    await user.click(screen.getByRole('button', { name: 'Filtrer par Statut' }))
+    await user.type(screen.getByPlaceholderText('Filtrer statut...'), 'ouv')
+
+    expect(await screen.findByText('Enterprise deal')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Startup deal')).not.toBeInTheDocument())
   })
 
   it('renders leads, selects rows, groups, and handles actions', async () => {
@@ -180,8 +191,8 @@ describe('MondayTableView', () => {
     await user.click(screen.getByRole('button', { name: 'Désélectionner tout' }))
 
     await user.selectOptions(screen.getByDisplayValue('Pas de regroupement'), 'status')
-    expect(screen.getByText('Open')).toBeInTheDocument()
-    await user.click(screen.getByText('Open'))
+    expect(screen.getByText('Ouvert')).toBeInTheDocument()
+    await user.click(screen.getByText('Ouvert'))
     expect(screen.getByText('Enterprise deal')).toBeInTheDocument()
 
     await user.selectOptions(screen.getByDisplayValue('Grouper par Statut'), '')

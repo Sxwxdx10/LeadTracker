@@ -1,6 +1,7 @@
 import React from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 export interface FilterPillProps {
   label: string;
@@ -110,7 +111,7 @@ const FilterPill = React.forwardRef<HTMLDivElement, FilterPillProps>(
               e.stopPropagation();
               onRemove?.();
             }}
-            aria-label={`Supprimer le filtre ${label}`}
+            aria-label={t('ui.supprimerFiltre', { label })}
           >
             <XMarkIcon className="h-3 w-3" />
           </button>

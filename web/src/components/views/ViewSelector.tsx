@@ -4,6 +4,7 @@ import React from 'react';
 import { ViewType, VIEW_CONFIGS } from '@/types/views';
 import { cn } from '@/lib/utils';
 import { Squares2X2Icon, TableCellsIcon, ChartBarIcon, CalendarIcon } from '@heroicons/react/24/outline';
+import { t } from '@/lib/i18nScreens';
 
 interface ViewSelectorProps {
   currentView: ViewType;
@@ -39,7 +40,7 @@ export function ViewSelector({ currentView, onViewChange, className }: ViewSelec
                 : "text-gray-600 hover:text-gray-900"
             )}
             title={config.description}
-            aria-label={`Basculer vers la vue ${config.name}`}
+            aria-label={t('views.basculerVersVue', { name: config.name })}
           >
             <Icon className="h-4 w-4" />
             <span className="hidden text-sm sm:inline">{config.name}</span>
@@ -69,7 +70,7 @@ export function ViewSwitcher({ currentView, onViewChange }: ViewSelectorProps) {
                 : "text-gray-600 hover:text-gray-900"
             )}
             title={config.name}
-            aria-label={`Basculer vers la vue ${config.name}`}
+            aria-label={t('views.basculerVersVue', { name: config.name })}
           >
             <Icon className="h-5 w-5" />
           </button>

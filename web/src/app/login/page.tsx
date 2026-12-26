@@ -3,6 +3,7 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { LanguageSelector } from '@/components/LanguageSelector';
 import { Logo } from '@/components/ui/logo';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoginRequest } from '@/types/auth';
@@ -10,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Loading from '@/components/ui/loading';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import { t } from '@/lib/i18n';
 
 const ErrorBoundaryDemo =
   process.env.NODE_ENV === 'development'
@@ -91,10 +93,11 @@ export default function LoginPage() {
               href="/"
               prefetch={false}
               className="flex items-center hover:opacity-80 transition-opacity"
-              aria-label="Retour à la page d'accueil"
+              aria-label={t('login.retourPageAccueil')}
             >
               <Logo />
             </Link>
+            <LanguageSelector showFlag={false} />
             </div>
           </div>
         </div>
@@ -103,16 +106,16 @@ export default function LoginPage() {
           <div className="max-w-md w-full space-y-8">
             <div>
               <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                Connexion à votre compte
+                {t('login.connexionCompte')}
               </h2>
               <p className="mt-2 text-center text-sm text-gray-600">
-                Ou{' '}
+                {t('login.ou')}{' '}
                 <Link
                   href="/register"
                   prefetch={false}
                   className="font-medium text-brand-600 hover:text-brand-500"
                 >
-                  créez un nouveau compte
+                  {t('login.creezNouveauCompte')}
                 </Link>
               </p>
             </div>
@@ -121,7 +124,7 @@ export default function LoginPage() {
               <div className="space-y-4">
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                    Adresse email
+                    {t('login.adresseEmail2')}
                   </label>
                   <Input
                     id="email"
@@ -132,13 +135,13 @@ export default function LoginPage() {
                     value={formData.email}
                     onChange={handleChange}
                     className="mt-1"
-                    placeholder="votre@email.com"
+                    placeholder={t('login.emailCom')}
                   />
                 </div>
                 
                 <div>
                   <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                    Mot de passe
+                    {t('login.libelleMotPasse')}
                   </label>
                   <Input
                     id="password"
@@ -149,13 +152,13 @@ export default function LoginPage() {
                     value={formData.password}
                     onChange={handleChange}
                     className="mt-1"
-                    placeholder="Votre mot de passe"
+                    placeholder={t('login.motPasse')}
                   />
                 </div>
                 
                 <div>
                   <label htmlFor="organizationDomain" className="block text-sm font-medium text-gray-700">
-                    Identifiant de l&apos;organisation
+                    {t('login.identifiantOrganisation2')}
                   </label>
                   <Input
                     id="organizationDomain"
@@ -165,10 +168,10 @@ export default function LoginPage() {
                     value={formData.organizationDomain}
                     onChange={handleChange}
                     className="mt-1"
-                    placeholder="demo-corp"
+                    placeholder={t('login.demoCorp')}
                   />
                   <p className="mt-1 text-xs text-gray-500">
-                    L&apos;identifiant de votre organisation (ex: demo-corp)
+                    {t('login.identifiantOrganisationExDemoCorp')}
                   </p>
                 </div>
                 
@@ -182,7 +185,7 @@ export default function LoginPage() {
                     className="h-4 w-4 text-brand-600 focus:ring-brand-500 border-gray-300 rounded"
                   />
                   <label htmlFor="rememberMe" className="ml-2 block text-sm text-gray-900">
-                    Se souvenir de moi
+                    {t('login.seSouvenirMoi')}
                   </label>
                 </div>
               </div>
@@ -197,11 +200,11 @@ export default function LoginPage() {
                 <Button
                   type="submit"
                   loading={isSubmitting}
-                  loadingText="Connexion..."
+                  loadingText={t('login.connexion')}
                   disabled={isSubmitting}
                   className="w-full"
                 >
-                  Se connecter
+                  {t('login.seConnecter')}
                 </Button>
               </div>
 
@@ -211,7 +214,7 @@ export default function LoginPage() {
                   prefetch={false}
                   className="text-sm text-brand-600 hover:text-brand-500"
                 >
-                  Mot de passe oublié ?
+                  {t('login.motPasseOublie')}
                 </Link>
                 
                 {/* Bouton de test temporaire pour l'ErrorBoundary - DÉSACTIVÉ */}

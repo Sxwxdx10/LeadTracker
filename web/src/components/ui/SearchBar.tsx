@@ -3,6 +3,7 @@ import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 export interface SearchBarProps {
   value: string;
@@ -16,7 +17,7 @@ export interface SearchBarProps {
 export function SearchBar({
   value,
   onChange,
-  placeholder = "Rechercher des leads...",
+  placeholder = t('ui.rechercherLeads'),
   className,
   showClearButton = true,
   inputProps,
@@ -46,7 +47,7 @@ export function SearchBar({
             variant="ghost"
             size="sm"
             onClick={handleClear}
-            aria-label="Effacer la recherche"
+            aria-label={t('ui.effacerRecherche')}
             className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 rounded-full hover:bg-gray-100"
           >
             <XMarkIcon className="h-4 w-4 text-gray-400" />

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { InviteUserDto, Role, USER_ROLES, ROLE_DISPLAY_NAMES } from '@/types/user';
+import { t } from '@/lib/i18nScreens';
 
 interface InviteUserModalProps {
   isOpen: boolean;
@@ -66,21 +67,21 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
     const newErrors: FormErrors = {};
 
     if (!formData.firstName.trim()) {
-      newErrors.firstName = 'Le prénom est requis';
+      newErrors.firstName = t('common.prenomRequis');
     }
 
     if (!formData.lastName.trim()) {
-      newErrors.lastName = 'Le nom est requis';
+      newErrors.lastName = t('common.nomRequis');
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = 'L\'email est requis';
+      newErrors.email = t('common.emailRequis');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Format d\'email invalide';
+      newErrors.email = t('users.formatEmailInvalide');
     }
 
     if (formData.roles.length === 0) {
-      newErrors.roles = 'Au moins un rôle doit être sélectionné';
+      newErrors.roles = t('users.moinsRoleDoitEtreSelectionne');
     }
 
     setErrors(newErrors);
@@ -99,7 +100,7 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
     try {
       const selectedRole = formData.roles[0];
       if (!selectedRole) {
-        setErrors(prev => ({ ...prev, roles: 'Au moins un rôle doit être sélectionné' }));
+        setErrors(prev => ({ ...prev, roles: t('users.moinsRoleDoitEtreSelectionne') }));
         setIsSubmitting(false);
         return;
       }
@@ -148,7 +149,7 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Inviter un utilisateur"
+      title={t('users.inviterUtilisateur')}
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -156,14 +157,14 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 mb-1">
-              Prénom *
+              {t('common.prenom')}
             </label>
             <Input
               id="firstName"
               type="text"
               value={formData.firstName}
               onChange={(e) => handleInputChange('firstName', e.target.value)}
-              placeholder="John"
+              placeholder={t('users.john')}
               error={!!errors.firstName}
               disabled={isSubmitting}
             />
@@ -174,14 +175,14 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
 
           <div>
             <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 mb-1">
-              Nom *
+              {t('common.nom2')}
             </label>
             <Input
               id="lastName"
               type="text"
               value={formData.lastName}
               onChange={(e) => handleInputChange('lastName', e.target.value)}
-              placeholder="Doe"
+              placeholder={t('users.doe')}
               error={!!errors.lastName}
               disabled={isSubmitting}
             />
@@ -194,14 +195,14 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
         {/* Email */}
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-            Adresse email *
+            {t('common.adresseEmail')}
           </label>
           <Input
             id="email"
             type="email"
             value={formData.email}
             onChange={(e) => handleInputChange('email', e.target.value)}
-            placeholder="john.doe@example.com"
+            placeholder={t('users.johnDoeExampleCom')}
             error={!!errors.email}
             disabled={isSubmitting}
           />
@@ -213,14 +214,14 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
         {/* Poste */}
         <div>
           <label htmlFor="jobTitle" className="block text-sm font-medium text-gray-700 mb-1">
-            Poste (optionnel)
+            {t('common.posteOptionnel')}
           </label>
           <Input
             id="jobTitle"
             type="text"
             value={formData.jobTitle}
             onChange={(e) => handleInputChange('jobTitle', e.target.value)}
-            placeholder="Commercial Senior"
+            placeholder={t('users.commercialSenior')}
             disabled={isSubmitting}
           />
         </div>
@@ -228,13 +229,13 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
         {/* Rôles */}
         <div>
           <label htmlFor="roles" className="block text-sm font-medium text-gray-700 mb-1">
-            Rôles *
+            {t('users.roles')}
           </label>
           <Select
             value={formData.roles}
             onChange={(value) => handleInputChange('roles', value)}
             options={roleOptions}
-            placeholder="Sélectionner les rôles"
+            placeholder={t('users.selectionnerRoles')}
             multiple
             error={!!errors.roles}
             disabled={isBusy}
@@ -243,7 +244,7 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
             <p className="text-sm text-red-600 mt-1">{errors.roles}</p>
           )}
           <p className="text-sm text-gray-500 mt-1">
-            L&apos;utilisateur recevra un email d&apos;invitation avec un lien pour créer son mot de passe.
+            {t('users.utilisateurRecevraEmailInvitationLien')}
           </p>
         </div>
 
@@ -255,14 +256,14 @@ export const InviteUserModal: React.FC<InviteUserModalProps> = ({
             onClick={onClose}
             disabled={isSubmitting}
           >
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button
             type="submit"
             loading={isSubmitting}
-            loadingText="Invitation en cours..."
+            loadingText={t('users.invitationCours')}
           >
-            Envoyer l&apos;invitation
+            {t('common.envoyerInvitation')}
           </Button>
         </div>
       </form>

@@ -10,6 +10,7 @@ import { DeleteStageDialog } from '@/components/kanban/DeleteStageDialog';
 import { stageKeys } from '@/hooks/useLeads';
 import type { Stage } from '@/types/lead';
 import { useToast } from '@/hooks/useToast';
+import { t } from '@/lib/i18nScreens';
 
 export default function StagesManagementPage() {
   const toast = useToast();
@@ -26,7 +27,7 @@ export default function StagesManagementPage() {
       setError(null);
       setStages(await stagesApi.getStages());
     } catch {
-      setError('Impossible de charger les étapes.');
+      setError(t('stages.impossibleChargerEtapes'));
     } finally {
       setLoading(false);
     }
@@ -43,9 +44,9 @@ export default function StagesManagementPage() {
       setName('');
       void queryClient.invalidateQueries({ queryKey: stageKeys.all }); // The board and the filters show it at once
       await loadStages();
-      toast.success('Étape créée', 'La nouvelle étape est dans le pipeline.');
+      toast.success(t('stages.etapeCreee'), t('stages.nouvelleEtapePipeline'));
     } catch {
-      toast.error('Erreur', "Impossible de créer l'étape.");
+      toast.error(t('common.error'), t('stages.impossibleCreerEtape'));
     }
   };
 
@@ -60,7 +61,7 @@ export default function StagesManagementPage() {
       void queryClient.invalidateQueries({ queryKey: stageKeys.all });
       await loadStages();
     } catch {
-      toast.error('Erreur', "Impossible de renommer l'étape.");
+      toast.error(t('common.error'), t('stages.impossibleRenommerEtape'));
     }
   };
 
@@ -68,16 +69,16 @@ export default function StagesManagementPage() {
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Étapes du pipeline</h1>
-          <p className="text-sm text-gray-600">Ces étapes viennent de votre organisation.</p>
+          <h1 className="text-2xl font-bold text-gray-900">{t('common.etapesPipeline')}</h1>
+          <p className="text-sm text-gray-600">{t('stages.etapesViennentOrganisation')}</p>
         </div>
 
         <div className="flex gap-2">
-          <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nouvelle étape" />
-          <Button type="button" onClick={() => void createStage()}>Ajouter</Button>
+          <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={t('stages.nouvelleEtape')} />
+          <Button type="button" onClick={() => void createStage()}>{t('common.add')}</Button>
         </div>
 
-        {loading && <p className="text-sm text-gray-600">Chargement des étapes...</p>}
+        {loading && <p className="text-sm text-gray-600">{t('stages.chargementEtapes')}</p>}
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <ul className="space-y-2">
@@ -88,13 +89,13 @@ export default function StagesManagementPage() {
                 defaultValue={stage.name}
                 onBlur={(event) => void renameStage(stage, event.target.value)}
               />
-              <span className="whitespace-nowrap text-xs text-gray-500">Ordre {stage.order}</span>
+              <span className="whitespace-nowrap text-xs text-gray-500">{t('stages.ordre', { order: stage.order })}</span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                aria-label={`Supprimer l'étape ${stage.name}`}
-                title="Supprimer"
+                aria-label={t('stages.supprimerEtape', { name: stage.name })}
+                title={t('common.delete')}
                 onClick={() => setStageToDelete(stage)}
               >
                 <Trash2 className="h-4 w-4 text-red-600" aria-hidden="true" />

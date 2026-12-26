@@ -118,7 +118,7 @@ describe('LanguageContext', () => {
     expect(document.documentElement.lang).toBe('fr')
   })
 
-  it('detects a supported browser language when nothing is stored', async () => {
+  it('starts in French, even in an English browser, when nothing is stored', async () => {
     Object.defineProperty(window.navigator, 'language', {
       configurable: true,
       value: 'en-US',
@@ -127,8 +127,10 @@ describe('LanguageContext', () => {
       <LanguageProvider>{children}</LanguageProvider>
     )
 
+    document.documentElement.lang = ''
     const { result } = renderHook(() => useLanguage(), { wrapper })
-    await waitFor(() => expect(result.current.language).toBe('en'))
+    await waitFor(() => expect(document.documentElement.lang).toBe('fr'))
+    expect(result.current.language).toBe('fr')
   })
 
   it('keeps the default language when the stored and browser values are unsupported', async () => {

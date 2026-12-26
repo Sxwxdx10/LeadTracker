@@ -9,16 +9,17 @@ import { Input } from '@/components/ui/input';
 import { useLead, useUpdateLead, useStages } from '@/hooks/useLeads';
 import { UpdateLeadDto, LeadStatusOption } from '@/types/lead';
 import { Skeleton } from '@/components/ui/skeleton';
+import { t } from '@/lib/i18nScreens';
 
 type EditLeadFormData = UpdateLeadDto;
 
 const LEAD_STATUSES: { value: LeadStatusOption; label: string }[] = [
-  { value: 'Open', label: 'Ouvert' },
-  { value: 'InProgress', label: 'En cours' },
-  { value: 'Qualified', label: 'Qualifié' },
-  { value: 'Unqualified', label: 'Non qualifié' },
-  { value: 'Won', label: 'Gagné' },
-  { value: 'Lost', label: 'Perdu' },
+  { value: 'Open', get label() { return t('common.ouvert'); } },
+  { value: 'InProgress', get label() { return t('common.cours'); } },
+  { value: 'Qualified', get label() { return t('common.qualifie'); } },
+  { value: 'Unqualified', get label() { return t('common.nonQualifie'); } },
+  { value: 'Won', get label() { return t('common.gagne'); } },
+  { value: 'Lost', get label() { return t('common.perdu'); } },
 ];
 
 export default function EditLeadPage() {
@@ -130,12 +131,12 @@ export default function EditLeadPage() {
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-12">
-            <div className="text-red-600 mb-2">Erreur lors du chargement du lead</div>
+            <div className="text-red-600 mb-2">{t('leads.erreurLorsChargementLead')}</div>
             <div className="text-gray-500 text-sm mb-4">
-              {error instanceof Error ? error.message : 'Lead introuvable'}
+              {error instanceof Error ? error.message : t('leads.leadIntrouvable')}
             </div>
             <Button onClick={handleBack} variant="outline">
-              Retour
+              {t('common.back')}
             </Button>
           </div>
         </div>
@@ -157,13 +158,13 @@ export default function EditLeadPage() {
                 className="flex items-center gap-2"
               >
                 <ArrowLeftIcon className="h-4 w-4" />
-                Retour
+                {t('common.back')}
               </Button>
               
               <div className="hidden h-6 w-px bg-gray-300 sm:block" />
               
               <div className="min-w-0">
-                <h1 className="truncate text-xl font-bold text-gray-900 sm:text-2xl">Modifier le lead</h1>
+                <h1 className="truncate text-xl font-bold text-gray-900 sm:text-2xl">{t('leads.modifierLead')}</h1>
                 <p className="text-sm text-gray-600">
                   {lead.firstName} {lead.lastName}
                   {lead.company && ` • ${lead.company}`}
@@ -179,19 +180,19 @@ export default function EditLeadPage() {
           {/* Informations de base */}
           <div className="bg-white shadow-sm rounded-lg p-6">
             <h3 className="text-lg font-medium text-gray-900 mb-6">
-              Informations de base
+              {t('leads.informationsBase')}
             </h3>
             
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
                 <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
-                  Titre du lead *
+                  {t('leads.titreLead')}
                 </label>
                 <Input
                   id="title"
                   type="text"
-                  {...register('title', { required: 'Le titre est requis' })}
-                  placeholder="Ex: Nouveau client potentiel"
+                  {...register('title', { required: t('common.titreRequis') })}
+                  placeholder={t('leads.exNouveauClientPotentiel')}
                 />
                 {errors.title && (
                   <p className="mt-1 text-sm text-red-600">{errors.title.message}</p>
@@ -200,14 +201,14 @@ export default function EditLeadPage() {
 
               <div>
                 <label htmlFor="stageId" className="block text-sm font-medium text-gray-700 mb-2">
-                  Étape *
+                  {t('leads.etape')}
                 </label>
                 <select
                   id="stageId"
-                  {...register('stageId', { required: 'L\'étape est requise' })}
+                  {...register('stageId', { required: t('leads.etapeRequise') })}
                   className="flex h-10 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
                 >
-                  <option value="">Sélectionner une étape</option>
+                  <option value="">{t('leads.selectionnerEtape')}</option>
                   {stages?.map((stage) => (
                     <option key={stage.id} value={stage.id}>
                       {stage.name}
@@ -221,13 +222,13 @@ export default function EditLeadPage() {
 
               <div>
                 <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 mb-2">
-                  Prénom *
+                  {t('common.prenom')}
                 </label>
                 <Input
                   id="firstName"
                   type="text"
-                  {...register('firstName', { required: 'Le prénom est requis' })}
-                  placeholder="Jean"
+                  {...register('firstName', { required: t('common.prenomRequis') })}
+                  placeholder={t('common.jean')}
                 />
                 {errors.firstName && (
                   <p className="mt-1 text-sm text-red-600">{errors.firstName.message}</p>
@@ -236,13 +237,13 @@ export default function EditLeadPage() {
 
               <div>
                 <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 mb-2">
-                  Nom de famille *
+                  {t('leads.nomFamille')}
                 </label>
                 <Input
                   id="lastName"
                   type="text"
-                  {...register('lastName', { required: 'Le nom de famille est requis' })}
-                  placeholder="Dupont"
+                  {...register('lastName', { required: t('leads.nomFamilleRequis') })}
+                  placeholder={t('common.dupont')}
                 />
                 {errors.lastName && (
                   <p className="mt-1 text-sm text-red-600">{errors.lastName.message}</p>
@@ -251,19 +252,19 @@ export default function EditLeadPage() {
 
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                  Email *
+                  {t('common.email')}
                 </label>
                 <Input
                   id="email"
                   type="email"
                   {...register('email', { 
-                    required: 'L\'email est requis',
+                    required: t('common.emailRequis'),
                     pattern: {
                       value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                      message: 'Adresse email invalide'
+                      message: t('leads.adresseEmailInvalide')
                     }
                   })}
-                  placeholder="jean.dupont@exemple.com"
+                  placeholder={t('leads.jeanDupontExempleCom')}
                 />
                 {errors.email && (
                   <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
@@ -272,7 +273,7 @@ export default function EditLeadPage() {
 
               <div>
                 <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 mb-2">
-                  Téléphone
+                  {t('common.telephone')}
                 </label>
                 <Input
                   id="phoneNumber"
@@ -280,7 +281,7 @@ export default function EditLeadPage() {
                   {...register('phoneNumber', {
                     pattern: {
                       value: /^\+[1-9]\d{7,14}$/,
-                      message: 'Format requis: + et 8 a 15 chiffres'
+                      message: t('leads.formatRequis815Chiffres')
                     }
                   })}
                   placeholder="+15551234567"
@@ -292,14 +293,14 @@ export default function EditLeadPage() {
 
               <div>
                 <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-2">
-                  Statut *
+                  {t('leads.statut')}
                 </label>
                 <select
                   id="status"
-                  {...register('status', { required: 'Le statut est requis' })}
+                  {...register('status', { required: t('leads.statutRequis') })}
                   className="flex h-10 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
                 >
-                  <option value="">Sélectionner un statut</option>
+                  <option value="">{t('leads.selectionnerStatut')}</option>
                   {LEAD_STATUSES.map((status) => (
                     <option key={status.value} value={status.value}>
                       {status.label}
@@ -316,43 +317,43 @@ export default function EditLeadPage() {
           {/* Informations entreprise */}
           <div className="bg-white shadow-sm rounded-lg p-6">
             <h3 className="text-lg font-medium text-gray-900 mb-6">
-              Informations entreprise
+              {t('leads.informationsEntreprise')}
             </h3>
             
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
                 <label htmlFor="company" className="block text-sm font-medium text-gray-700 mb-2">
-                  Entreprise
+                  {t('common.entreprise')}
                 </label>
                 <Input
                   id="company"
                   type="text"
                   {...register('company')}
-                  placeholder="Nom de l'entreprise"
+                  placeholder={t('leads.nomEntreprise')}
                 />
               </div>
 
               <div>
                 <label htmlFor="jobTitle" className="block text-sm font-medium text-gray-700 mb-2">
-                  Poste
+                  {t('common.poste')}
                 </label>
                 <Input
                   id="jobTitle"
                   type="text"
                   {...register('jobTitle')}
-                  placeholder="Directeur commercial"
+                  placeholder={t('leads.directeurCommercial')}
                 />
               </div>
 
               <div>
                 <label htmlFor="source" className="block text-sm font-medium text-gray-700 mb-2">
-                  Source
+                  {t('common.source')}
                 </label>
                 <Input
                   id="source"
                   type="text"
                   {...register('source')}
-                  placeholder="Site web, référence, etc."
+                  placeholder={t('leads.siteWebReferenceEtc')}
                 />
               </div>
             </div>
@@ -361,13 +362,13 @@ export default function EditLeadPage() {
           {/* Informations commerciales */}
           <div className="bg-white shadow-sm rounded-lg p-6">
             <h3 className="text-lg font-medium text-gray-900 mb-6">
-              Informations commerciales
+              {t('leads.informationsCommerciales')}
             </h3>
             
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
                 <label htmlFor="estimatedValue" className="block text-sm font-medium text-gray-700 mb-2">
-                  Valeur estimée (CAD)
+                  {t('leads.valeurEstimeeCad')}
                 </label>
                 <Input
                   id="estimatedValue"
@@ -376,7 +377,7 @@ export default function EditLeadPage() {
                   min="0"
                   {...register('estimatedValue', { 
                     valueAsNumber: true,
-                    min: { value: 0, message: 'La valeur doit être positive' }
+                    min: { value: 0, message: t('leads.valeurDoitEtrePositive') }
                   })}
                   placeholder="50000"
                 />
@@ -387,7 +388,7 @@ export default function EditLeadPage() {
 
               <div>
                 <label htmlFor="probability" className="block text-sm font-medium text-gray-700 mb-2">
-                  Probabilité (%)
+                  {t('common.probabilite')}
                 </label>
                 <div className="space-y-2">
                   <Input
@@ -407,7 +408,7 @@ export default function EditLeadPage() {
 
               <div>
                 <label htmlFor="expectedCloseDate" className="block text-sm font-medium text-gray-700 mb-2">
-                  Date de clôture prévue
+                  {t('common.dateCloturePrevue')}
                 </label>
                 <Input
                   id="expectedCloseDate"
@@ -421,19 +422,19 @@ export default function EditLeadPage() {
           {/* Notes */}
           <div className="bg-white shadow-sm rounded-lg p-6">
             <h3 className="text-lg font-medium text-gray-900 mb-6">
-              Notes
+              {t('common.notes')}
             </h3>
             
             <div>
               <label htmlFor="notes" className="block text-sm font-medium text-gray-700 mb-2">
-                Notes et commentaires
+                {t('leads.notesCommentaires')}
               </label>
               <textarea
                 id="notes"
                 rows={4}
                 {...register('notes')}
                 className="flex w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
-                placeholder="Informations supplémentaires sur ce lead..."
+                placeholder={t('leads.informationsSupplementairesLead')}
               />
             </div>
           </div>
@@ -445,7 +446,7 @@ export default function EditLeadPage() {
               variant="outline"
               onClick={handleBack}
             >
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -457,7 +458,7 @@ export default function EditLeadPage() {
               ) : (
                 <CheckIcon className="h-4 w-4" />
               )}
-              Sauvegarder les modifications
+              {t('leads.sauvegarderModifications')}
             </Button>
           </div>
         </form>

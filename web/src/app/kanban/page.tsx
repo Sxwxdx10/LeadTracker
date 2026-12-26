@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSignalR } from '@/hooks/useSignalR';
 import { useLeads, useStages } from '@/hooks/useLeads';
 import Loading from '@/components/ui/loading';
+import { t } from '@/lib/i18nScreens';
 
 export default function KanbanPage() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -32,10 +33,10 @@ export default function KanbanPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">
-            Accès non autorisé
+            {t('kanban.accesNonAutorise')}
           </h1>
           <p className="text-gray-600">
-            Vous devez être connecté pour accéder au tableau Kanban.
+            {t('kanban.devezEtreConnecteAccederTableau')}
           </p>
         </div>
       </div>

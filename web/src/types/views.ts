@@ -13,31 +13,31 @@ export interface ViewConfig {
 export const VIEW_CONFIGS: ViewConfig[] = [
   {
     id: 'kanban',
-    name: 'Kanban',
+    get name() { return t('common.kanban'); },
     type: 'kanban',
     icon: 'Squares2X2Icon',
-    description: 'Visualize leads in a card-based workflow'
+    get description() { return t('common.visualizeLeadsInCardBased'); }
   },
   {
     id: 'table',
-    name: 'Table',
+    get name() { return t('common.table'); },
     type: 'table',
     icon: 'TableCellsIcon',
-    description: 'View leads in a detailed table format'
+    get description() { return t('common.viewLeadsInDetailedTable'); }
   },
   {
     id: 'timeline',
-    name: 'Timeline',
+    get name() { return t('common.timeline'); },
     type: 'timeline',
     icon: 'ChartBarIcon',
-    description: 'Timeline view with Gantt-style visualization'
+    get description() { return t('common.timelineViewWithGanttStyle'); }
   },
   {
     id: 'calendar',
-    name: 'Calendar',
+    get name() { return t('common.calendar'); },
     type: 'calendar',
     icon: 'CalendarIcon',
-    description: 'Calendar view for scheduled activities'
+    get description() { return t('common.calendarViewForScheduledActivities'); }
   }
 ];
 
@@ -144,4 +144,5 @@ export interface SavedView {
 
 // Reference to swim lanes (import from swimlanes.ts)
 import type { SwimLaneConfig } from './swimlanes';
+import { t } from '@/lib/i18nScreens';
 

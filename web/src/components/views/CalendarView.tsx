@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { Lead } from '@/types/lead';
 import { cn, formatAmount } from '@/lib/utils';
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
+import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
+import { getLocale, t } from '@/lib/i18nScreens';
 
 interface CalendarViewProps {
   leads: Lead[];
@@ -104,12 +106,14 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
   const monthDays = getMonthDays();
   const weekDays = getWeekDays();
   const dayLeads = getDayLeads();
-  const monthNames = [
-    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
-  ];
-  const dayNames = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
-  const dayNamesFull = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+  // January 2023 starts on a Sunday
+  const calendarName = (date: Date, options: Intl.DateTimeFormatOptions) => {
+    const name = new Intl.DateTimeFormat(getLocale(), options).format(date).replace('.', '');
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  };
+  const monthNames = Array.from({ length: 12 }, (_, month) => calendarName(new Date(2023, month, 1), { month: 'long' }));
+  const dayNames = Array.from({ length: 7 }, (_, day) => calendarName(new Date(2023, 0, day + 1), { weekday: 'short' }));
+  const dayNamesFull = Array.from({ length: 7 }, (_, day) => calendarName(new Date(2023, 0, day + 1), { weekday: 'long' }));
 
   const isToday = (date: Date | null) => {
     if (!date) return false;
@@ -155,7 +159,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                     : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 )}
               >
-                {mode === 'month' ? 'Mois' : mode === 'week' ? 'Semaine' : 'Jour'}
+                {mode === 'month' ? t('views.mois') : mode === 'week' ? t('views.semaine') : t('views.jour')}
               </button>
             ))}
           </div>
@@ -166,7 +170,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
           <button
             onClick={() => navigateDate('prev')}
             className="p-2 rounded-md hover:bg-gray-100 transition-colors"
-            aria-label="Date précédente"
+            aria-label={t('views.datePrecedente')}
           >
             <ChevronLeftIcon className="h-5 w-5 text-gray-600" />
           </button>
@@ -175,13 +179,13 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
             onClick={goToToday}
             className="px-3 py-1 rounded-md bg-brand-600 text-white text-sm hover:bg-brand-700 transition-colors"
           >
-            Aujourd&apos;hui
+            {t('common.aujourdHui')}
           </button>
           
           <button
             onClick={() => navigateDate('next')}
             className="p-2 rounded-md hover:bg-gray-100 transition-colors"
-            aria-label="Date suivante"
+            aria-label={t('views.dateSuivante')}
           >
             <ChevronRightIcon className="h-5 w-5 text-gray-600" />
           </button>
@@ -253,7 +257,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                         
                         {dateLeads.length > 3 && (
                           <div className="text-xs text-gray-500 text-center">
-                            +{dateLeads.length - 3} autres
+                            {t('views.autres', { count: dateLeads.length - 3 })}
                           </div>
                         )}
                       </div>
@@ -309,7 +313,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                   <div className="space-y-1">
                     {dateLeads.length === 0 ? (
                       <div className="text-xs text-gray-400 text-center py-4">
-                        Aucun lead
+                        {t('common.aucunLead')}
                       </div>
                     ) : (
                       dateLeads.map((lead) => {
@@ -387,9 +391,9 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
             {dayLeads.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-gray-500">
                 <CalendarIcon className="h-16 w-16 mb-4" />
-                <p className="text-lg font-medium">Aucun lead pour ce jour</p>
+                <p className="text-lg font-medium">{t('views.aucunLeadJour')}</p>
                 <p className="text-sm text-gray-400">
-                  Aucun lead n&apos;a de date de clôture prévue pour cette date
+                  {t('views.aucunLeadDateCloturePrevue')}
                 </p>
               </div>
             ) : (
@@ -425,44 +429,44 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                               statusColors[lead.status as keyof typeof statusColors] || 
                               'bg-gray-200 text-gray-800'
                             )}>
-                              {lead.status}
+                              {leadStatusLabels[lead.status] ?? lead.status}
                             </span>
                           </div>
                           
                           <div className="grid grid-cols-2 gap-4 text-sm">
                             {lead.company && (
                               <div>
-                                <span className="text-gray-500">Entreprise:</span>{' '}
+                                <span className="text-gray-500">{t('views.entreprise')}</span>{' '}
                                 <span className="font-medium">{lead.company}</span>
                               </div>
                             )}
                             {lead.email && (
                               <div>
-                                <span className="text-gray-500">Email:</span>{' '}
+                                <span className="text-gray-500">{t('common.email3')}</span>{' '}
                                 <span className="font-medium">{lead.email}</span>
                               </div>
                             )}
                             {lead.phoneNumber && (
                               <div>
-                                <span className="text-gray-500">Téléphone:</span>{' '}
+                                <span className="text-gray-500">{t('common.telephone2')}</span>{' '}
                                 <span className="font-medium">{lead.phoneNumber}</span>
                               </div>
                             )}
                             {lead.estimatedValue != null && (
                               <div>
-                                <span className="text-gray-500">Valeur estimée:</span>{' '}
+                                <span className="text-gray-500">{t('views.valeurEstimee')}</span>{' '}
                                 <span className="font-medium">{formatAmount(lead.estimatedValue)}</span>
                               </div>
                             )}
                             {lead.probability != null && (
                               <div>
-                                <span className="text-gray-500">Probabilité:</span>{' '}
+                                <span className="text-gray-500">{t('views.probabilite')}</span>{' '}
                                 <span className="font-medium">{lead.probability}%</span>
                               </div>
                             )}
                             {lead.source && (
                               <div>
-                                <span className="text-gray-500">Source:</span>{' '}
+                                <span className="text-gray-500">{t('views.source')}</span>{' '}
                                 <span className="font-medium">{lead.source}</span>
                               </div>
                             )}

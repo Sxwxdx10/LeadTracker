@@ -1,4 +1,5 @@
 import { KanbanLead } from '@/types/kanban';
+import { t } from '@/lib/i18nScreens';
 
 /**
  * Generate user initials from name
@@ -82,9 +83,9 @@ export { formatAmount as formatCurrency } from '@/lib/utils';
  * Format days
  */
 export const formatDays = (days: number): string => {
-  if (days < 1) return '< 1 jour';
-  if (days === 1) return '1 jour';
-  return `${Math.round(days)} jours`;
+  if (days < 1) return t('common.moinsUnJour');
+  if (days === 1) return t('common.unJour');
+  return t('common.jours', { days: Math.round(days) });
 };
 
 /**
@@ -132,12 +133,12 @@ export const getRelativeTime = (dateString?: string): string => {
   const now = new Date();
   const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
   
-  if (diffInSeconds < 60) return 'À l\'instant';
-  if (diffInSeconds < 3600) return `Il y a ${Math.floor(diffInSeconds / 60)} min`;
-  if (diffInSeconds < 86400) return `Il y a ${Math.floor(diffInSeconds / 3600)} h`;
-  if (diffInSeconds < 2592000) return `Il y a ${Math.floor(diffInSeconds / 86400)} j`;
-  if (diffInSeconds < 31536000) return `Il y a ${Math.floor(diffInSeconds / 2592000)} mois`;
-  return `Il y a ${Math.floor(diffInSeconds / 31536000)} an(s)`;
+  if (diffInSeconds < 60) return t('common.instant');
+  if (diffInSeconds < 3600) return t('common.ilYMin', { diffInSeconds: Math.floor(diffInSeconds / 60) });
+  if (diffInSeconds < 86400) return t('common.ilYH', { diffInSeconds: Math.floor(diffInSeconds / 3600) });
+  if (diffInSeconds < 2592000) return t('common.ilYJ', { diffInSeconds: Math.floor(diffInSeconds / 86400) });
+  if (diffInSeconds < 31536000) return t('common.ilYMois', { diffInSeconds: Math.floor(diffInSeconds / 2592000) });
+  return t('common.ilYAn', { diffInSeconds: Math.floor(diffInSeconds / 31536000) });
 };
 
 /**

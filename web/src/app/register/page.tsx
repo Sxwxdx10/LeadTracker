@@ -11,11 +11,15 @@ import { Input } from '@/components/ui/input';
 import Loading from '@/components/ui/loading';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { browserTimeZone } from '@/lib/timeZones';
+import { t } from '@/lib/i18nScreens';
 
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { register, registerWithInvitation, isAuthenticated, isLoading, error, clearError } = useAuth();
+
+  // An error from another page, or written in the language used before
+  useEffect(() => clearError(), []);
   
   const [invitationToken, setInvitationToken] = useState<string | null>(null);
   const [invitationData, setInvitationData] = useState<InvitationValidationResponse['invitation'] | null>(null);
@@ -63,10 +67,10 @@ function RegisterForm() {
           organizationDomain: response.invitation!.organization.domain,
         }));
       } else {
-        setInvitationError(response.message || 'Ce lien d\'invitation est invalide ou a expiré.');
+        setInvitationError(response.message || t('register.lienInvitationInvalideOuExpire'));
       }
     } catch (error: any) {
-      setInvitationError('Erreur lors de la validation de l\'invitation. Veuillez réessayer.');
+      setInvitationError(t('register.erreurLorsValidationInvitationVeuillez'));
       console.error('Error validating invitation:', error);
     } finally {
       setIsValidatingInvitation(false);
@@ -88,13 +92,13 @@ function RegisterForm() {
 
     // Validation des mots de passe
     if (formData.password !== formData.confirmPassword) {
-      setPasswordError('Les mots de passe ne correspondent pas');
+      setPasswordError(t('common.motsPasseNeCorrespondentPas'));
       setIsSubmitting(false);
       return;
     }
 
     if (formData.password.length < 8) {
-      setPasswordError('Le mot de passe doit contenir au moins 8 caractères');
+      setPasswordError(t('common.motPasseDoitContenirMoins'));
       setIsSubmitting(false);
       return;
     }
@@ -159,21 +163,21 @@ function RegisterForm() {
         <div className="max-w-md w-full space-y-8">
           <div>
             <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-              {isInvitationMode ? 'Accepter l\'invitation' : 'Créer un nouveau compte'}
+              {isInvitationMode ? t('register.accepterInvitation') : t('common.creerNouveauCompte')}
             </h2>
             <p className="mt-2 text-center text-sm text-gray-600">
               {isInvitationMode ? (
                 <>
-                  Vous avez été invité à rejoindre <strong>{invitationData?.organization.name}</strong>
+                  {t('register.avezEteInviteRejoindre')} <strong>{invitationData?.organization.name}</strong>
                 </>
               ) : (
                 <>
-                  Ou{' '}
+                  {t('login.ou')}{' '}
                   <Link
                     href="/login"
                     className="font-medium text-brand-600 hover:text-brand-500"
                   >
-                    connectez-vous à votre compte existant
+                    {t('register.connectezCompteExistant')}
                   </Link>
                 </>
               )}
@@ -187,7 +191,7 @@ function RegisterForm() {
                   </div>
                   <div className="ml-3">
                     <p className="text-sm text-brand-700">
-                      <strong>Invitation reçue</strong> - Complétez votre inscription pour rejoindre l&apos;organisation.
+                      <strong>{t('register.invitationRecue')}</strong> {t('register.completezInscriptionRejoindreOrganisation')}
                     </p>
                   </div>
                 </div>
@@ -200,7 +204,7 @@ function RegisterForm() {
               <p className="text-sm text-red-600">{invitationError}</p>
               <p className="text-sm text-red-600 mt-2">
                 <Link href="/register" className="underline">
-                  Créer un nouveau compte
+                  {t('common.creerNouveauCompte')}
                 </Link>
               </p>
             </div>
@@ -213,7 +217,7 @@ function RegisterForm() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="firstName" className="block text-sm font-medium text-gray-700">
-                      Prénom
+                      {t('common.prenom2')}
                     </label>
                     <Input
                       id="firstName"
@@ -224,13 +228,13 @@ function RegisterForm() {
                       onChange={handleChange}
                       disabled={isInvitationMode}
                       className="mt-1"
-                      placeholder="Jean"
+                      placeholder={t('common.jean')}
                     />
                   </div>
                   
                   <div>
                     <label htmlFor="lastName" className="block text-sm font-medium text-gray-700">
-                      Nom
+                      {t('common.nom')}
                     </label>
                     <Input
                       id="lastName"
@@ -241,14 +245,14 @@ function RegisterForm() {
                       onChange={handleChange}
                       disabled={isInvitationMode}
                       className="mt-1"
-                      placeholder="Dupont"
+                      placeholder={t('common.dupont')}
                     />
                   </div>
                 </div>
                 
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                    Adresse email
+                    {t('login.adresseEmail2')}
                   </label>
                   <Input
                     id="email"
@@ -260,13 +264,13 @@ function RegisterForm() {
                     onChange={handleChange}
                     disabled={isInvitationMode}
                     className="mt-1"
-                    placeholder="jean.dupont@email.com"
+                    placeholder={t('register.jeanDupontEmailCom')}
                   />
                 </div>
                 
                 <div>
                   <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                    Mot de passe
+                    {t('login.libelleMotPasse')}
                   </label>
                   <Input
                     id="password"
@@ -276,13 +280,13 @@ function RegisterForm() {
                     value={formData.password}
                     onChange={handleChange}
                     className="mt-1"
-                    placeholder="Minimum 8 caractères"
+                    placeholder={t('common.minimum8Caracteres')}
                   />
                 </div>
                 
                 <div>
                   <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
-                    Confirmer le mot de passe
+                    {t('register.confirmerMotPasse')}
                   </label>
                   <Input
                     id="confirmPassword"
@@ -292,18 +296,18 @@ function RegisterForm() {
                     value={formData.confirmPassword}
                     onChange={handleChange}
                     className="mt-1"
-                    placeholder="Répétez votre mot de passe"
+                    placeholder={t('register.repetezMotPasse')}
                   />
                 </div>
 
                 {/* Informations de l'organisation */}
                 {!isInvitationMode && (
                   <div className="border-t border-gray-200 pt-4">
-                    <h3 className="text-sm font-medium text-gray-900 mb-4">Informations de l&apos;organisation</h3>
+                    <h3 className="text-sm font-medium text-gray-900 mb-4">{t('common.informationsOrganisation')}</h3>
                     
                     <div>
                       <label htmlFor="organizationName" className="block text-sm font-medium text-gray-700">
-                        Nom de l&apos;organisation
+                        {t('common.nomOrganisation')}
                       </label>
                       <Input
                         id="organizationName"
@@ -313,13 +317,13 @@ function RegisterForm() {
                         value={formData.organizationName}
                         onChange={handleChange}
                         className="mt-1"
-                        placeholder="Mon Entreprise"
+                        placeholder={t('register.monEntreprise')}
                       />
                     </div>
                     
                     <div>
                       <label htmlFor="organizationDomain" className="block text-sm font-medium text-gray-700">
-                        Identifiant de l&apos;organisation
+                        {t('login.identifiantOrganisation2')}
                       </label>
                       <Input
                         id="organizationDomain"
@@ -328,16 +332,16 @@ function RegisterForm() {
                         value={formData.organizationDomain}
                         onChange={handleChange}
                         className="mt-1"
-                        placeholder="demo-corp"
+                        placeholder={t('login.demoCorp')}
                       />
                       <p className="mt-1 text-xs text-gray-500">
-                        Optionnel - L&apos;identifiant de votre organisation (ex: demo-corp)
+                        {t('register.optionnelIdentifiantOrganisationExDemo')}
                       </p>
                     </div>
                     
                     <div>
                       <label htmlFor="organizationDescription" className="block text-sm font-medium text-gray-700">
-                        Description de l&apos;organisation
+                        {t('common.descriptionOrganisation')}
                       </label>
                       <textarea
                         id="organizationDescription"
@@ -346,7 +350,7 @@ function RegisterForm() {
                         value={formData.organizationDescription}
                         onChange={handleChange}
                         className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-brand-500 focus:border-brand-500"
-                        placeholder="Décrivez brièvement votre organisation..."
+                        placeholder={t('register.decrivezBrievementOrganisation')}
                       />
                     </div>
                   </div>
@@ -354,13 +358,13 @@ function RegisterForm() {
 
                 {isInvitationMode && (
                   <div className="border-t border-gray-200 pt-4">
-                    <h3 className="text-sm font-medium text-gray-900 mb-4">Organisation</h3>
+                    <h3 className="text-sm font-medium text-gray-900 mb-4">{t('register.organisation')}</h3>
                     <div className="bg-gray-50 rounded-md p-3">
                       <p className="text-sm text-gray-700">
                         <strong>{invitationData?.organization.name}</strong>
                       </p>
                       <p className="text-xs text-gray-500 mt-1">
-                        Identifiant: {invitationData?.organization.domain}
+                        {t('register.identifiant', { domain: invitationData?.organization.domain })}
                       </p>
                     </div>
                   </div>
@@ -375,9 +379,9 @@ function RegisterForm() {
                     </div>
                     <div className="ml-3">
                       <p className="text-sm text-red-600 font-medium">{error || passwordError}</p>
-                      {error && error !== 'Erreur d\'inscription' && !error.includes('Impossible de joindre le serveur') && (
+                      {error && error !== t('auth.erreurInscription') && error !== t('auth.impossibleJoindreServeurVerifiezApi2') && (
                         <p className="text-xs text-red-500 mt-1">
-                          Si cette organisation existe déjà, veuillez contacter un administrateur pour recevoir une invitation.
+                          {t('register.siOrganisationExisteDejaVeuillez')}
                         </p>
                       )}
                     </div>
@@ -389,23 +393,22 @@ function RegisterForm() {
                 <Button
                   type="submit"
                   loading={isSubmitting}
-                  loadingText={isInvitationMode ? "Finalisation de l'inscription..." : "Création du compte..."}
+                  loadingText={isInvitationMode ? t('register.finalisationInscription') : t('register.creationCompte')}
                   disabled={isSubmitting}
                   className="w-full"
                 >
-                  {isInvitationMode ? 'Finaliser l\'inscription' : 'Créer le compte'}
+                  {isInvitationMode ? t('register.finaliserInscription') : t('register.creerCompte')}
                 </Button>
               </div>
 
               <div className="text-center">
                 <p className="text-xs text-gray-500">
-                  En créant un compte, vous acceptez nos{' '}
+                  {t('register.creantCompteAcceptezNos')}{' '}
                   <Link href="/terms" className="text-brand-600 hover:text-brand-500">
-                    conditions d&apos;utilisation
-                  </Link>{' '}
-                  et notre{' '}
+                    {t('register.conditionsUtilisation')}
+                  </Link>{' '}{t('register.notre')}{' '}
                   <Link href="/privacy" className="text-brand-600 hover:text-brand-500">
-                    politique de confidentialité
+                    {t('register.politiqueConfidentialite')}
                   </Link>
                   .
                 </p>

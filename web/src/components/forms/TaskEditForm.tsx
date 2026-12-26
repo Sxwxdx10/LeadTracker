@@ -13,21 +13,22 @@ import { Badge } from '@/components/ui/badge';
 import { Task, TaskType, TaskPriority } from '@/types/task';
 import { useToast } from '@/hooks/useToast';
 import { cn, toDateInputValue } from '@/lib/utils';
+import { t } from '@/lib/i18nScreens';
 
-// Validation schema
-const taskEditSchema = z.object({
-  title: z.string().min(1, 'Le titre est requis').max(100, 'Le titre ne peut pas dépasser 100 caractères'),
-  description: z.string().max(500, 'La description ne peut pas dépasser 500 caractères').optional(),
+// Built when the form opens, so that its messages are in the current language
+const taskEditSchema = () => z.object({
+  title: z.string().min(1, t('common.titreRequis')).max(100, t('tasks.titreNePeutPasDepasser')),
+  description: z.string().max(500, t('tasks.descriptionNePeutPasDepasser')).optional(),
   type: z.enum(['Call', 'Email', 'Meeting', 'Follow-up', 'Note', 'Document']),
   priority: z.enum(['Low', 'Medium', 'High', 'Urgent']),
-  dueDate: z.string().min(1, 'La date d\'échéance est requise'),
+  dueDate: z.string().min(1, t('tasks.dateEcheanceRequise')),
   dueTime: z.string().optional(),
-  notes: z.string().max(1000, 'Les notes ne peuvent pas dépasser 1000 caractères').optional(),
+  notes: z.string().max(1000, t('tasks.notesNePeuventPasDepasser')).optional(),
   assignedUserId: z.string().optional(),
-  durationMinutes: z.number().min(1, 'La durée doit être d\'au moins 1 minute').max(480, 'La durée ne peut pas dépasser 8 heures').optional(),
+  durationMinutes: z.number().min(1, t('tasks.dureeDoitEtreMoins1')).max(480, t('tasks.dureeNePeutPasDepasser')).optional(),
 });
 
-type TaskEditFormData = z.infer<typeof taskEditSchema>;
+type TaskEditFormData = z.infer<ReturnType<typeof taskEditSchema>>;
 
 interface TaskEditFormProps {
   task: Task;
@@ -38,19 +39,19 @@ interface TaskEditFormProps {
 }
 
 const taskTypeOptions = [
-  { value: 'Call', label: 'Appel', icon: '📞', description: 'Appel téléphonique' },
-  { value: 'Email', label: 'Email', icon: '📧', description: 'Envoi d\'email' },
-  { value: 'Meeting', label: 'Réunion', icon: '🤝', description: 'Réunion en personne ou virtuelle' },
-  { value: 'Follow-up', label: 'Suivi', icon: '🔄', description: 'Suivi d\'une action précédente' },
-  { value: 'Note', label: 'Note', icon: '📝', description: 'Note ou rappel' },
-  { value: 'Document', label: 'Document', icon: '📄', description: 'Création ou révision de document' }
+  { value: 'Call', get label() { return t('common.appel'); }, icon: '📞', get description() { return t('tasks.appelTelephonique'); } },
+  { value: 'Email', get label() { return t('common.email2'); }, icon: '📧', get description() { return t('tasks.envoiEmail'); } },
+  { value: 'Meeting', get label() { return t('common.reunion'); }, icon: '🤝', get description() { return t('tasks.reunionPersonneOuVirtuelle'); } },
+  { value: 'Follow-up', get label() { return t('common.suivi'); }, icon: '🔄', get description() { return t('tasks.suiviActionPrecedente'); } },
+  { value: 'Note', get label() { return t('common.note'); }, icon: '📝', get description() { return t('tasks.noteOuRappel'); } },
+  { value: 'Document', get label() { return t('common.document'); }, icon: '📄', get description() { return t('tasks.creationOuRevisionDocument'); } }
 ];
 
 const priorityOptions = [
-  { value: 'Low', label: 'Faible', color: 'bg-gray-100 text-gray-800', description: 'Peut attendre' },
-  { value: 'Medium', label: 'Moyenne', color: 'bg-brand-100 text-brand-800', description: 'Priorité normale' },
-  { value: 'High', label: 'Élevée', color: 'bg-orange-100 text-orange-800', description: 'Important à faire' },
-  { value: 'Urgent', label: 'Urgente', color: 'bg-red-100 text-red-800', description: 'Très urgent, à faire immédiatement' }
+  { value: 'Low', get label() { return t('tasks.faible'); }, color: 'bg-gray-100 text-gray-800', get description() { return t('tasks.peutAttendre'); } },
+  { value: 'Medium', get label() { return t('common.moyenne'); }, color: 'bg-brand-100 text-brand-800', get description() { return t('tasks.prioriteNormale'); } },
+  { value: 'High', get label() { return t('common.elevee'); }, color: 'bg-orange-100 text-orange-800', get description() { return t('tasks.importantFaire'); } },
+  { value: 'Urgent', get label() { return t('common.urgente'); }, color: 'bg-red-100 text-red-800', get description() { return t('tasks.tresUrgentFaireImmediatement'); } }
 ];
 
 export function TaskEditForm({
@@ -71,7 +72,7 @@ export function TaskEditForm({
     formState: { errors },
     setValue,
   } = useForm<TaskEditFormData>({
-    resolver: zodResolver(taskEditSchema),
+    resolver: zodResolver(taskEditSchema()),
     defaultValues: {
       title: task.title,
       description: task.description || '',
@@ -124,15 +125,15 @@ export function TaskEditForm({
       await onSubmit(task.id, taskData);
       
       toast.success(
-        'Tâche mise à jour',
-        `La tâche "${data.title}" a été mise à jour avec succès`
+        t('tasks.tacheMiseJour'),
+        t('tasks.tacheEteMiseJourSucces2', { title: data.title })
       );
       
     } catch (error) {
       console.error('Error updating task:', error);
       toast.error(
-        'Erreur de mise à jour',
-        'Impossible de mettre à jour la tâche. Veuillez réessayer.'
+        t('tasks.erreurMiseJour'),
+        t('tasks.impossibleMettreJourTacheVeuillez')
       );
     }
   };
@@ -150,25 +151,25 @@ export function TaskEditForm({
   return (
     <div className="border border-gray-200 rounded-lg p-6 bg-white shadow-sm">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-lg font-semibold text-gray-900">Modifier la tâche</h3>
+        <h3 className="text-lg font-semibold text-gray-900">{t('tasks.modifierTache')}</h3>
         <Button
           variant="ghost"
           size="sm"
           onClick={onCancel}
           disabled={isLoading}
         >
-          Annuler
+          {t('common.cancel')}
         </Button>
       </div>
 
       <form onSubmit={handleSubmit(handleFormSubmit as any)} className="space-y-6">
         {/* Title */}
         <div className="space-y-2">
-          <Label htmlFor="title">Titre *</Label>
+          <Label htmlFor="title">{t('tasks.titre')}</Label>
           <Input
             id="title"
             {...register('title')}
-            placeholder="Entrez le titre de la tâche"
+            placeholder={t('tasks.entrezTitreTache')}
             className={cn(errors.title && 'border-red-500')}
           />
           {errors.title && (
@@ -178,11 +179,11 @@ export function TaskEditForm({
 
         {/* Description */}
         <div className="space-y-2">
-          <Label htmlFor="description">Description</Label>
+          <Label htmlFor="description">{t('common.description')}</Label>
           <Textarea
             id="description"
             {...register('description')}
-            placeholder="Décrivez la tâche..."
+            placeholder={t('tasks.decrivezTache')}
             rows={3}
             className={cn(errors.description && 'border-red-500')}
           />
@@ -195,7 +196,7 @@ export function TaskEditForm({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Task Type */}
           <div className="space-y-2">
-            <Label>Type de tâche *</Label>
+            <Label>{t('tasks.typeTache')}</Label>
             <div className="grid grid-cols-2 gap-2">
               {taskTypeOptions.map((option) => (
                 <button
@@ -223,7 +224,7 @@ export function TaskEditForm({
 
           {/* Priority */}
           <div className="space-y-2">
-            <Label>Priorité *</Label>
+            <Label>{t('tasks.priorite2')}</Label>
             <div className="space-y-2">
               {priorityOptions.map((option) => (
                 <button
@@ -255,7 +256,7 @@ export function TaskEditForm({
         {/* Due Date and Time */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <Label htmlFor="dueDate">Date d&apos;échéance *</Label>
+            <Label htmlFor="dueDate">{t('tasks.dateEcheance2')}</Label>
             <div className="relative">
               <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
@@ -271,7 +272,7 @@ export function TaskEditForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="dueTime">Heure (optionnel)</Label>
+            <Label htmlFor="dueTime">{t('tasks.heureOptionnel')}</Label>
             <div className="relative">
               <ClockIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
@@ -286,11 +287,11 @@ export function TaskEditForm({
 
         {/* Notes */}
         <div className="space-y-2">
-          <Label htmlFor="notes">Notes</Label>
+          <Label htmlFor="notes">{t('common.notes')}</Label>
           <Textarea
             id="notes"
             {...register('notes')}
-            placeholder="Notes supplémentaires..."
+            placeholder={t('tasks.notesSupplementaires')}
             rows={3}
             className={cn(errors.notes && 'border-red-500')}
           />
@@ -307,14 +308,14 @@ export function TaskEditForm({
             onClick={onCancel}
             disabled={isLoading}
           >
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button
             type="submit"
             disabled={isLoading}
             className="min-w-[120px]"
           >
-            {isLoading ? 'Mise à jour...' : 'Mettre à jour'}
+            {isLoading ? t('tasks.miseJour') : t('common.update')}
           </Button>
         </div>
       </form>

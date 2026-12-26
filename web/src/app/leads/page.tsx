@@ -26,6 +26,7 @@ import { CreateLeadModal } from '@/components/leads/import';
 import { exportLeadsToCsv } from '@/utils/csvExport';
 import { leadsApi } from '@/lib/api';
 import { toast } from 'react-hot-toast';
+import { t } from '@/lib/i18nScreens';
 
 function LeadsPageContent() {
   const router = useRouter();
@@ -94,7 +95,7 @@ function LeadsPageContent() {
   const handleExportCSV = async () => {
     try {
       // Show loading toast
-      const loadingToast = toast.loading('Récupération des leads...');
+      const loadingToast = toast.loading(t('leads.recuperationLeads'));
       
       // Get all leads with current filters applied
       // First, get the total count to know how many leads to fetch
@@ -136,7 +137,7 @@ function LeadsPageContent() {
       
       if (filteredLeads.length === 0) {
         toast.dismiss(loadingToast);
-        toast.error('Aucun lead à exporter avec les filtres actuels');
+        toast.error(t('leads.aucunLeadExporterFiltresActuels'));
         return;
       }
       
@@ -144,10 +145,10 @@ function LeadsPageContent() {
       exportLeadsToCsv(filteredLeads);
       
       toast.dismiss(loadingToast);
-      toast.success(`${filteredLeads.length} lead(s) exporté(s) avec succès`);
+      toast.success(t('leads.leadExporteSucces', { count: filteredLeads.length }));
     } catch (error: any) {
       console.error('Erreur lors de l\'export CSV:', error);
-      toast.error(error.response?.data?.message || 'Erreur lors de l\'export CSV');
+      toast.error(error.response?.data?.message || t('leads.erreurLorsExportCsv'));
     }
   };
 
@@ -157,7 +158,7 @@ function LeadsPageContent() {
       console.log(`Filtre "${name}" sauvegardé avec succès`);
     } catch (error) {
       console.error('Erreur de sauvegarde:', error);
-      toast.error('Impossible de sauvegarder le filtre');
+      toast.error(t('leads.impossibleSauvegarderFiltre'));
     }
   };
 
@@ -207,7 +208,7 @@ function LeadsPageContent() {
                 className="flex items-center gap-2 relative"
               >
                 <FunnelIcon className="h-4 w-4" />
-                Filtres
+                {t('common.filtres')}
                 {filterPanel.getActiveFiltersCount > 0 && (
                   <span className="absolute -top-1 -right-1 bg-brand-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
                     {filterPanel.getActiveFiltersCount}
@@ -222,12 +223,12 @@ function LeadsPageContent() {
                 className="flex items-center gap-2"
               >
                 <ArrowDownTrayIcon className="h-4 w-4" />
-                Export CSV
+                {t('leads.exportCsv')}
               </Button>
               
               <Button onClick={handleNewLead} className="flex items-center gap-2">
                 <PlusIcon className="h-4 w-4" />
-                Nouveau lead
+                {t('leads.nouveauLead')}
               </Button>
             </div>
           </div>
@@ -297,7 +298,7 @@ function LeadsPageContent() {
                   // Récupérer le lead actuel depuis les données chargées
                   const currentLead = leadsData?.data?.find(lead => lead.id === leadId);
                   if (!currentLead) {
-                    toast.error('Lead introuvable');
+                    toast.error(t('leads.leadIntrouvable'));
                     return;
                   }
                   

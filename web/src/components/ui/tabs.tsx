@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 interface TabsContextValue {
   activeTab: string;
@@ -182,7 +183,7 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
               'px-2 py-1 text-xs rounded-full',
               isActive ? 'bg-brand-200 text-brand-800' : 'bg-gray-200 text-gray-600'
             )}
-            aria-label={`${badge} éléments`}
+            aria-label={t('ui.elements', { badge })}
           >
             {badge}
           </span>
@@ -191,7 +192,7 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
           <button
             onClick={handleClose}
             className="ml-1 p-0.5 rounded-sm hover:bg-gray-200 transition-colors"
-            aria-label="Fermer l'onglet"
+            aria-label={t('ui.fermerOnglet')}
             tabIndex={-1}
           >
             <X className="w-3 h-3" aria-hidden="true" />

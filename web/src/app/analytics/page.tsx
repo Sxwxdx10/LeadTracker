@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { AnalyticsQueryParams } from '@/types/analytics';
+import { getLocale, t } from '@/lib/i18nScreens';
 
 export default function AnalyticsPage() {
   const [selectedPeriod, setSelectedPeriod] = useState<'7d' | '30d' | '90d' | '1y' | 'custom'>('30d');
@@ -39,26 +40,26 @@ export default function AnalyticsPage() {
   };
 
   const handleExportAnalytics = (format: 'pdf' | 'excel' | 'csv') => {
-    alert(`✅ Export ${format.toUpperCase()} implémenté !\n\n📊 Analytics exportés en format ${format.toUpperCase()}\n📄 Données de la période sélectionnée\n💾 Téléchargement simulé`);
+    alert(t('analytics.exportImplementeAnalyticsExportesFormat', { toUpperCase: format.toUpperCase(), toUpperCase2: format.toUpperCase() }));
   };
 
   const periodOptions = [
-    { value: '7d', label: '7 derniers jours' },
-    { value: '30d', label: '30 derniers jours' },
-    { value: '90d', label: '3 derniers mois' },
-    { value: '1y', label: '12 derniers mois' },
-    { value: 'custom', label: 'Période personnalisée' }
+    { value: '7d', label: t('analytics.joursDerniers', { days: 7 }) },
+    { value: '30d', label: t('analytics.joursDerniers', { days: 30 }) },
+    { value: '90d', label: t('analytics.moisDerniers', { months: 3 }) },
+    { value: '1y', label: t('analytics.moisDerniers', { months: 12 }) },
+    { value: 'custom', label: t('analytics.periodePersonnalisee') }
   ];
 
   const viewOptions = [
-    { value: 'funnel', label: 'Funnel de conversion' },
-    { value: 'sources', label: 'Analyse des sources' },
-    { value: 'users', label: 'Performance utilisateurs' },
-    { value: 'trends', label: 'Tendances temporelles' }
+    { value: 'funnel', label: t('analytics.funnelConversion') },
+    { value: 'sources', label: t('analytics.analyseSources') },
+    { value: 'users', label: t('analytics.performanceUtilisateurs') },
+    { value: 'trends', label: t('analytics.tendancesTemporelles') }
   ];
 
   const userOptions = [
-    { value: 'all', label: 'Tous les utilisateurs' },
+    { value: 'all', label: t('analytics.tousUtilisateurs') },
     ...userPerformanceData.map(user => ({
       value: user.userId,
       label: user.userName
@@ -73,9 +74,9 @@ export default function AnalyticsPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Analytics Avancés</h1>
+              <h1 className="text-2xl font-bold text-gray-900">{t('analytics.analyticsAvances')}</h1>
               <p className="text-sm text-gray-600 mt-1">
-                Analysez en profondeur les performances et optimisez votre stratégie
+                {t('analytics.analysezProfondeurPerformancesOptimisezStrategie')}
               </p>
             </div>
             
@@ -121,7 +122,7 @@ export default function AnalyticsPage() {
                   className="flex items-center gap-2"
                 >
                   <ArrowDownTrayIcon className="h-4 w-4" />
-                  PDF
+                  {t('analytics.pdf')}
                 </Button>
                 <Button
                   variant="outline"
@@ -130,7 +131,7 @@ export default function AnalyticsPage() {
                   className="flex items-center gap-2"
                 >
                   <ArrowDownTrayIcon className="h-4 w-4" />
-                  Excel
+                  {t('analytics.excel')}
                 </Button>
                 <Button
                   variant="outline"
@@ -139,7 +140,7 @@ export default function AnalyticsPage() {
                   className="flex items-center gap-2"
                 >
                   <ArrowDownTrayIcon className="h-4 w-4" />
-                  CSV
+                  {t('common.csv')}
                 </Button>
               </div>
             </div>
@@ -153,7 +154,7 @@ export default function AnalyticsPage() {
           <div className="bg-white rounded-lg shadow-sm p-8 mb-8">
             <div className="flex items-center justify-center">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500"></div>
-              <span className="ml-4 text-gray-600">Chargement des données analytics...</span>
+              <span className="ml-4 text-gray-600">{t('analytics.chargementDonneesAnalytics')}</span>
             </div>
           </div>
         )}
@@ -166,7 +167,7 @@ export default function AnalyticsPage() {
                 <span className="text-red-500 text-xl">⚠️</span>
               </div>
               <div className="ml-3">
-                <h3 className="text-lg font-medium text-red-800">Erreur</h3>
+                <h3 className="text-lg font-medium text-red-800">{t('common.error')}</h3>
                 <p className="text-sm text-red-700 mt-1">{error}</p>
               </div>
             </div>
@@ -188,7 +189,7 @@ export default function AnalyticsPage() {
                 <div className="ml-5 w-0 flex-1">
                   <dl>
                     <dt className="text-sm font-medium text-gray-500 truncate">
-                      Total des leads
+                      {t('analytics.totalLeads')}
                     </dt>
                     <dd className="text-lg font-medium text-gray-900">
                       {globalMetrics.totalLeads}
@@ -210,7 +211,7 @@ export default function AnalyticsPage() {
                 <div className="ml-5 w-0 flex-1">
                   <dl>
                     <dt className="text-sm font-medium text-gray-500 truncate">
-                      Taux de conversion moyen
+                      {t('analytics.tauxConversionMoyen')}
                     </dt>
                     <dd className="text-lg font-medium text-gray-900">
                       {globalMetrics.avgConversionRate.toFixed(1)}%
@@ -232,7 +233,7 @@ export default function AnalyticsPage() {
                 <div className="ml-5 w-0 flex-1">
                   <dl>
                     <dt className="text-sm font-medium text-gray-500 truncate">
-                      Revenus totaux
+                      {t('analytics.revenusTotaux')}
                     </dt>
                     <dd className="text-lg font-medium text-gray-900">
                       {formatCurrency(globalMetrics.totalRevenue)}
@@ -254,7 +255,7 @@ export default function AnalyticsPage() {
                 <div className="ml-5 w-0 flex-1">
                   <dl>
                     <dt className="text-sm font-medium text-gray-500 truncate">
-                      Conversions totales
+                      {t('analytics.conversionsTotales')}
                     </dt>
                     <dd className="text-lg font-medium text-gray-900">
                       {globalMetrics.totalConversions}
@@ -289,7 +290,7 @@ export default function AnalyticsPage() {
                   {/* Funnel de conversion */}
                   <div className="bg-white rounded-lg shadow-sm p-6">
                     <h3 className="text-lg font-medium text-gray-900 mb-4">
-                      Funnel de conversion détaillé
+                      {t('analytics.funnelConversionDetaille')}
                     </h3>
                     <div className="h-80">
                       <ResponsiveContainer width="100%" height="100%">
@@ -303,8 +304,8 @@ export default function AnalyticsPage() {
                           <YAxis dataKey="stage" type="category" width={100} />
                           <Tooltip 
                             formatter={(value: number, name: string, props: any) => [
-                              `${value} personnes (${props.payload.percentage}%)`,
-                              'Nombre'
+                              t('analytics.personnes', { value, percentage: props.payload.percentage }),
+                              t('analytics.nombre')
                             ]}
                           />
                           <Bar dataKey="value" fill="#3B82F6" />
@@ -316,23 +317,23 @@ export default function AnalyticsPage() {
                   {/* Tableau détaillé du funnel */}
                   <div className="bg-white rounded-lg shadow-sm p-6">
                     <h3 className="text-lg font-medium text-gray-900 mb-4">
-                      Détail du funnel de conversion
+                      {t('analytics.detailFunnelConversion')}
                     </h3>
                     <div className="overflow-x-auto">
                       <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
                           <tr>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Étape
+                              {t('common.etape')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Nombre
+                              {t('analytics.nombre')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Pourcentage
+                              {t('analytics.pourcentage')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Taux de conversion
+                              {t('analytics.tauxConversion')}
                             </th>
                           </tr>
                         </thead>
@@ -355,7 +356,7 @@ export default function AnalyticsPage() {
                                   </div>
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                  {step.value.toLocaleString()}
+                                  {step.value.toLocaleString(getLocale())}
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                   {step.percentage}%
@@ -378,7 +379,7 @@ export default function AnalyticsPage() {
                   {/* Graphique des sources */}
                   <div className="bg-white rounded-lg shadow-sm p-6">
                     <h3 className="text-lg font-medium text-gray-900 mb-4">
-                      Performance par source de leads
+                      {t('analytics.performanceSourceLeads')}
                     </h3>
                     <div className="h-80">
                       <ResponsiveContainer width="100%" height="100%">
@@ -390,19 +391,19 @@ export default function AnalyticsPage() {
                           <Tooltip 
                             formatter={(value, name) => [
                               name === 'revenue' ? formatCurrency(Number(value)) : value,
-                              name === 'leads' ? 'Leads' : name === 'conversions' ? 'Conversions' : 'Revenus'
+                              name === 'leads' ? t('common.leads') : name === 'conversions' ? t('analytics.conversions') : t('analytics.revenus')
                             ]}
                           />
                           <Legend />
-                          <Bar yAxisId="left" dataKey="leads" fill="#3B82F6" name="Leads" />
-                          <Bar yAxisId="left" dataKey="conversions" fill="#10B981" name="Conversions" />
+                          <Bar yAxisId="left" dataKey="leads" fill="#3B82F6" name={t('common.leads')} />
+                          <Bar yAxisId="left" dataKey="conversions" fill="#10B981" name={t('analytics.conversions')} />
                           <Line
                             yAxisId="right"
                             type="monotone"
                             dataKey="conversionRate"
                             stroke="#8B5CF6"
                             strokeWidth={3}
-                            name="Taux de conversion (%)"
+                            name={t('analytics.tauxConversion2')}
                           />
                         </BarChart>
                       </ResponsiveContainer>
@@ -412,7 +413,7 @@ export default function AnalyticsPage() {
                   {/* Graphique en secteurs des revenus par source */}
                   <div className="bg-white rounded-lg shadow-sm p-6">
                     <h3 className="text-lg font-medium text-gray-900 mb-4">
-                      Répartition des revenus par source
+                      {t('analytics.repartitionRevenusSource')}
                     </h3>
                     <div className="h-80">
                       <ResponsiveContainer width="100%" height="100%">
@@ -435,7 +436,7 @@ export default function AnalyticsPage() {
                               <Cell key={`cell-${index}`} fill={entry.color} />
                             ))}
                           </Pie>
-                          <Tooltip formatter={(value) => [formatCurrency(Number(value)), 'Revenus']} />
+                          <Tooltip formatter={(value) => [formatCurrency(Number(value)), t('analytics.revenus')]} />
                           <Legend />
                         </PieChart>
                       </ResponsiveContainer>
@@ -445,29 +446,29 @@ export default function AnalyticsPage() {
                   {/* Tableau détaillé des sources */}
                   <div className="bg-white rounded-lg shadow-sm p-6">
                     <h3 className="text-lg font-medium text-gray-900 mb-4">
-                      Analyse détaillée des sources
+                      {t('analytics.analyseDetailleeSources')}
                     </h3>
                     <div className="overflow-x-auto">
                       <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
                           <tr>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Source
+                              {t('common.source')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Leads
+                              {t('common.leads')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Conversions
+                              {t('analytics.conversions')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Taux de conversion
+                              {t('analytics.tauxConversion')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Revenus
+                              {t('analytics.revenus')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Revenus par lead
+                              {t('analytics.revenusLead')}
                             </th>
                           </tr>
                         </thead>
@@ -525,7 +526,7 @@ export default function AnalyticsPage() {
                   {/* Graphique de performance des utilisateurs */}
                   <div className="bg-white rounded-lg shadow-sm p-6">
                     <h3 className="text-lg font-medium text-gray-900 mb-4">
-                      Performance des utilisateurs - Revenus
+                      {t('analytics.performanceUtilisateursRevenus')}
                     </h3>
                     <div className="h-80">
                       <ResponsiveContainer width="100%" height="100%">
@@ -537,19 +538,19 @@ export default function AnalyticsPage() {
                           <Tooltip 
                             formatter={(value, name) => [
                               name === 'revenue' ? formatCurrency(Number(value)) : value,
-                              name === 'leads' ? 'Leads' : name === 'conversions' ? 'Conversions' : 'Revenus'
+                              name === 'leads' ? t('common.leads') : name === 'conversions' ? t('analytics.conversions') : t('analytics.revenus')
                             ]}
                           />
                           <Legend />
-                          <Bar yAxisId="left" dataKey="leads" fill="#3B82F6" name="Leads" />
-                          <Bar yAxisId="left" dataKey="conversions" fill="#10B981" name="Conversions" />
+                          <Bar yAxisId="left" dataKey="leads" fill="#3B82F6" name={t('common.leads')} />
+                          <Bar yAxisId="left" dataKey="conversions" fill="#10B981" name={t('analytics.conversions')} />
                           <Line
                             yAxisId="right"
                             type="monotone"
                             dataKey="revenue"
                             stroke="#8B5CF6"
                             strokeWidth={3}
-                            name="Revenus"
+                            name={t('analytics.revenus')}
                           />
                         </BarChart>
                       </ResponsiveContainer>
@@ -559,32 +560,32 @@ export default function AnalyticsPage() {
                   {/* Tableau de performance des utilisateurs */}
                   <div className="bg-white rounded-lg shadow-sm p-6">
                     <h3 className="text-lg font-medium text-gray-900 mb-4">
-                      Classement des utilisateurs
+                      {t('analytics.classementUtilisateurs')}
                     </h3>
                     <div className="overflow-x-auto">
                       <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
                           <tr>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Rang
+                              {t('analytics.rang')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Utilisateur
+                              {t('common.utilisateur')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Leads
+                              {t('common.leads')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Conversions
+                              {t('analytics.conversions')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Taux de conversion
+                              {t('analytics.tauxConversion')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Revenus
+                              {t('analytics.revenus')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Cycle de vente moyen
+                              {t('analytics.cycleVenteMoyen')}
                             </th>
                           </tr>
                         </thead>
@@ -628,7 +629,7 @@ export default function AnalyticsPage() {
                                 {formatCurrency(user.revenue)}
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                {user.avgSalesCycle} jours
+                                {t('analytics.jours', { avgSalesCycle: user.avgSalesCycle })}
                               </td>
                             </tr>
                           ))}
@@ -644,7 +645,7 @@ export default function AnalyticsPage() {
                   {/* Graphique des tendances temporelles */}
                   <div className="bg-white rounded-lg shadow-sm p-6">
                     <h3 className="text-lg font-medium text-gray-900 mb-4">
-                      Tendances temporelles - Leads et Conversions
+                      {t('analytics.tendancesTemporellesLeadsConversions')}
                     </h3>
                     <div className="h-80">
                       <ResponsiveContainer width="100%" height="100%">
@@ -656,7 +657,7 @@ export default function AnalyticsPage() {
                           <Tooltip 
                             formatter={(value, name) => [
                               name === 'revenue' ? formatCurrency(Number(value)) : value,
-                              name === 'leads' ? 'Leads' : name === 'conversions' ? 'Conversions' : 'Revenus'
+                              name === 'leads' ? t('common.leads') : name === 'conversions' ? t('analytics.conversions') : t('analytics.revenus')
                             ]}
                           />
                           <Legend />
@@ -668,7 +669,7 @@ export default function AnalyticsPage() {
                             stroke="#3B82F6"
                             fill="#3B82F6"
                             fillOpacity={0.6}
-                            name="Leads"
+                            name={t('common.leads')}
                           />
                           <Area
                             yAxisId="left"
@@ -678,7 +679,7 @@ export default function AnalyticsPage() {
                             stroke="#10B981"
                             fill="#10B981"
                             fillOpacity={0.6}
-                            name="Conversions"
+                            name={t('analytics.conversions')}
                           />
                           <Line
                             yAxisId="right"
@@ -686,7 +687,7 @@ export default function AnalyticsPage() {
                             dataKey="revenue"
                             stroke="#F59E0B"
                             strokeWidth={3}
-                            name="Revenus"
+                            name={t('analytics.revenus')}
                           />
                         </AreaChart>
                       </ResponsiveContainer>
@@ -696,7 +697,7 @@ export default function AnalyticsPage() {
                   {/* Graphique du taux de conversion dans le temps */}
                   <div className="bg-white rounded-lg shadow-sm p-6">
                     <h3 className="text-lg font-medium text-gray-900 mb-4">
-                      Évolution du taux de conversion
+                      {t('analytics.evolutionTauxConversion')}
                     </h3>
                     <div className="h-80">
                       <ResponsiveContainer width="100%" height="100%">
@@ -705,7 +706,7 @@ export default function AnalyticsPage() {
                           <XAxis dataKey="period" />
                           <YAxis />
                           <Tooltip 
-                            formatter={(value) => [`${value}%`, 'Taux de conversion']}
+                            formatter={(value) => [`${value}%`, t('analytics.tauxConversion')]}
                           />
                           <Legend />
                           <Line
@@ -713,7 +714,7 @@ export default function AnalyticsPage() {
                             dataKey="conversionRate"
                             stroke="#8B5CF6"
                             strokeWidth={3}
-                            name="Taux de conversion (%)"
+                            name={t('analytics.tauxConversion2')}
                             dot={{ fill: '#8B5CF6', strokeWidth: 2, r: 4 }}
                           />
                         </LineChart>
@@ -724,26 +725,26 @@ export default function AnalyticsPage() {
                   {/* Résumé des tendances */}
                   <div className="bg-white rounded-lg shadow-sm p-6">
                     <h3 className="text-lg font-medium text-gray-900 mb-4">
-                      Résumé des tendances
+                      {t('analytics.resumeTendances')}
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       <div className="text-center">
                         <div className="text-2xl font-bold text-brand-600">
                           {temporalTrendData.reduce((sum, item) => sum + item.leads, 0)}
                         </div>
-                        <div className="text-sm text-gray-600">Leads totaux</div>
+                        <div className="text-sm text-gray-600">{t('analytics.leadsTotaux')}</div>
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold text-green-600">
                           {(temporalTrendData.reduce((sum, item) => sum + item.conversionRate, 0) / temporalTrendData.length).toFixed(1)}%
                         </div>
-                        <div className="text-sm text-gray-600">Taux de conversion moyen</div>
+                        <div className="text-sm text-gray-600">{t('analytics.tauxConversionMoyen')}</div>
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold text-purple-600">
                           {formatCurrency(temporalTrendData.reduce((sum, item) => sum + item.revenue, 0))}
                         </div>
-                        <div className="text-sm text-gray-600">Revenus totaux</div>
+                        <div className="text-sm text-gray-600">{t('analytics.revenusTotaux')}</div>
                       </div>
                     </div>
                   </div>

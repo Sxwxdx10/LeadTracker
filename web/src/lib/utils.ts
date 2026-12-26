@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { getLocale } from '@/lib/i18n';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -9,7 +10,7 @@ export function cn(...inputs: ClassValue[]) {
 export function formatDate(dateString?: string) {
   if (!dateString) return '-';
   // Force UTC timezone to avoid date shifting issues
-  return new Intl.DateTimeFormat('fr-CA', {
+  return new Intl.DateTimeFormat(getLocale(), {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -20,7 +21,7 @@ export function formatDate(dateString?: string) {
 /** The day where the user is, for a moment such as a task's due date. */
 export function formatLocalDate(dateString?: string) {
   if (!dateString) return '-';
-  return new Intl.DateTimeFormat('fr-CA', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(dateString));
+  return new Intl.DateTimeFormat(getLocale(), { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(dateString));
 }
 
 /** The day where the user is, as a date field expects it (yyyy-MM-dd). */
@@ -35,7 +36,7 @@ export function toDateInputValue(date: string | Date) {
 
 export function formatDateTime(dateString?: string) {
   if (!dateString) return '-';
-  return new Intl.DateTimeFormat('fr-CA', {
+  return new Intl.DateTimeFormat(getLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -46,7 +47,7 @@ export function formatDateTime(dateString?: string) {
 
 /** An amount in Canadian dollars, the currency of the product. */
 export function formatAmount(value: number, fractionDigits = 2) {
-  return new Intl.NumberFormat('fr-CA', {
+  return new Intl.NumberFormat(getLocale(), {
     style: 'currency',
     currency: 'CAD',
     minimumFractionDigits: fractionDigits,

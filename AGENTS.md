@@ -51,7 +51,7 @@ Match CI before opening a PR: API restore/build/unit/integration, web lint/type-
 - JSON is camelCase. API routes are under `/api/...`. SignalR hub path is `/kanbanhub`.
 - Frontend API calls send `Authorization: Bearer` plus `X-Org-Id` from the stored organization (`web/src/lib/api.ts`).
 - Hangfire dashboard is off unless `Hangfire__EnableDashboard=true` (Development compose/docs turn it on).
-- UI copy is bilingual (`web/src/locales/fr.json`, `web/src/locales/en.json`). Keep both in sync when changing user-facing strings.
+- UI copy is bilingual (`web/src/locales/fr*.json`, `web/src/locales/en*.json`, see `web/docs/I18N.md`). Keep both in sync when changing user-facing strings.
 
 ## Known pitfalls
 

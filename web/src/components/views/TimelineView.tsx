@@ -5,6 +5,7 @@ import { Lead } from '@/types/lead';
 import { formatAmount, formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
+import { plural, t } from '@/lib/i18nScreens';
 
 interface TimelineViewProps {
   leads: Lead[];
@@ -18,10 +19,10 @@ export function TimelineView({ leads, onLeadClick }: TimelineViewProps) {
   const [currentDate, setCurrentDate] = useState(new Date());
 
   const scaleOptions = [
-    { value: 'day' as TimeScale, label: 'Jour' },
-    { value: 'week' as TimeScale, label: 'Semaine' },
-    { value: 'month' as TimeScale, label: 'Mois' },
-    { value: 'quarter' as TimeScale, label: 'Trimestre' },
+    { value: 'day' as TimeScale, label: t('views.jour') },
+    { value: 'week' as TimeScale, label: t('views.semaine') },
+    { value: 'month' as TimeScale, label: t('views.mois') },
+    { value: 'quarter' as TimeScale, label: t('views.trimestre') },
   ];
 
   const navigateTime = (direction: 'prev' | 'next') => {
@@ -69,7 +70,7 @@ export function TimelineView({ leads, onLeadClick }: TimelineViewProps) {
       {/* Timeline Header */}
       <div className="flex items-center justify-between p-4 border-b border-gray-200">
         <div className="flex items-center space-x-4">
-          <h2 className="text-lg font-semibold text-gray-900">Timeline</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{t('common.timeline')}</h2>
           
           {/* Time Scale Selector */}
           <div className="flex items-center space-x-2">
@@ -95,7 +96,7 @@ export function TimelineView({ leads, onLeadClick }: TimelineViewProps) {
           <button
             onClick={() => navigateTime('prev')}
             className="p-2 rounded-md hover:bg-gray-100 transition-colors"
-            aria-label="Période précédente"
+            aria-label={t('views.periodePrecedente')}
           >
             <ChevronLeftIcon className="h-5 w-5 text-gray-600" />
           </button>
@@ -104,13 +105,13 @@ export function TimelineView({ leads, onLeadClick }: TimelineViewProps) {
             onClick={goToToday}
             className="px-3 py-1 rounded-md bg-brand-600 text-white text-sm hover:bg-brand-700 transition-colors"
           >
-            Aujourd&apos;hui
+            {t('common.aujourdHui')}
           </button>
           
           <button
             onClick={() => navigateTime('next')}
             className="p-2 rounded-md hover:bg-gray-100 transition-colors"
-            aria-label="Période suivante"
+            aria-label={t('views.periodeSuivante')}
           >
             <ChevronRightIcon className="h-5 w-5 text-gray-600" />
           </button>
@@ -122,9 +123,9 @@ export function TimelineView({ leads, onLeadClick }: TimelineViewProps) {
         {bars.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-gray-500">
             <CalendarIcon className="h-16 w-16 mb-4" />
-            <p className="text-lg font-medium">Aucun lead avec date de clôture</p>
+            <p className="text-lg font-medium">{t('views.aucunLeadDateCloture')}</p>
             <p className="text-sm text-gray-400">
-              Ajoutez des dates de clôture aux leads pour les voir ici
+              {t('views.ajoutezDatesClotureLeadsVoir')}
             </p>
           </div>
         ) : (
@@ -164,7 +165,7 @@ export function TimelineView({ leads, onLeadClick }: TimelineViewProps) {
                   {/* Info */}
                   <div className="flex flex-col text-right">
                     <span className="text-xs text-gray-600">
-                      {days} jour{days > 1 ? 's' : ''}
+                      {t('views.jour2', { days, s: plural(days) })}
                     </span>
                     {lead.estimatedValue && (
                       <span className="text-sm font-semibold text-gray-900">
@@ -182,22 +183,22 @@ export function TimelineView({ leads, onLeadClick }: TimelineViewProps) {
       {/* Legend */}
       <div className="p-4 border-t border-gray-200 bg-gray-50">
         <div className="flex items-center space-x-6 text-xs">
-          <span className="font-medium text-gray-700">Légende:</span>
+          <span className="font-medium text-gray-700">{t('views.legende')}</span>
           <div className="flex items-center space-x-2">
             <div className="h-3 w-3 rounded bg-blue-500"></div>
-            <span>Ouvert</span>
+            <span>{t('common.ouvert')}</span>
           </div>
           <div className="flex items-center space-x-2">
             <div className="h-3 w-3 rounded bg-yellow-500"></div>
-            <span>En cours</span>
+            <span>{t('common.cours')}</span>
           </div>
           <div className="flex items-center space-x-2">
             <div className="h-3 w-3 rounded bg-green-500"></div>
-            <span>Qualifié</span>
+            <span>{t('common.qualifie')}</span>
           </div>
           <div className="flex items-center space-x-2">
             <div className="h-3 w-3 rounded bg-red-500"></div>
-            <span>Perdu</span>
+            <span>{t('common.perdu')}</span>
           </div>
         </div>
       </div>

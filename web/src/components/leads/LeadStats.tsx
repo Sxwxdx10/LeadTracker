@@ -5,6 +5,7 @@ import { formatAmount } from '@/lib/utils';
 import { UserGroupIcon, CheckCircleIcon, CurrencyDollarIcon, ChartBarIcon } from '@heroicons/react/24/outline';
 import { useLeadStats } from '@/hooks/useLeads';
 import { SkeletonCard } from '@/components/ui/skeleton';
+import { t } from '@/lib/i18nScreens';
 
 export function LeadStats() {
   const { data: stats, isLoading, error } = useLeadStats();
@@ -33,28 +34,28 @@ export function LeadStats() {
 
   const statCards = [
     {
-      name: 'Total Leads',
+      name: t('common.totalLeads'),
       value: stats.totalLeads ?? 0,
       icon: UserGroupIcon,
       color: 'bg-brand-500',
       format: (val: number) => (val ?? 0).toString(),
     },
     {
-      name: 'Leads Qualifiés',
+      name: t('leads.leadsQualifies'),
       value: stats.qualifiedLeads ?? 0,
       icon: CheckCircleIcon,
       color: 'bg-green-500',
       format: (val: number) => (val ?? 0).toString(),
     },
     {
-      name: 'Valeur Totale',
+      name: t('common.valeurTotale'),
       value: stats.totalValue ?? 0,
       icon: CurrencyDollarIcon,
       color: 'bg-purple-500',
       format: formatCurrency,
     },
     {
-      name: 'Taux de Conversion',
+      name: t('common.tauxConversion'),
       value: stats.conversionRate ?? 0,
       icon: ChartBarIcon,
       color: 'bg-orange-500',

@@ -9,6 +9,7 @@ import { KanbanCard } from './KanbanCard';
 import { formatCurrency, formatDays, formatPercentage } from '@/utils/cardUtils';
 import { cn } from '@/lib/utils';
 import { ExclamationTriangleIcon, CheckCircleIcon, Bars3Icon } from '@heroicons/react/24/outline';
+import { plural, t } from '@/lib/i18nScreens';
 
 interface KanbanColumnProps {
   column: KanbanColumnType;
@@ -140,7 +141,7 @@ export function KanbanColumnComponent({
               ref={resizeRef}
               onMouseDown={handleResizeStart}
               className="ml-2 p-1 hover:bg-gray-200 rounded cursor-col-resize transition-colors flex-shrink-0"
-              aria-label="Redimensionner la colonne"
+              aria-label={t('kanban.redimensionnerColonne')}
             >
               <Bars3Icon className="h-4 w-4 text-gray-400" />
             </button>
@@ -151,7 +152,7 @@ export function KanbanColumnComponent({
         {showWipLimit && wipLimit > 0 && (
           <div className="mb-2">
             <div className="flex items-center justify-between text-xs text-gray-600 mb-1">
-              <span>Utilisation</span>
+              <span>{t('kanban.utilisation')}</span>
               <span className={cn(
                 "font-medium",
                 isOverLimit && "text-red-600"
@@ -188,12 +189,12 @@ export function KanbanColumnComponent({
             {column.showValue && (
               <>
           <div>
-            <span className="font-medium">Valeur:</span>
+            <span className="font-medium">{t('kanban.valeur')}</span>
             <br />
                   <span className="text-gray-900">{formatCurrency(column.totalValue)}</span>
           </div>
           <div>
-            <span className="font-medium">Potentiel:</span>
+            <span className="font-medium">{t('kanban.potentiel')}</span>
             <br />
                   <span className="text-gray-900">{formatCurrency(column.potentialValue)}</span>
                 </div>
@@ -201,7 +202,7 @@ export function KanbanColumnComponent({
             )}
             {column.showAverageTime && column.averageTimeInStageDays > 0 && (
               <div>
-                <span className="font-medium">Temps moyen:</span>
+                <span className="font-medium">{t('kanban.tempsMoyen')}</span>
                 <br />
                 <span className="text-gray-900">{formatDays(column.averageTimeInStageDays)}</span>
               </div>
@@ -210,24 +211,24 @@ export function KanbanColumnComponent({
         ) : (
           <div className="grid grid-cols-2 gap-2 text-xs text-gray-600 pt-2 border-t border-gray-200">
             <div>
-              <span className="font-medium">Valeur:</span>
+              <span className="font-medium">{t('kanban.valeur')}</span>
               <br />
               <span className="text-gray-900">{formatCurrency(column.totalValue)}</span>
             </div>
             <div>
-              <span className="font-medium">Potentiel:</span>
+              <span className="font-medium">{t('kanban.potentiel')}</span>
               <br />
               <span className="text-gray-900">{formatCurrency(column.potentialValue)}</span>
           </div>
           {column.averageTimeInStageDays > 0 && ( // Not shown while it is not known
             <div>
-              <span className="font-medium">Temps moyen:</span>
+              <span className="font-medium">{t('kanban.tempsMoyen')}</span>
               <br />
               <span className="text-gray-900">{formatDays(column.averageTimeInStageDays)}</span>
             </div>
           )}
           <div>
-            <span className="font-medium">Utilisation:</span>
+            <span className="font-medium">{t('kanban.utilisation2')}</span>
             <br />
               <span className="text-gray-900">
                 {column.wipLimit && column.wipLimit > 0 ? formatPercentage((column.leadCount / column.wipLimit) * 100) : '-'}
@@ -244,7 +245,7 @@ export function KanbanColumnComponent({
             className="mt-2 flex items-center space-x-1 text-xs text-red-600 font-medium"
           >
             <ExclamationTriangleIcon className="h-4 w-4" />
-            <span>Limite dépassée !</span>
+            <span>{t('kanban.limiteDepassee')}</span>
           </motion.div>
         )}
 
@@ -252,7 +253,7 @@ export function KanbanColumnComponent({
         {!isOverLimit && wipPercentage < 50 && leads.length > 0 && (
           <div className="mt-2 flex items-center space-x-1 text-xs text-green-600">
             <CheckCircleIcon className="h-4 w-4" />
-            <span>Équilibre optimal</span>
+            <span>{t('kanban.equilibreOptimal')}</span>
         </div>
         )}
       </div>
@@ -282,9 +283,9 @@ export function KanbanColumnComponent({
                 className="text-center py-8 text-gray-500 h-full flex flex-col justify-center"
               >
                 <div className="text-4xl mb-2">📋</div>
-                <p className="text-sm">Aucun lead</p>
+                <p className="text-sm">{t('common.aucunLead')}</p>
                 <p className="text-xs text-gray-400">
-                  Glissez-déposez des leads ici
+                  {t('kanban.glissezDeposezLeadsIci')}
                 </p>
               </motion.div>
             ) : (
@@ -305,7 +306,7 @@ export function KanbanColumnComponent({
                 {isOverLimit && (
                   <div className="text-center py-2 text-xs text-orange-600 bg-orange-50 rounded border border-orange-200">
                     <ExclamationTriangleIcon className="h-4 w-4 inline mr-1" />
-                    Limite atteinte ({leads.length - displayedLeads.length} lead{leads.length - displayedLeads.length > 1 ? 's' : ''} masqué{leads.length - displayedLeads.length > 1 ? 's' : ''})
+                    {t('kanban.limiteAtteinteLeadMasque', { count: leads.length - displayedLeads.length, s: plural(leads.length - displayedLeads.length), s2: plural(leads.length - displayedLeads.length) })}
                   </div>
                 )}
               </div>
@@ -318,7 +319,7 @@ export function KanbanColumnComponent({
           <div className="absolute inset-0 bg-brand-500/10 border-2 border-brand-500 rounded-lg pointer-events-none z-50">
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="bg-brand-500 text-white px-3 py-1 rounded shadow-lg text-sm font-medium">
-                {columnWidth}px
+                {t('kanban.px', { columnWidth })}
               </div>
             </div>
           </div>

@@ -17,6 +17,7 @@ import { toast } from 'react-hot-toast';
 import { useKanbanStore } from '@/stores/kanbanStore';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
 import { AnimatePresence, motion } from 'framer-motion';
+import { plural, t } from '@/lib/i18nScreens';
 
 interface KanbanBoardProps {
   className?: string;
@@ -257,8 +258,8 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
 
     // Create undo/redo action
     const actionDescription = moves.length === 1 
-      ? `Déplacer 1 lead vers ${board.columns.find(c => c.id === targetStageId)?.name || targetStageId}`
-      : `Déplacer ${moves.length} leads vers ${board.columns.find(c => c.id === targetStageId)?.name || targetStageId}`;
+      ? t('kanban.deplacer1LeadVers', { targetStageId: board.columns.find(c => c.id === targetStageId)?.name || targetStageId })
+      : t('kanban.deplacerLeadsVers', { count: moves.length, targetStageId: board.columns.find(c => c.id === targetStageId)?.name || targetStageId });
 
     addAction({
       type: 'bulk_move',
@@ -295,7 +296,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
         newPosition: 0
       }, {
         onError: (error) => {
-          toast.error(`Erreur lors du déplacement du lead ${move.leadId}`);
+          toast.error(t('kanban.erreurLorsDeplacementLead', { leadId: move.leadId }));
           console.error('Move lead error:', error);
         },
       });
@@ -327,7 +328,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
         e.preventDefault();
         if (canUndo) {
           undo();
-          toast.success(getUndoDescription() || 'Action annulée');
+          toast.success(getUndoDescription() || t('kanban.actionAnnulee'));
         }
       }
       // Ctrl+Shift+Z or Cmd+Shift+Z for redo
@@ -335,7 +336,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
         e.preventDefault();
         if (canRedo) {
           redo();
-          toast.success(getRedoDescription() || 'Action refaite');
+          toast.success(getRedoDescription() || t('kanban.actionRefaite'));
         }
       }
       // Escape to clear selections
@@ -354,7 +355,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
       <div className={`flex items-center justify-center h-96 ${className}`}>
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500 mx-auto mb-4"></div>
-          <p className="text-gray-600">Chargement du tableau Kanban...</p>
+          <p className="text-gray-600">{t('kanban.chargementTableauKanban')}</p>
         </div>
       </div>
     );
@@ -368,13 +369,13 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
             <ChartBarIcon className="h-12 w-12 mx-auto" />
           </div>
           <h3 className="text-lg font-medium text-gray-900 mb-2">
-            Erreur de chargement
+            {t('common.erreurChargement')}
           </h3>
           <p className="text-gray-600 mb-4">
-            Impossible de charger le tableau Kanban
+            {t('kanban.impossibleChargerTableauKanban')}
           </p>
           <Button onClick={() => window.location.reload()}>
-            Réessayer
+            {t('app.reessayer')}
           </Button>
         </div>
       </div>
@@ -387,10 +388,10 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
         <div className="text-center">
           <ChartBarIcon className="h-12 w-12 text-gray-400 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-gray-900 mb-2">
-            Aucune donnée
+            {t('kanban.aucuneDonnee')}
           </h3>
           <p className="text-gray-600">
-            Aucun lead trouvé pour ce tableau Kanban
+            {t('kanban.aucunLeadTrouveTableauKanban')}
           </p>
         </div>
       </div>
@@ -408,17 +409,17 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
       <div className="flex-shrink-0 flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:space-x-4 sm:gap-0">
           <h1 className="text-2xl font-bold text-gray-900">
-            Pipeline de Vente
+            {t('kanban.pipelineVente')}
           </h1>
           {isConnected ? (
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
               <span className="w-2 h-2 bg-green-400 rounded-full mr-1.5"></span>
-              Temps réel
+              {t('kanban.tempsReel')}
             </span>
           ) : (
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
               <span className="w-2 h-2 bg-yellow-400 rounded-full mr-1.5"></span>
-              Hors ligne
+              {t('kanban.horsLigne')}
             </span>
           )}
         </div>
@@ -430,11 +431,11 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
             size="sm"
             onClick={async () => {
               if (await undo()) {
-                toast.success(getUndoDescription() || 'Action annulée');
+                toast.success(getUndoDescription() || t('kanban.actionAnnulee'));
               }
             }}
             disabled={!canUndo}
-            title={getUndoDescription() || 'Annuler (Ctrl+Z)'}
+            title={getUndoDescription() || t('kanban.annulerCtrlZ')}
           >
             <ArrowUturnLeftIcon className="h-4 w-4" />
           </Button>
@@ -444,11 +445,11 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
             size="sm"
             onClick={async () => {
               if (await redo()) {
-                toast.success(getRedoDescription() || 'Action refaite');
+                toast.success(getRedoDescription() || t('kanban.actionRefaite'));
               }
             }}
             disabled={!canRedo}
-            title={getRedoDescription() || 'Refaire (Ctrl+Shift+Z)'}
+            title={getRedoDescription() || t('kanban.refaireCtrlShiftZ')}
           >
             <ArrowUturnRightIcon className="h-4 w-4" />
           </Button>
@@ -463,10 +464,10 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
                 clearSelections();
               }
             }}
-            title="Mode sélection multiple"
+            title={t('kanban.modeSelectionMultiple')}
           >
             <Squares2X2Icon className="h-4 w-4 mr-2" />
-            Sélection multiple
+            {t('kanban.selectionMultiple')}
           </Button>
 
           <div className="w-px h-6 bg-gray-300 mx-1" />
@@ -477,7 +478,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
             onClick={() => setCustomization({ showMetrics: !showMetrics })}
           >
             <ChartBarIcon className="h-4 w-4 mr-2" />
-            Métriques
+            {t('kanban.metriques')}
           </Button>
           
           <Button
@@ -486,7 +487,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
             onClick={() => setShowCustomization(!showCustomization)}
           >
             <AdjustmentsHorizontalIcon className="h-4 w-4 mr-2" />
-            Personnaliser
+            {t('kanban.personnaliser')}
           </Button>
         </div>
       </div>
@@ -583,7 +584,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
                   })() : (
                     <div className="relative">
                       <div className="bg-brand-500 text-white px-3 py-1 rounded-t-lg text-sm font-semibold mb-2 shadow-lg">
-                        {activeLeads.length} lead{activeLeads.length > 1 ? 's' : ''} sélectionné{activeLeads.length > 1 ? 's' : ''}
+                        {t('kanban.leadSelectionne', { count: activeLeads.length, s: plural(activeLeads.length), s2: plural(activeLeads.length) })}
                       </div>
                       <div className="flex flex-col gap-2 max-h-[400px] overflow-auto bg-white rounded-lg shadow-2xl p-2 transform rotate-2">
                         {activeLeads.slice(0, 5).map((lead, index) => {
@@ -607,7 +608,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
                         })}
                         {activeLeads.length > 5 && (
                           <div className="text-center text-sm text-gray-500 py-2">
-                            + {activeLeads.length - 5} autre{activeLeads.length - 5 > 1 ? 's' : ''}
+                            {t('kanban.autre', { count: activeLeads.length - 5, s: plural(activeLeads.length - 5) })}
                           </div>
                         )}
                       </div>

@@ -161,7 +161,7 @@ describe('useAnalytics', () => {
 
     const { result } = renderHook(() => useAnalytics())
 
-    await waitFor(() => expect(result.current.error).toBe('Failed to fetch analytics data'))
+    await waitFor(() => expect(result.current.error).toBe("Les données n'ont pas pu être chargées"))
   })
 
   it('refetches analytics and updates data', async () => {

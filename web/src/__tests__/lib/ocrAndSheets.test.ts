@@ -196,7 +196,7 @@ describe('ocrService', () => {
 
     expect(
       validateExtractedLead(extractedLead({ phoneNumber: '123', confidence: 0.8 })).errors
-    ).toContain('Format de téléphone invalide. Format attendu: + et 8 a 15 chiffres')
+    ).toContain('Format de téléphone invalide. Format attendu : + et 8 à 15 chiffres')
 
     expect(validateExtractedLead(extractedLead({ confidence: 0.8 })).errors).toContain(
       'Au moins un email ou un numéro de téléphone est requis'

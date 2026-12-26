@@ -144,7 +144,7 @@ Done. The name was decided on 2026-12-23. Logo chosen on 2026-12-26: a y that go
 
 ### S-E04-4 — Issue #49 + decision — bilingual UI, French first
 
-`LanguageProvider` is mounted only in tests. Screens do not call `useTranslation`. `fr.json` / `en.json` exist.
+Done. The interface is in French, and anyone can switch to English (`LanguageSelector`); the choice is kept in the browser. Guide: `web/docs/I18N.md`. Still in a single language: the emails, notifications and error messages sent by the API.
 
 ### S-E04-5 — Issue #49 + decision — CAD currency
 

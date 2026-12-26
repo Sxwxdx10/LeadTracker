@@ -2,6 +2,7 @@ import { AxiosResponse } from 'axios';
 import apiClient from './api';
 import { User, CreateUserDto, UpdateUserDto, UpdateProfileDto, InviteUserDto, UserQueryParams, PaginatedUsersResponse, UserStats, Role, UserInvitation } from '@/types/user';
 import { UserInfo } from '@/types/auth';
+import { t } from '@/lib/i18nScreens';
 
 // Services API pour les utilisateurs
 export const usersApi = {
@@ -47,7 +48,7 @@ export const usersApi = {
     try {
       const response: AxiosResponse<{ success: boolean; message: string; invitationId?: string; invitationUrl?: string }> = await apiClient.post('/api/users/invite', data);
       if (response.data.success === false) {
-        throw new Error(response.data.message || 'Erreur lors de l\'invitation');
+        throw new Error(response.data.message || t('common.erreurLorsInvitation'));
       }
       return response.data;
     } catch (error: any) {
@@ -55,10 +56,10 @@ export const usersApi = {
       if (error.response?.data) {
         // If the response has a success field, it's the InviteUserResponse format
         if (error.response.data.success !== undefined) {
-          throw new Error(error.response.data.message || 'Erreur lors de l\'invitation');
+          throw new Error(error.response.data.message || t('common.erreurLorsInvitation'));
         }
         // Otherwise, throw with the error message
-        throw new Error(error.response.data.message || error.response.data.error || 'Erreur lors de l\'invitation');
+        throw new Error(error.response.data.message || error.response.data.error || t('common.erreurLorsInvitation'));
       }
       throw error;
     }
@@ -126,8 +127,8 @@ export const usersApi = {
   // Récupérer les rôles disponibles
   getRoles: async (): Promise<Role[]> => {
     return [
-      { id: 'Admin', name: 'Admin', displayName: 'Administrateur', permissions: [] },
-      { id: 'User', name: 'User', displayName: 'Utilisateur', permissions: [] }
+      { id: 'Admin', name: 'Admin', displayName: t('common.administrateur'), permissions: [] },
+      { id: 'User', name: 'User', displayName: t('common.utilisateur'), permissions: [] }
     ];
   },
 

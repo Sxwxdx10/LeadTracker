@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/components/providers';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { LanguageProvider } from '@/contexts/LanguageContext';
 import { LazySimpleToastContainer } from '@/components/ui/LazySimpleToastContainer';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { MainLayout } from '@/components/layout/MainLayout';
@@ -57,9 +58,11 @@ export default function RootLayout({
         <Providers>
           <ErrorBoundary>
             <AuthProvider>
-              <MainLayout>
-                {children}
-              </MainLayout>
+              <LanguageProvider>
+                <MainLayout>
+                  {children}
+                </MainLayout>
+              </LanguageProvider>
               <LazySimpleToastContainer />
             </AuthProvider>
           </ErrorBoundary>

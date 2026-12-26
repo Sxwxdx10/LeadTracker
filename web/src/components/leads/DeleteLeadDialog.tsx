@@ -7,11 +7,12 @@ import { useToast } from '@/hooks/useToast';
 import { tasksApi } from '@/lib/tasksApi';
 import { formatDateTime } from '@/lib/utils';
 import type { LeadTaskToDelete } from '@/types/lead';
+import { t } from '@/lib/i18nScreens';
 
 const statusLabels: Record<string, string> = {
-  Pending: 'En attente',
-  Completed: 'Terminée',
-  Cancelled: 'Annulée',
+  get Pending() { return t('common.attente'); },
+  get Completed() { return t('common.terminee'); },
+  get Cancelled() { return t('common.annulee'); },
 };
 
 interface DeleteLeadDialogProps {
@@ -28,20 +29,20 @@ export function DeleteLeadDialog({ lead, onClose, onDeleted }: DeleteLeadDialogP
   const toast = useToast();
   const { mutateAsync: deleteLead } = useDeleteLead();
   const [tasks, setTasks] = React.useState<LeadTaskToDelete[] | null>(null);
-  const taskCount = tasks?.length === 1 ? '1 tâche' : `${tasks?.length ?? 0} tâches`;
+  const taskCount = tasks?.length === 1 ? t('leads.n1Tache') : t('leads.taches', { tasks: tasks?.length ?? 0 });
 
   return (
     <ConfirmDeletionDialog
-      title="Supprimer le lead"
+      title={t('leads.supprimerLead')}
       texts={{
-        loading: 'Vérification des tâches du lead...',
-        loadError: "Impossible de vérifier les tâches de ce lead. Rien n'a été supprimé.",
-        question: `Êtes-vous sûr de vouloir supprimer le lead "${lead.title}" ?`,
-        warning: `Attention : supprimer le lead "${lead.title}" supprimera aussi ${taskCount}.`,
-        listLabel: 'Tâches qui seront supprimées',
-        lastConfirmation: `Dernière confirmation : le lead "${lead.title}" et ${taskCount} seront supprimés définitivement.`,
-        changed: 'Les tâches de ce lead ont changé. Vérifiez la liste avant de confirmer.',
-        failure: 'Impossible de supprimer le lead. Veuillez réessayer.',
+        loading: t('leads.verificationTachesLead'),
+        loadError: t('leads.impossibleVerifierTachesLeadRien'),
+        question: t('leads.etesVouloirSupprimerLead', { title: lead.title }),
+        warning: t('leads.attentionSupprimerLeadSupprimeraAussi', { title: lead.title, taskCount }),
+        listLabel: t('leads.tachesSerontSupprimees'),
+        lastConfirmation: t('leads.derniereConfirmationLeadSerontSupprimes', { title: lead.title, taskCount }),
+        changed: t('leads.tachesLeadOntChangeVerifiez'),
+        failure: t('leads.impossibleSupprimerLeadVeuillezReessayer'),
       }}
       items={tasks}
       setItems={setTasks}
@@ -63,7 +64,7 @@ export function DeleteLeadDialog({ lead, onClose, onDeleted }: DeleteLeadDialogP
             ? { id: lead.id, confirmation: { confirmedTaskIds: confirmed.map((task) => task.id), confirmedTwice: true } }
             : { id: lead.id }
         );
-        toast.success('Lead supprimé', `Le lead "${lead.title}" a été supprimé avec succès`);
+        toast.success(t('leads.leadSupprime'), t('leads.leadEteSupprimeSucces', { title: lead.title }));
         onClose();
         onDeleted?.();
       }}

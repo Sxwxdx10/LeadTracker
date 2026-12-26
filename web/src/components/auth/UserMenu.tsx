@@ -4,6 +4,8 @@ import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import { UserCircleIcon, Cog6ToothIcon, ArrowRightOnRectangleIcon, BuildingOfficeIcon } from '@heroicons/react/24/outline';
+import { LanguageSelector } from '@/components/LanguageSelector';
+import { t } from '@/lib/i18nScreens';
 
 export default function UserMenu() {
   const { user, organization, logout } = useAuth();
@@ -31,7 +33,7 @@ export default function UserMenu() {
     <div className="relative" ref={menuRef} data-testid="user-menu">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        aria-label="Menu utilisateur"
+        aria-label={t('navigation.menuUtilisateur')}
         className="flex items-center space-x-3 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
       >
         <div className="flex items-center space-x-2">
@@ -67,7 +69,7 @@ export default function UserMenu() {
               className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
             >
               <UserCircleIcon className="h-4 w-4 mr-3" />
-              Mon profil
+              {t('navigation.monProfil')}
             </button>
             
             <button
@@ -78,9 +80,13 @@ export default function UserMenu() {
               className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
             >
               <Cog6ToothIcon className="h-4 w-4 mr-3" />
-              Paramètres de l&apos;organisation
+              {t('common.parametresOrganisation')}
             </button>
             
+            <div className="border-t border-gray-100 my-1"></div>
+
+            <LanguageSelector variant="inline" showFlag={false} className="px-2 py-1" />
+
             <div className="border-t border-gray-100 my-1"></div>
             
             <button
@@ -88,7 +94,7 @@ export default function UserMenu() {
               className="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50"
             >
               <ArrowRightOnRectangleIcon className="h-4 w-4 mr-3" />
-              Se déconnecter
+              {t('navigation.seDeconnecter')}
             </button>
           </div>
         </div>

@@ -9,6 +9,7 @@ import { leadImportApi } from '@/lib/leadImportApi';
 import { describeImport, leadsToImport } from './importResult';
 import type { ImportPreview, CsvMapping } from '@/lib/leadImportApi';
 import { DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { getLocale, plural, t } from '@/lib/i18nScreens';
 
 // Le serveur trouve lui-même les colonnes et le séparateur du fichier
 const csvMapping: CsvMapping = { columnMapping: {}, skipFirstRow: true, skipDuplicates: true };
@@ -41,11 +42,11 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
     } catch (error: any) {
       console.error('Error previewing CSV:', error);
       toast.error(
-        'Erreur',
+        t('common.error'),
         error?.response?.data?.title ||
           error?.response?.data?.message ||
           error?.message ||
-          'Erreur lors de la prévisualisation du CSV'
+          t('leads.erreurLorsPrevisualisationCsv')
       );
     } finally {
       setLoading(false);
@@ -77,11 +78,11 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
     } catch (error: any) {
       console.error('Error importing CSV:', error);
       toast.error(
-        'Erreur',
+        t('common.error'),
         error?.response?.data?.title ||
           error?.response?.data?.message ||
           error?.message ||
-          "Erreur lors de l'import"
+          t('leads.erreurLorsImport')
       );
       setStep('preview');
     } finally {
@@ -112,18 +113,18 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
           <DocumentArrowUpIcon className="w-16 h-16 mx-auto text-gray-400 mb-4" />
           {isDragActive ? (
             <p className="text-lg font-medium text-brand-600">
-              Déposez le fichier CSV ici...
+              {t('leads.deposezFichierCsvIci')}
             </p>
           ) : (
             <>
               <p className="text-lg font-medium text-gray-900 mb-2">
-                Glissez-déposez un fichier CSV ici
+                {t('leads.glissezDeposezFichierCsvIci')}
               </p>
               <p className="text-sm text-gray-500 mb-4">
-                ou cliquez pour sélectionner un fichier
+                {t('leads.ouCliquezSelectionnerFichier')}
               </p>
               <Button type="button" variant="outline" size="sm">
-                Sélectionner un fichier
+                {t('leads.selectionnerFichier')}
               </Button>
             </>
           )}
@@ -131,19 +132,19 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
 
         <div className="bg-brand-50 border border-brand-200 rounded-lg p-4">
           <h4 className="font-medium text-brand-900 mb-2">
-            💡 Format attendu
+            {t('leads.formatAttendu')}
           </h4>
           <ul className="text-sm text-brand-800 space-y-1">
-            <li>• Fichier au format CSV, en français ou en anglais, avec virgules ou points-virgules</li>
-            <li>• Première ligne = en-têtes de colonnes</li>
-            <li>• Colonnes recommandées : Email, Prénom, Nom, Société, Téléphone</li>
-            <li>• Les doublons (email existant) seront automatiquement ignorés</li>
+            <li>{t('leads.fichierFormatCsvFrancaisOu')}</li>
+            <li>{t('leads.premiereLigneTetesColonnes')}</li>
+            <li>{t('leads.colonnesRecommandeesEmailPrenomNom')}</li>
+            <li>{t('leads.doublonsEmailExistantSerontAutomatiquement')}</li>
           </ul>
         </div>
 
         <div className="flex justify-end gap-3 pt-4 border-t">
           <Button type="button" variant="outline" onClick={onCancel}>
-            Annuler
+            {t('common.cancel')}
           </Button>
         </div>
       </div>
@@ -159,19 +160,19 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
             <div className="text-2xl font-bold text-gray-900">
               {preview.totalRows}
             </div>
-            <div className="text-sm text-gray-600">Lignes totales</div>
+            <div className="text-sm text-gray-600">{t('leads.lignesTotales')}</div>
           </div>
           <div className="bg-green-50 rounded-lg p-4 border border-green-200">
             <div className="text-2xl font-bold text-green-600">
               {preview.validRows}
             </div>
-            <div className="text-sm text-green-700">Lignes valides</div>
+            <div className="text-sm text-green-700">{t('leads.lignesValides')}</div>
           </div>
           <div className="bg-red-50 rounded-lg p-4 border border-red-200">
             <div className="text-2xl font-bold text-red-600">
               {preview.totalRows - preview.validRows}
             </div>
-            <div className="text-sm text-red-700">Lignes avec erreurs</div>
+            <div className="text-sm text-red-700">{t('leads.lignesErreurs')}</div>
           </div>
         </div>
 
@@ -203,7 +204,7 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
         <div className="border border-gray-200 rounded-lg overflow-hidden">
           <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
             <h4 className="font-medium text-gray-900">
-              Aperçu (premières {preview.previewRows.length} lignes)
+              {t('leads.apercuPremieresLignes', { count: preview.previewRows.length })}
             </h4>
           </div>
           <div className="overflow-x-auto max-h-64">
@@ -214,22 +215,22 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
                     #
                   </th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                    Prénom
+                    {t('common.prenom2')}
                   </th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                    Nom
+                    {t('common.nom')}
                   </th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                    Email
+                    {t('common.email2')}
                   </th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                    Société
+                    {t('leads.societe')}
                   </th>
                   <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">
-                    Valeur
+                    {t('common.valeur')}
                   </th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                    Statut
+                    {t('common.statut')}
                   </th>
                 </tr>
               </thead>
@@ -245,7 +246,7 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
                     <td className="px-4 py-2 text-gray-900">{row.email}</td>
                     <td className="px-4 py-2 text-gray-900">{row.company}</td>
                     <td className="px-4 py-2 text-right text-gray-900 whitespace-nowrap">
-                      {row.estimatedValue?.toLocaleString('fr-CA')}
+                      {row.estimatedValue?.toLocaleString(getLocale())}
                     </td>
                     <td className="px-4 py-2">
                       {row.isValid ? (
@@ -267,18 +268,18 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
         <div className="flex justify-between gap-3 pt-4 border-t">
           <Button type="button" variant="outline" onClick={handleReset}>
             <ArrowPathIcon className="w-4 h-4 mr-2" />
-            Changer de fichier
+            {t('leads.changerFichier')}
           </Button>
           <div className="flex gap-3">
             <Button type="button" variant="outline" onClick={onCancel}>
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button
               type="button"
               onClick={handleImport}
               disabled={leadsToImport(preview) === 0}
             >
-              Importer {leadsToImport(preview)} lead{leadsToImport(preview) > 1 ? 's' : ''}
+              {t('leads.importerLead', { preview: leadsToImport(preview), s: plural(leadsToImport(preview)) })}
             </Button>
           </div>
         </div>
@@ -290,8 +291,8 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
     return (
       <div className="flex flex-col items-center justify-center py-12">
         <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-brand-600 mb-4" />
-        <p className="text-lg font-medium text-gray-900">Import en cours...</p>
-        <p className="text-sm text-gray-500">Veuillez patienter</p>
+        <p className="text-lg font-medium text-gray-900">{t('leads.importCours')}</p>
+        <p className="text-sm text-gray-500">{t('leads.veuillezPatienter')}</p>
       </div>
     );
   }

@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { User, ROLE_DISPLAY_NAMES } from '@/types/user';
 import { cn } from '@/lib/utils';
+import { getLocale, t } from '@/lib/i18nScreens';
 
 interface UsersTableProps {
   users: User[];
@@ -73,7 +74,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
                 className="flex w-full items-center px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
               >
                 <Edit className="mr-2 h-4 w-4" />
-                Modifier
+                {t('common.edit')}
               </button>
             )}
 
@@ -86,7 +87,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
                 className="flex w-full items-center px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
               >
                 <UserCheck className="mr-2 h-4 w-4" />
-                Gérer les rôles
+                {t('users.gererRoles')}
               </button>
             )}
 
@@ -104,12 +105,12 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
                 {user.isActive ? (
                   <>
                     <UserX className="mr-2 h-4 w-4" />
-                    Désactiver
+                    {t('users.desactiver')}
                   </>
                 ) : (
                   <>
                     <UserCheck className="mr-2 h-4 w-4" />
-                    Activer
+                    {t('users.activer')}
                   </>
                 )}
               </button>
@@ -124,7 +125,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
                 className="flex w-full items-center px-3 py-2 text-sm text-brand-600 hover:bg-gray-100"
               >
                 <Mail className="mr-2 h-4 w-4" />
-                Renvoyer l&apos;invitation
+                {t('common.renvoyerInvitation')}
               </button>
             )}
 
@@ -139,7 +140,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
                 className="flex w-full items-center px-3 py-2 text-sm text-red-600 hover:bg-gray-100"
               >
                 <Trash2 className="mr-2 h-4 w-4" />
-                Supprimer
+                {t('common.delete')}
               </button>
             )}
           </div>
@@ -164,11 +165,11 @@ export const UsersTable: React.FC<UsersTableProps> = ({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Utilisateur</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Rôles</TableHead>
-              <TableHead>Statut</TableHead>
-              <TableHead>Dernière connexion</TableHead>
+              <TableHead>{t('common.utilisateur')}</TableHead>
+              <TableHead>{t('common.email2')}</TableHead>
+              <TableHead>{t('users.roles2')}</TableHead>
+              <TableHead>{t('common.statut')}</TableHead>
+              <TableHead>{t('users.derniereConnexion')}</TableHead>
               <TableHead></TableHead>
             </TableRow>
           </TableHeader>
@@ -212,10 +213,10 @@ export const UsersTable: React.FC<UsersTableProps> = ({
       <div className="rounded-md border border-gray-200 p-8 text-center">
         <UserCheck className="mx-auto h-12 w-12 text-gray-400 mb-4" />
         <h3 className="text-lg font-medium text-gray-900 mb-2">
-          Aucun utilisateur trouvé
+          {t('users.aucunUtilisateurTrouve')}
         </h3>
         <p className="text-gray-500">
-          Commencez par inviter des utilisateurs dans votre organisation.
+          {t('users.commencezInviterUtilisateursOrganisation')}
         </p>
       </div>
     );
@@ -225,7 +226,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
     if (!lastLoginAt) {
       return (
         <span className="text-gray-500 text-sm">
-          Jamais connecté
+          {t('users.jamaisConnecte')}
         </span>
       );
     }
@@ -235,13 +236,13 @@ export const UsersTable: React.FC<UsersTableProps> = ({
     const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
 
     if (diffInHours < 1) {
-      return <span className="text-green-600 text-sm">À l&apos;instant</span>;
+      return <span className="text-green-600 text-sm">{t('common.instant')}</span>;
     } else if (diffInHours < 24) {
-      return <span className="text-green-600 text-sm">Il y a {diffInHours}h</span>;
+      return <span className="text-green-600 text-sm">{t('users.ilYH', { diffInHours })}</span>;
     } else {
       return (
         <span className="text-gray-600 text-sm">
-          {date.toLocaleDateString('fr-FR')}
+          {date.toLocaleDateString(getLocale())}
         </span>
       );
     }
@@ -251,7 +252,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
     if (!user.isActive) {
       return (
         <Badge variant="destructive">
-          Désactivé
+          {t('users.desactive')}
         </Badge>
       );
     }
@@ -259,14 +260,14 @@ export const UsersTable: React.FC<UsersTableProps> = ({
     if (!user.lastLoginAt) {
       return (
         <Badge variant="warning">
-          En attente
+          {t('common.attente')}
         </Badge>
       );
     }
 
     return (
       <Badge variant="success">
-        Actif
+        {t('users.actif')}
       </Badge>
     );
   };
@@ -280,11 +281,11 @@ export const UsersTable: React.FC<UsersTableProps> = ({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Utilisateur</TableHead>
-            <TableHead>Email</TableHead>
-            <TableHead>Rôles</TableHead>
-            <TableHead>Statut</TableHead>
-            <TableHead>Dernière connexion</TableHead>
+            <TableHead>{t('common.utilisateur')}</TableHead>
+            <TableHead>{t('common.email2')}</TableHead>
+            <TableHead>{t('users.roles2')}</TableHead>
+            <TableHead>{t('common.statut')}</TableHead>
+            <TableHead>{t('users.derniereConnexion')}</TableHead>
             <TableHead className="w-[50px]"></TableHead>
           </TableRow>
         </TableHeader>

@@ -7,6 +7,7 @@ import { TableColumnConfig } from '@/types/views';
 import { EditableTableCell } from './EditableTableCell';
 import { ChevronRightIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
+import { plural, t } from '@/lib/i18nScreens';
 
 interface TableRowGroupProps {
   groupKey: string;
@@ -54,7 +55,7 @@ export function TableRowGroup({
               <ChevronRightIcon className="h-4 w-4 text-gray-600" />
             )}
             <span className="font-semibold text-gray-700">{groupKey}</span>
-            <span className="text-sm text-gray-500">({leads.length} lead{leads.length !== 1 ? 's' : ''})</span>
+            <span className="text-sm text-gray-500">{t('views.lead2', { count: leads.length, s: plural(leads.length) })}</span>
           </button>
         </td>
       </tr>
@@ -120,7 +121,7 @@ export function TableRowGroup({
                               onClick={() => onLeadClick(lead)}
                               className="text-brand-600 hover:text-brand-700 text-sm"
                             >
-                              Voir
+                              {t('common.view')}
                             </button>
                           )}
                           {onLeadDelete && (
@@ -128,7 +129,7 @@ export function TableRowGroup({
                               onClick={() => onLeadDelete(lead.id)}
                               className="text-red-600 hover:text-red-700 text-sm"
                             >
-                              Supprimer
+                              {t('common.delete')}
                             </button>
                           )}
                         </div>

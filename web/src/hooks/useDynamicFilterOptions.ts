@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Lead, Stage } from '@/types/lead';
 import { getStageFilterOptions } from '@/utils/kanbanFilterUtils';
+import { t } from '@/lib/i18nScreens';
 
 export interface FilterOption {
   value: string;
@@ -15,13 +16,13 @@ export interface DynamicFilterOptions {
 }
 
 export const leadStatusLabels: Record<string, string> = {
-  Open: 'Ouvert',
-  InProgress: 'En cours',
-  Qualified: 'Qualifié',
-  Won: 'Gagné',
-  Lost: 'Perdu',
-  Cancelled: 'Annulé',
-  Unqualified: 'Non qualifié',
+  get Open() { return t('common.ouvert'); },
+  get InProgress() { return t('common.cours'); },
+  get Qualified() { return t('common.qualifie'); },
+  get Won() { return t('common.gagne'); },
+  get Lost() { return t('common.perdu'); },
+  get Cancelled() { return t('common.annule'); },
+  get Unqualified() { return t('common.nonQualifie'); },
 };
 
 // Hook pour extraire les options de filtres dynamiquement depuis les données des leads

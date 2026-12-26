@@ -16,6 +16,7 @@ import { DeleteLeadDialog } from '@/components/leads/DeleteLeadDialog';
 import { TaskList } from '@/components/lead/TaskList';
 import { LeadActivities, LeadAttachments, LeadComments } from '@/components/lead/LeadRecords';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/utils';
+import { t } from '@/lib/i18nScreens';
 
 
 // Fonction utilitaire pour obtenir la variante du badge selon le statut
@@ -81,10 +82,10 @@ export default function LeadDetailPage() {
       // Refresh tasks list
       await refreshTasks();
       
-      toast.success('Tâche créée', `La tâche "${taskData.title}" a été créée avec succès`);
+      toast.success(t('common.tacheCreee'), t('common.tacheEteCreeeSucces', { title: taskData.title }));
     } catch (error: any) {
       console.error('Error creating task:', error);
-      toast.error('Erreur', error.message || 'Impossible de créer la tâche');
+      toast.error(t('common.error'), error.message || t('leads.impossibleCreerTache'));
     }
   };
 
@@ -103,16 +104,16 @@ export default function LeadDetailPage() {
       await tasksApi.updateTask(id, updates);
       await refreshTasks();
       
-      toast.success('Tâche modifiée', 'La tâche a été modifiée avec succès');
+      toast.success(t('common.tacheModifiee'), t('leads.tacheEteModifieeSucces'));
     } catch (error: any) {
       console.error('Error updating task:', error);
-      toast.error('Erreur', error.message || 'Impossible de modifier la tâche');
+      toast.error(t('common.error'), error.message || t('leads.impossibleModifierTache'));
     }
   };
 
   const handleDeleteTask = async (id: string) => {
     try {
-      if (!window.confirm('Êtes-vous sûr de vouloir supprimer cette tâche ?')) {
+      if (!window.confirm(t('leads.etesVouloirSupprimerTache'))) {
         return;
       }
       
@@ -123,10 +124,10 @@ export default function LeadDetailPage() {
       await tasksApi.deleteTask(id);
       await refreshTasks();
       
-      toast.success('Tâche supprimée', 'La tâche a été supprimée avec succès');
+      toast.success(t('common.tacheSupprimee'), t('leads.tacheEteSupprimeeSucces'));
     } catch (error: any) {
       console.error('Error deleting task:', error);
-      toast.error('Erreur', error.message || 'Impossible de supprimer la tâche');
+      toast.error(t('common.error'), error.message || t('leads.impossibleSupprimerTache'));
     }
   };
 
@@ -179,12 +180,12 @@ export default function LeadDetailPage() {
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-12">
-            <div className="text-red-600 mb-2">Erreur lors du chargement du lead</div>
+            <div className="text-red-600 mb-2">{t('leads.erreurLorsChargementLead')}</div>
             <div className="text-gray-500 text-sm mb-4">
-              {error instanceof Error ? error.message : 'Lead introuvable'}
+              {error instanceof Error ? error.message : t('leads.leadIntrouvable')}
             </div>
             <Button onClick={handleBack} variant="outline">
-              Retour
+              {t('common.back')}
             </Button>
           </div>
         </div>
@@ -206,7 +207,7 @@ export default function LeadDetailPage() {
                 className="flex items-center gap-2"
               >
                 <ArrowLeftIcon className="h-4 w-4" />
-                Retour
+                {t('common.back')}
               </Button>
               
               <div className="hidden h-6 w-px bg-gray-300 sm:block" />
@@ -225,7 +226,7 @@ export default function LeadDetailPage() {
                 {leadStatusLabels[lead.status] ?? lead.status}
               </Badge>
               <select
-                aria-label="Étape du lead"
+                aria-label={t('leads.etapeLead')}
                 className="rounded-md border border-gray-300 px-2 py-1 text-sm"
                 value={lead.stageId}
                 onChange={(event) => void handleStageChange(event.target.value)}
@@ -242,7 +243,7 @@ export default function LeadDetailPage() {
                 className="flex items-center gap-2"
               >
                 <PencilIcon className="h-4 w-4" />
-                Modifier
+                {t('common.edit')}
               </Button>
               
               <Button
@@ -252,7 +253,7 @@ export default function LeadDetailPage() {
                 className="flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
               >
                 <TrashIcon className="h-4 w-4" />
-                Supprimer
+                {t('common.delete')}
               </Button>
             </div>
           </div>
@@ -266,7 +267,7 @@ export default function LeadDetailPage() {
             <div className="bg-white shadow-sm rounded-lg p-6 space-y-6">
               <div>
                 <h3 className="text-lg font-medium text-gray-900 mb-4">
-                  Informations de contact
+                  {t('common.informationsContact')}
                 </h3>
                 
                 <div className="space-y-4">
@@ -304,7 +305,7 @@ export default function LeadDetailPage() {
 
               <div className="border-t border-gray-200 pt-6">
                 <h3 className="text-lg font-medium text-gray-900 mb-4">
-                  Détails commerciaux
+                  {t('leads.detailsCommerciaux')}
                 </h3>
                 
                 <div className="space-y-4">
@@ -312,7 +313,7 @@ export default function LeadDetailPage() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center text-sm text-gray-600">
                         <CurrencyDollarIcon className="h-5 w-5 text-gray-400 mr-2" />
-                        Valeur estimée
+                        {t('common.valeurEstimee')}
                       </div>
                       <div className="font-medium text-gray-900">
                         {formatCurrency(lead.estimatedValue)}
@@ -324,7 +325,7 @@ export default function LeadDetailPage() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center text-sm text-gray-600">
                         <CheckCircleIcon className="h-5 w-5 text-gray-400 mr-2" />
-                        Probabilité
+                        {t('common.probabilite2')}
                       </div>
                       <div className="flex items-center">
                         <div className="w-16 bg-gray-200 rounded-full h-2 mr-2">
@@ -344,7 +345,7 @@ export default function LeadDetailPage() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center text-sm text-gray-600">
                         <CalendarIcon className="h-5 w-5 text-gray-400 mr-2" />
-                        Date prévue
+                        {t('common.datePrevue')}
                       </div>
                       <div className="font-medium text-gray-900">
                         {formatDate(lead.expectedCloseDate)}
@@ -356,7 +357,7 @@ export default function LeadDetailPage() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center text-sm text-gray-600">
                         <UserIcon className="h-5 w-5 text-gray-400 mr-2" />
-                        Source
+                        {t('common.source')}
                       </div>
                       <div className="font-medium text-gray-900">
                         {lead.source}
@@ -368,17 +369,17 @@ export default function LeadDetailPage() {
 
               <div className="border-t border-gray-200 pt-6">
                 <h3 className="text-lg font-medium text-gray-900 mb-4">
-                  Informations système
+                  {t('leads.informationsSysteme')}
                 </h3>
                 
                 <div className="space-y-3 text-sm text-gray-600">
                   <div className="flex items-center">
                     <ClockIcon className="h-4 w-4 mr-2" />
-                    Créé le {formatDateTime(lead.createdAt)}
+                    {t('leads.cree', { createdAt: formatDateTime(lead.createdAt) })}
                   </div>
                   <div className="flex items-center">
                     <ClockIcon className="h-4 w-4 mr-2" />
-                    Modifié le {formatDateTime(lead.updatedAt)}
+                    {t('leads.modifie', { updatedAt: formatDateTime(lead.updatedAt) })}
                   </div>
                 </div>
               </div>
@@ -389,17 +390,17 @@ export default function LeadDetailPage() {
           <div className="lg:col-span-2">
             <Tabs defaultValue="details" className="w-full">
               <TabsList className="flex w-full justify-start overflow-x-auto sm:grid sm:grid-cols-5">
-                <TabsTrigger value="details">Détails</TabsTrigger>
-                <TabsTrigger value="tasks">Tâches</TabsTrigger>
-                <TabsTrigger value="activities">Activités</TabsTrigger>
-                <TabsTrigger value="comments">Commentaires</TabsTrigger>
-                <TabsTrigger value="attachments">Pièces jointes</TabsTrigger>
+                <TabsTrigger value="details">{t('common.details')}</TabsTrigger>
+                <TabsTrigger value="tasks">{t('common.taches')}</TabsTrigger>
+                <TabsTrigger value="activities">{t('leads.activites')}</TabsTrigger>
+                <TabsTrigger value="comments">{t('leads.commentaires')}</TabsTrigger>
+                <TabsTrigger value="attachments">{t('leads.piecesJointes')}</TabsTrigger>
               </TabsList>
 
               <TabsContent value="details" className="space-y-6">
                 <div className="bg-white shadow-sm rounded-lg p-6">
                   <h3 className="text-lg font-medium text-gray-900 mb-4">
-                    Détails du lead
+                    {t('leads.detailsLead')}
                   </h3>
                   
                   {lead.notes ? (
@@ -409,9 +410,9 @@ export default function LeadDetailPage() {
                   ) : (
                     <div className="text-center py-8">
                       <DocumentTextIcon className="mx-auto h-12 w-12 text-gray-400" />
-                      <h3 className="mt-2 text-sm font-semibold text-gray-900">Aucune note</h3>
+                      <h3 className="mt-2 text-sm font-semibold text-gray-900">{t('leads.aucuneNote')}</h3>
                       <p className="mt-1 text-sm text-gray-500">
-                        Ajoutez des notes pour ce lead.
+                        {t('leads.ajoutezNotesLead')}
                       </p>
                     </div>
                   )}

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCreateLead, useStages } from '@/hooks/useLeads';
 import { CreateLeadDto } from '@/types/lead';
+import { t } from '@/lib/i18nScreens';
 
 type CreateLeadFormData = CreateLeadDto;
 
@@ -70,15 +71,15 @@ export default function NewLeadPage() {
                 className="flex items-center gap-2"
               >
                 <ArrowLeftIcon className="h-4 w-4" />
-                Retour
+                {t('common.back')}
               </Button>
               
               <div className="h-6 w-px bg-gray-300" />
               
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">Nouveau lead</h1>
+                <h1 className="text-2xl font-bold text-gray-900">{t('leads.nouveauLead')}</h1>
                 <p className="text-sm text-gray-600">
-                  Créer un nouveau prospect
+                  {t('leads.creerNouveauProspect')}
                 </p>
               </div>
             </div>
@@ -91,19 +92,19 @@ export default function NewLeadPage() {
           {/* Informations de base */}
           <div className="bg-white shadow-sm rounded-lg p-6">
             <h3 className="text-lg font-medium text-gray-900 mb-6">
-              Informations de base
+              {t('leads.informationsBase')}
             </h3>
             
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
                 <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
-                  Titre du lead *
+                  {t('leads.titreLead')}
                 </label>
                 <Input
                   id="title"
                   type="text"
-                  {...register('title', { required: 'Le titre est requis' })}
-                  placeholder="Ex: Nouveau client potentiel"
+                  {...register('title', { required: t('common.titreRequis') })}
+                  placeholder={t('leads.exNouveauClientPotentiel')}
                 />
                 {errors.title && (
                   <p className="mt-1 text-sm text-red-600">{errors.title.message}</p>
@@ -112,14 +113,14 @@ export default function NewLeadPage() {
 
               <div>
                 <label htmlFor="stageId" className="block text-sm font-medium text-gray-700 mb-2">
-                  Étape *
+                  {t('leads.etape')}
                 </label>
                 <select
                   id="stageId"
-                  {...register('stageId', { required: 'L\'étape est requise' })}
+                  {...register('stageId', { required: t('leads.etapeRequise') })}
                   className="flex h-10 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
                 >
-                  <option value="">Sélectionner une étape</option>
+                  <option value="">{t('leads.selectionnerEtape')}</option>
                   {stages?.map((stage) => (
                     <option key={stage.id} value={stage.id}>
                       {stage.name}
@@ -133,13 +134,13 @@ export default function NewLeadPage() {
 
               <div>
                 <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 mb-2">
-                  Prénom *
+                  {t('common.prenom')}
                 </label>
                 <Input
                   id="firstName"
                   type="text"
-                  {...register('firstName', { required: 'Le prénom est requis' })}
-                  placeholder="Jean"
+                  {...register('firstName', { required: t('common.prenomRequis') })}
+                  placeholder={t('common.jean')}
                 />
                 {errors.firstName && (
                   <p className="mt-1 text-sm text-red-600">{errors.firstName.message}</p>
@@ -148,13 +149,13 @@ export default function NewLeadPage() {
 
               <div>
                 <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 mb-2">
-                  Nom de famille *
+                  {t('leads.nomFamille')}
                 </label>
                 <Input
                   id="lastName"
                   type="text"
-                  {...register('lastName', { required: 'Le nom de famille est requis' })}
-                  placeholder="Dupont"
+                  {...register('lastName', { required: t('leads.nomFamilleRequis') })}
+                  placeholder={t('common.dupont')}
                 />
                 {errors.lastName && (
                   <p className="mt-1 text-sm text-red-600">{errors.lastName.message}</p>
@@ -163,19 +164,19 @@ export default function NewLeadPage() {
 
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                  Email *
+                  {t('common.email')}
                 </label>
                 <Input
                   id="email"
                   type="email"
                   {...register('email', { 
-                    required: 'L\'email est requis',
+                    required: t('common.emailRequis'),
                     pattern: {
                       value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                      message: 'Adresse email invalide'
+                      message: t('leads.adresseEmailInvalide')
                     }
                   })}
-                  placeholder="jean.dupont@exemple.com"
+                  placeholder={t('leads.jeanDupontExempleCom')}
                 />
                 {errors.email && (
                   <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
@@ -184,7 +185,7 @@ export default function NewLeadPage() {
 
               <div>
                 <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 mb-2">
-                  Téléphone
+                  {t('common.telephone')}
                 </label>
                 <Input
                   id="phoneNumber"
@@ -192,7 +193,7 @@ export default function NewLeadPage() {
                   {...register('phoneNumber', {
                     pattern: {
                       value: /^\+[1-9]\d{7,14}$/,
-                      message: 'Format requis: + et 8 a 15 chiffres'
+                      message: t('leads.formatRequis815Chiffres')
                     }
                   })}
                   placeholder="+15551234567"
@@ -207,43 +208,43 @@ export default function NewLeadPage() {
           {/* Informations entreprise */}
           <div className="bg-white shadow-sm rounded-lg p-6">
             <h3 className="text-lg font-medium text-gray-900 mb-6">
-              Informations entreprise
+              {t('leads.informationsEntreprise')}
             </h3>
             
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
                 <label htmlFor="company" className="block text-sm font-medium text-gray-700 mb-2">
-                  Entreprise
+                  {t('common.entreprise')}
                 </label>
                 <Input
                   id="company"
                   type="text"
                   {...register('company')}
-                  placeholder="Nom de l'entreprise"
+                  placeholder={t('leads.nomEntreprise')}
                 />
               </div>
 
               <div>
                 <label htmlFor="jobTitle" className="block text-sm font-medium text-gray-700 mb-2">
-                  Poste
+                  {t('common.poste')}
                 </label>
                 <Input
                   id="jobTitle"
                   type="text"
                   {...register('jobTitle')}
-                  placeholder="Directeur commercial"
+                  placeholder={t('leads.directeurCommercial')}
                 />
               </div>
 
               <div>
                 <label htmlFor="source" className="block text-sm font-medium text-gray-700 mb-2">
-                  Source
+                  {t('common.source')}
                 </label>
                 <Input
                   id="source"
                   type="text"
                   {...register('source')}
-                  placeholder="Site web, référence, etc."
+                  placeholder={t('leads.siteWebReferenceEtc')}
                 />
               </div>
             </div>
@@ -252,13 +253,13 @@ export default function NewLeadPage() {
           {/* Informations commerciales */}
           <div className="bg-white shadow-sm rounded-lg p-6">
             <h3 className="text-lg font-medium text-gray-900 mb-6">
-              Informations commerciales
+              {t('leads.informationsCommerciales')}
             </h3>
             
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
                 <label htmlFor="estimatedValue" className="block text-sm font-medium text-gray-700 mb-2">
-                  Valeur estimée (CAD)
+                  {t('leads.valeurEstimeeCad')}
                 </label>
                 <Input
                   id="estimatedValue"
@@ -267,7 +268,7 @@ export default function NewLeadPage() {
                   min="0"
                   {...register('estimatedValue', { 
                     valueAsNumber: true,
-                    min: { value: 0, message: 'La valeur doit être positive' }
+                    min: { value: 0, message: t('leads.valeurDoitEtrePositive') }
                   })}
                   placeholder="50000"
                 />
@@ -278,7 +279,7 @@ export default function NewLeadPage() {
 
               <div>
                 <label htmlFor="probability" className="block text-sm font-medium text-gray-700 mb-2">
-                  Probabilité (%)
+                  {t('common.probabilite')}
                 </label>
                 <div className="space-y-2">
                   <Input
@@ -298,7 +299,7 @@ export default function NewLeadPage() {
 
               <div>
                 <label htmlFor="expectedCloseDate" className="block text-sm font-medium text-gray-700 mb-2">
-                  Date de clôture prévue
+                  {t('common.dateCloturePrevue')}
                 </label>
                 <Input
                   id="expectedCloseDate"
@@ -312,19 +313,19 @@ export default function NewLeadPage() {
           {/* Notes */}
           <div className="bg-white shadow-sm rounded-lg p-6">
             <h3 className="text-lg font-medium text-gray-900 mb-6">
-              Notes
+              {t('common.notes')}
             </h3>
             
             <div>
               <label htmlFor="notes" className="block text-sm font-medium text-gray-700 mb-2">
-                Notes et commentaires
+                {t('leads.notesCommentaires')}
               </label>
               <textarea
                 id="notes"
                 rows={4}
                 {...register('notes')}
                 className="flex w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
-                placeholder="Informations supplémentaires sur ce lead..."
+                placeholder={t('leads.informationsSupplementairesLead')}
               />
             </div>
           </div>
@@ -336,7 +337,7 @@ export default function NewLeadPage() {
               variant="outline"
               onClick={handleBack}
             >
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -348,7 +349,7 @@ export default function NewLeadPage() {
               ) : (
                 <PlusIcon className="h-4 w-4" />
               )}
-              Créer le lead
+              {t('leads.creerLead')}
             </Button>
           </div>
         </form>

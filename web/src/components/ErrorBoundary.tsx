@@ -3,6 +3,7 @@
 import React, { Component, ReactNode, ErrorInfo } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { t } from '@/lib/i18n';
 
 interface Props {
   children: ReactNode;
@@ -142,7 +143,7 @@ User Agent: ${navigator.userAgent}
 
     try {
       await navigator.clipboard.writeText(errorText);
-      alert('Détails de l\'erreur copiés dans le presse-papiers');
+      alert(t('app.detailsErreurCopiesPressePapiers'));
     } catch (err) {
       console.error('Failed to copy error to clipboard:', err);
       // Fallback pour les navigateurs qui ne supportent pas clipboard API
@@ -152,7 +153,7 @@ User Agent: ${navigator.userAgent}
       textArea.select();
       document.execCommand('copy');
       document.body.removeChild(textArea);
-      alert('Détails de l\'erreur copiés dans le presse-papiers');
+      alert(t('app.detailsErreurCopiesPressePapiers'));
     }
   };
 
@@ -188,11 +189,10 @@ User Agent: ${navigator.userAgent}
             {/* Titre et description */}
             <div>
               <h2 className="mt-6 text-3xl font-extrabold text-gray-900">
-                Oups ! Une erreur est survenue
+                {t('app.oupsErreurSurvenue')}
               </h2>
               <p className="mt-2 text-sm text-gray-600">
-                Une erreur inattendue s&apos;est produite dans l&apos;application. 
-                Nos équipes ont été automatiquement notifiées.
+                {t('app.erreurInattendueProduiteApplicationNos')}
               </p>
             </div>
 
@@ -200,7 +200,7 @@ User Agent: ${navigator.userAgent}
             {process.env.NODE_ENV === 'development' && this.state.error && (
               <div className="bg-red-50 border border-red-200 rounded-md p-4 text-left">
                 <h3 className="text-sm font-medium text-red-800 mb-2">
-                  Détails de l&apos;erreur (mode développement) :
+                  {t('app.detailsErreurModeDeveloppement')}
                 </h3>
                 <p className="text-xs text-red-700 font-mono break-all">
                   {this.state.error.message}
@@ -208,7 +208,7 @@ User Agent: ${navigator.userAgent}
                 {this.state.error.stack && (
                   <details className="mt-2">
                     <summary className="text-xs text-red-600 cursor-pointer hover:text-red-800">
-                      Voir la stack trace
+                      {t('app.voirStackTrace')}
                     </summary>
                     <pre className="text-xs text-red-600 mt-1 whitespace-pre-wrap overflow-auto max-h-32">
                       {this.state.error.stack}
@@ -225,14 +225,14 @@ User Agent: ${navigator.userAgent}
                   onClick={this.handleRetry}
                   className="w-full sm:w-auto"
                 >
-                  Réessayer
+                  {t('app.reessayer')}
                 </Button>
                 <Button
                   onClick={this.handleReload}
                   variant="outline"
                   className="w-full sm:w-auto"
                 >
-                  Recharger la page
+                  {t('app.rechargerPage')}
                 </Button>
               </div>
 
@@ -242,14 +242,14 @@ User Agent: ${navigator.userAgent}
                   onClick={this.copyErrorToClipboard}
                   className="text-gray-600 hover:text-gray-800 underline"
                 >
-                  Copier les détails de l&apos;erreur
+                  {t('app.copierDetailsErreur')}
                 </button>
                 <span className="hidden sm:inline text-gray-300">•</span>
                 <Link
                   href="/"
                   className="text-brand-600 hover:text-brand-500 underline"
                 >
-                  Retour à l&apos;accueil
+                  {t('app.retourAccueil')}
                 </Link>
               </div>
             </div>
@@ -257,13 +257,13 @@ User Agent: ${navigator.userAgent}
             {/* Conseils utilisateur */}
             <div className="bg-brand-50 border border-brand-200 rounded-md p-4">
               <h3 className="text-sm font-medium text-brand-800 mb-2">
-                Que pouvez-vous faire ?
+                {t('app.pouvezFaire')}
               </h3>
               <ul className="text-xs text-brand-700 space-y-1 text-left">
-                <li>• Cliquez sur &quot;Réessayer&quot; pour tenter de continuer</li>
-                <li>• Rechargez la page si le problème persiste</li>
-                <li>• Vérifiez votre connexion internet</li>
-                <li>• Contactez le support si l&apos;erreur se reproduit</li>
+                <li>{t('app.cliquezReessayerTenterContinuer')}</li>
+                <li>{t('app.rechargezPageSiProblemePersiste')}</li>
+                <li>{t('app.verifiezConnexionInternet')}</li>
+                <li>{t('app.contactezSupportSiErreurSe')}</li>
               </ul>
             </div>
           </div>

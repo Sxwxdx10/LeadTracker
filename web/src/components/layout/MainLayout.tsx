@@ -3,6 +3,7 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePathname } from 'next/navigation';
+import { LanguageSelector } from '@/components/LanguageSelector';
 
 // The header pulls notifications, date-fns, and icon packs that login does not use.
 const AppHeader = lazy(() => import('./AppHeader').then((mod) => ({ default: mod.AppHeader })));
@@ -21,6 +22,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const isAuthPage = authPages.some(page => pathname?.startsWith(page));
   const showHeader = isMounted && !isAuthPage && isAuthenticated;
 
+  // These pages have no header to hold the choice of language
+  const isPageWithoutHeader = ['/register', '/forgot-password', '/reset-password', '/verify-email'].some(page => pathname?.startsWith(page));
+
   useEffect(() => {
     setIsMounted(true);
   }, []);
@@ -32,6 +36,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           <AppHeader />
         </Suspense>
       ) : null}
+      {isPageWithoutHeader && !showHeader && <LanguageSelector showFlag={false} className="absolute right-4 top-4 z-10" />}
       {children}
     </>
   );
