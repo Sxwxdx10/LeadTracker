@@ -171,7 +171,7 @@ Fait, avec la capture d’écran comme première source (`CaptureReview`). Rien 
 
 ### S-E05-2 — Issue #53 — capture d’écran vers la revue
 
-OCR navigateur déjà amorcé (`tesseract.js`). Sources : contact téléphone, Maps, LinkedIn, chat.
+Fait. Le navigateur lit l’image (`tesseract.js`), avec des fichiers servis par l’app : l’image n’est envoyée nulle part pour être lue. Sources : contact téléphone, Maps, LinkedIn, chat. Une lecture qui échoue ou ne trouve rien garde l’image, et les champs se remplissent à la main.
 
 ### S-E05-3 — Issue #54 — revue des lignes tableur
 

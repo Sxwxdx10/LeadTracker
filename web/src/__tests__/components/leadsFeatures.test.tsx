@@ -769,6 +769,7 @@ describe('ScreenshotImportForm', () => {
       writable: true,
       value: jest.fn(() => 'blob:preview'),
     })
+    Object.defineProperty(URL, 'revokeObjectURL', { writable: true, value: jest.fn() })
   })
 
   it('shows upload guidance and cancels', async () => {
@@ -790,16 +791,17 @@ describe('ScreenshotImportForm', () => {
     const user = userEvent.setup()
     const onSuccess = jest.fn()
     jest.mocked(extractLeadFromImage).mockResolvedValue({
-      firstName: 'Ada',
-      lastName: 'Lovelace',
-      email: 'ada@example.com',
-      phoneNumber: '+15143883819',
-      company: 'Acme',
-      jobTitle: 'CTO',
-      website: 'https://acme.example',
-      rawText: 'Ada Lovelace ada@example.com',
+      lead: {
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        email: 'ada@example.com',
+        phoneNumber: '+15143883819',
+        company: 'Acme',
+        jobTitle: 'CTO',
+        website: 'https://acme.example',
+      },
+      text: 'Ada Lovelace ada@example.com',
       confidence: 0.9,
-      fieldConfidence: { firstName: 0.9, email: 0.95 },
     })
     jest.mocked(leadsApi.captureLead).mockResolvedValue({ lead, nextStep: {} as Task })
     render(
@@ -810,7 +812,7 @@ describe('ScreenshotImportForm', () => {
     const file = new File(['image'], 'card.png', { type: 'image/png' })
     await user.upload(getFileInput(), file)
     expect(await screen.findByText('Données extraites - Vérifiez et corrigez si nécessaire')).toBeInTheDocument()
-    expect(screen.getByText('90%')).toBeInTheDocument()
+    expect(screen.getByText('Qualité de la lecture : 90 %')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Ada')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Ada Lovelace ada@example.com')).toBeInTheDocument()
     await user.clear(screen.getByLabelText('Prénom'))
@@ -824,17 +826,28 @@ describe('ScreenshotImportForm', () => {
     expect(leadsApi.createLead).not.toHaveBeenCalled()
   })
 
-  it('shows extraction errors and returns to upload', async () => {
+  it.each([
+    ['the read fails', () => Promise.reject(new Error('ocr failed')), "L'image n'a pas pu être lue"],
+    ['nothing is found', () => Promise.resolve({ lead: {}, text: '', confidence: 0 }), 'Aucune coordonnée trouvée'],
+  ])('keeps the image and lets the user fill the fields when %s', async (_when, read, warning) => {
     const user = userEvent.setup()
-    jest.mocked(extractLeadFromImage).mockRejectedValue(new Error('ocr failed'))
+    jest.spyOn(console, 'error').mockImplementation()
+    jest.mocked(extractLeadFromImage).mockImplementation(read)
+    jest.mocked(leadsApi.captureLead).mockResolvedValue({ lead, nextStep: {} as Task })
+    const onSuccess = jest.fn()
     render(
       <Providers>
-        <ScreenshotImportForm onSuccess={jest.fn()} onCancel={jest.fn()} />
+        <ScreenshotImportForm onSuccess={onSuccess} onCancel={jest.fn()} />
       </Providers>
     )
-    const file = new File(['image'], 'card.png', { type: 'image/png' })
-    await user.upload(getFileInput(), file)
-    expect(await screen.findByText('ocr failed')).toBeInTheDocument()
-    expect(screen.getByText('Glissez-déposez une image ici')).toBeInTheDocument()
+    await user.upload(getFileInput(), new File(['image'], 'card.png', { type: 'image/png' }))
+
+    expect(await screen.findByText(new RegExp(warning))).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Preview' })).toHaveAttribute('src', 'blob:preview')
+    expect(screen.getByRole('button', { name: 'Confirmer et enregistrer' })).toBeDisabled()
+    await user.type(screen.getByLabelText('Société'), 'Acme')
+    await user.click(screen.getByRole('button', { name: 'Confirmer et enregistrer' }))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(leadsApi.captureLead).toHaveBeenCalledWith(expect.objectContaining({ lead: expect.objectContaining({ company: 'Acme' }) }))
   })
 })

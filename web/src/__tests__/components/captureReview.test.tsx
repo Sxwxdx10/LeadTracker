@@ -1,11 +1,12 @@
 import React from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { CaptureReview, type CapturedLead } from '@/components/leads/capture/CaptureReview'
+import { CaptureReview } from '@/components/leads/capture/CaptureReview'
 import { ToastProvider } from '@/components/ui/toast'
 import { leadsApi } from '@/lib/api'
 import { nextWorkingDay, toDueDate } from '@/lib/dueDate'
 import { usersApi } from '@/lib/usersApi'
+import type { CapturedLead } from '@/types/lead'
 
 jest.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'me', firstName: 'Mia', lastName: 'Roy', email: 'mia@example.com' } }),

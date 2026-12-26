@@ -28,7 +28,8 @@ import {
   isValidGoogleSheetsUrl,
   autoDetectColumnMapping,
 } from '@/lib/googleSheetsService'
-import { normalizePhoneNumber, validateCapturedLead } from '@/lib/ocrService'
+import { normalizePhoneNumber } from '@/lib/leadText'
+import { validateCapturedLead } from '@/lib/ocrService'
 import { checkColorPair, generateContrastReport } from '@/lib/contrast-checker'
 import { KanbanLead, KanbanColumn } from '@/types/kanban'
 import { Lead, Stage } from '@/types/lead'

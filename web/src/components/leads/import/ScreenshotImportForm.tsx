@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDropzone } from 'react-dropzone';
 import { Button } from '@/components/ui/button';
 import { CaptureReview } from '@/components/leads/capture/CaptureReview';
 import { useToast } from '@/hooks/useToast';
-import { extractLeadFromImage } from '@/lib/ocrService';
-import type { ExtractedLead } from '@/lib/leadImportApi';
+import { extractLeadFromImage, type ScreenshotReading } from '@/lib/ocrService';
 import { CameraIcon, ExclamationTriangleIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import { t } from '@/lib/i18nScreens';
 
@@ -19,21 +18,18 @@ interface ScreenshotImportFormProps {
 export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFormProps) {
   const router = useRouter();
   const showToast = useToast();
-  const [, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string>('');
-  const [extractedData, setExtractedData] = useState<ExtractedLead | null>(null);
+  /** 'failed' when the image could not be read: the user fills the fields next to it */
+  const [reading, setReading] = useState<ScreenshotReading | 'failed' | null>(null);
   const [loading, setLoading] = useState(false);
   const [ocrProgress, setOcrProgress] = useState(0);
-  const [step, setStep] = useState<'upload' | 'review'>('upload');
-  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   // Reset form
   const handleReset = useCallback(() => {
-    setFile(null);
     setPreview('');
-    setExtractedData(null);
-    setStep('upload');
-    setOcrProgress(0);
+    setReading(null);
   }, []);
 
   const handleSaved = () => {
@@ -43,30 +39,19 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
 
   // Process image file (shared logic for drop and paste)
   const processImageFile = useCallback(async (imageFile: File) => {
-    if (!imageFile) return;
-
-    setFile(imageFile);
     setPreview(URL.createObjectURL(imageFile));
     setLoading(true);
     setOcrProgress(0);
 
     try {
-      // Extract text using OCR
-      const extracted = await extractLeadFromImage(imageFile, (progress) => {
-        setOcrProgress(Math.round(progress * 100));
-      });
-
-      setExtractedData(extracted);
-      setStep('review');
-    } catch (error: any) {
-      console.error('Error extracting text:', error);
-      showToast.error(t('common.error'), error?.message || t('leads.erreurLorsExtractionTexte'));
-      handleReset();
+      setReading(await extractLeadFromImage(imageFile, (progress) => setOcrProgress(Math.round(progress * 100))));
+    } catch (error) {
+      console.error('Error reading the image:', error);
+      setReading('failed');
     } finally {
       setLoading(false);
-      setOcrProgress(0);
     }
-  }, [showToast, handleReset]);
+  }, []);
 
   // Handle file drop
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
@@ -79,14 +64,14 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
     onDrop,
     accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.gif', '.webp'] },
     maxFiles: 1,
-    disabled: loading || step !== 'upload',
+    disabled: loading || !!reading,
   });
 
   // Handle paste from clipboard (Ctrl+V / Cmd+V)
   useEffect(() => {
     const handlePaste = async (e: ClipboardEvent) => {
       // Only handle paste when in upload step and not loading
-      if (step !== 'upload' || loading) return;
+      if (reading || loading) return;
 
       // Don't interfere if user is typing in an input/textarea
       const target = e.target as HTMLElement;
@@ -113,8 +98,8 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
             type: blob.type || 'image/png',
           });
 
-          await processImageFile(file);
           showToast.success(t('leads.imageCollee'), t('leads.imageEteColleeDepuisPresse'));
+          await processImageFile(file);
           break;
         }
       }
@@ -126,11 +111,11 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
     return () => {
       window.removeEventListener('paste', handlePaste);
     };
-  }, [step, loading, processImageFile, showToast]);
+  }, [reading, loading, processImageFile, showToast]);
 
-  if (step === 'upload') {
+  if (!reading) {
     return (
-      <div ref={containerRef} className="space-y-6">
+      <div className="space-y-6">
         <div
           {...getRootProps()}
           className={`
@@ -214,52 +199,37 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
     );
   }
 
-  if (!extractedData) return null;
-
-  const confidenceColor =
-    extractedData.confidence > 0.7
-      ? 'text-green-600'
-      : extractedData.confidence > 0.4
-      ? 'text-yellow-600'
-      : 'text-red-600';
+  const { lead, text, confidence } = reading === 'failed' ? { lead: {}, text: '', confidence: 0 } : reading;
+  const warning =
+    reading === 'failed'
+      ? t('leads.imageNonLue')
+      : Object.keys(lead).length === 0
+      ? t('leads.aucuneCoordonneeTrouvee')
+      : confidence < 0.6
+      ? t('leads.confianceFaibleVeuillezVerifierAttentivement')
+      : null;
 
   return (
     <CaptureReview
-      extracted={extractedData}
-      fieldConfidence={extractedData.fieldConfidence}
-      sourceText={extractedData.rawText}
+      extracted={lead}
+      sourceText={text}
       source={t('leads.screenshotOcr')}
       restart={{ label: t('leads.autreImage'), onClick: handleReset }}
       onSaved={handleSaved}
       onCancel={onCancel}
     >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="border border-gray-200 rounded-lg overflow-hidden">
-          {preview && (
-            <img
-              src={preview}
-              alt={t('leads.preview')}
-              className="w-full h-48 object-contain bg-gray-50"
-            />
-          )}
+      <img
+        src={preview}
+        alt={t('leads.preview')}
+        className="max-h-80 w-full rounded-lg border border-gray-200 bg-gray-50 object-contain lg:max-h-[60vh]"
+      />
+      {text && <p className="text-sm text-gray-600">{t('leads.confianceGlobale', { percent: Math.round(confidence * 100) })}</p>}
+      {warning && (
+        <div role="status" className="flex items-start gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
+          <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-yellow-500" aria-hidden="true" />
+          <p>{warning}</p>
         </div>
-        <div className="space-y-2">
-          <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-            <div className="text-sm text-gray-600 mb-1">{t('leads.confianceGlobale')}</div>
-            <div className={`text-3xl font-bold ${confidenceColor}`}>
-              {Math.round(extractedData.confidence * 100)}%
-            </div>
-          </div>
-          {extractedData.confidence < 0.5 && (
-            <div className="flex items-start gap-2 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
-              <ExclamationTriangleIcon className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-yellow-800">
-                {t('leads.confianceFaibleVeuillezVerifierAttentivement')}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
+      )}
     </CaptureReview>
   );
 }

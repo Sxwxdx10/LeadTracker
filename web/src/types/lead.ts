@@ -166,3 +166,7 @@ export interface DeleteLeadConfirmation {
   confirmedTaskIds: string[];
   confirmedTwice: boolean;
 }
+
+/** What a capture can say about a lead. The user reviews it before anything is saved. */
+export type CapturedField = 'firstName' | 'lastName' | 'company' | 'jobTitle' | 'email' | 'phoneNumber' | 'website';
+export type CapturedLead = Partial<Record<CapturedField, string>>;

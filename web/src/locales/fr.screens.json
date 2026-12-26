@@ -553,7 +553,6 @@
     "valeurEstimee": "Valeur estimée ($)",
     "exLinkedinConferenceSiteWeb": "Ex: LinkedIn, Conférence, Site web...",
     "informationsSupplementaires": "Informations supplémentaires...",
-    "erreurLorsExtractionTexte": "Erreur lors de l'extraction du texte",
     "imageCollee": "Image collée",
     "imageEteColleeDepuisPresse": "L'image a été collée depuis le presse-papiers",
     "screenshotOcr": "Screenshot OCR",
@@ -575,10 +574,9 @@
     "formatsSupportesPngJpgJpeg": "• Formats supportés : PNG, JPG, JPEG, GIF, WEBP",
     "tailleMaximaleRecommandee5Mb": "• Taille maximale recommandée : 5 MB",
     "preview": "Preview",
-    "confianceGlobale": "Confiance globale",
-    "confianceFaibleVeuillezVerifierAttentivement": "Confiance faible. Veuillez vérifier attentivement les données extraites.",
+    "confianceGlobale": "Qualité de la lecture : {{percent}} %",
+    "confianceFaibleVeuillezVerifierAttentivement": "Lecture difficile. Comparez chaque champ avec l'image.",
     "donneesExtraitesVerifiezCorrigezSi": "Données extraites - Vérifiez et corrigez si nécessaire",
-    "confiance": "Confiance : {{percent}} %",
     "texteBrutExtrait": "Texte brut extrait",
     "autreImage": "Autre image",
     "leadCree": "lead créé",
@@ -611,7 +609,9 @@
     "nomOuEntrepriseRequis": "Aucun nom ni entreprise. Entrez un nom ou une entreprise pour enregistrer.",
     "typeProchaineEtape": "Type",
     "captureIncertaine": "Impossible de savoir si le lead a été enregistré. Vérifiez la liste des leads avant de réessayer.",
-    "champTropLong": "{{field}} : {{max}} caractères au maximum."
+    "champTropLong": "{{field}} : {{max}} caractères au maximum.",
+    "imageNonLue": "L'image n'a pas pu être lue. Remplissez les champs à la main, ou essayez une autre image.",
+    "aucuneCoordonneeTrouvee": "Aucune coordonnée trouvée dans l'image. Remplissez les champs à la main, ou essayez une autre image."
   },
   "myDay": {
     "echecChargementTaches": "Échec du chargement des tâches",

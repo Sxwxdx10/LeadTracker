@@ -2,41 +2,46 @@ import { test, expect, Page } from '@playwright/test';
 import { login } from '../utils/auth-helpers';
 import { goToLeadsPage, openLeadDetails, verifyLeadExists } from '../utils/lead-helpers';
 
-/**
- * Tesseract downloads its reader from a public site. These tests are about what comes after it, so a worker that
- * always "reads" the given text takes its place.
- */
-async function readImagesAs(page: Page, text: string) {
-  await page.context().route(/\/tesseract\.js@[^/]+\/dist\/worker\.min\.js$/, (route) =>
-    route.fulfill({
-      contentType: 'text/javascript',
-      headers: { 'Access-Control-Allow-Origin': '*' },
-      body: `self.onmessage = ({ data: { workerId, jobId, action } }) =>
-        self.postMessage({ workerId, jobId, action, status: 'resolve', data: action === 'recognize' ? { text: ${JSON.stringify(text)} } : {} });`,
-    })
-  );
+const PHONE_STYLE =
+  '<style>body{font:17px/1.6 sans-serif;width:390px;margin:0;padding:16px}h1{font-size:28px;margin:12px 0}p{margin:10px 0}</style>';
+
+/** A picture of the given screen, as a phone takes it. The app then really reads it. */
+async function screenshotOf(page: Page, html: string): Promise<Buffer> {
+  const context = await page.context().browser()!.newContext({ viewport: { width: 390, height: 640 }, deviceScaleFactor: 3 });
+  const phone = await context.newPage();
+  await phone.setContent(PHONE_STYLE + html);
+  const image = await phone.screenshot();
+  await context.close();
+  return image;
 }
 
-async function captureScreenshot(page: Page) {
+async function captureScreenshot(page: Page, image: Buffer) {
   await login(page);
   await goToLeadsPage(page);
   await page.getByRole('button', { name: 'Nouveau lead' }).click();
   await page.getByRole('tab', { name: 'Screenshot' }).click();
-  await page.locator('input[type="file"]').setInputFiles('public/icon-192.png');
-  await expect(page.getByRole('group', { name: 'Prochaine étape' })).toBeVisible();
+  await page.locator('input[type="file"]').setInputFiles({ name: 'screenshot.png', mimeType: 'image/png', buffer: image });
+  await expect(page.getByRole('group', { name: 'Prochaine étape' })).toBeVisible({ timeout: 30000 });
 }
 
 test.describe('Capture a lead from a screenshot', () => {
+  test.slow(); // Each test loads the reader, about 8 MB, on top of the login
+
   const unique = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 
   test('the lead and its next step are reviewed, corrected, then saved together', async ({ page }) => {
     const suffix = unique();
-    await readImagesAs(page, `ada+${suffix}@example.com\n(514) 555-1212`);
-    await captureScreenshot(page);
+    await captureScreenshot(
+      page,
+      await screenshotOf(page, '<h1>Ada Martin</h1><p>message appeler vidéo courriel</p><p>mobile</p><p>+33 6 12 34 56 78</p><p>courriel</p><p>ada.martin@example.com</p>')
+    );
 
-    await expect(page.getByLabel('Email')).toHaveValue(`ada+${suffix}@example.com`);
-    await expect(page.getByLabel('Texte brut extrait')).toHaveValue(/555-1212/);
-    await page.getByLabel('Prénom').fill('Ada');
+    await expect(page.getByLabel('Prénom')).toHaveValue('Ada');
+    await expect(page.getByLabel('Nom', { exact: true })).toHaveValue('Martin');
+    await expect(page.getByLabel('Email')).toHaveValue('ada.martin@example.com');
+    await expect(page.getByLabel('Téléphone')).toHaveValue('+33612345678');
+    await expect(page.getByLabel('Texte brut extrait')).toHaveValue(/6 12 34 56 78/);
+    await page.getByLabel('Email').fill(`ada+${suffix}@example.com`);
     await page.getByLabel('Nom', { exact: true }).fill(`Lovelace${suffix}`);
     await expect(page.getByLabel('Titre')).toHaveValue(`Relancer Ada Lovelace${suffix}`);
     await page.getByLabel('Type', { exact: true }).selectOption('Meeting');
@@ -54,10 +59,9 @@ test.describe('Capture a lead from a screenshot', () => {
     page.on('request', (request) => {
       if (request.method() === 'POST' && /\/api\/(leads|tasks)/i.test(request.url())) saves.push(request.url());
     });
-    await readImagesAs(page, '(514) 555-1212');
-    await captureScreenshot(page);
+    await captureScreenshot(page, await screenshotOf(page, '<p>mobile</p><p>(514) 555-1212</p>'));
 
-    for (const field of ['Prénom', 'Nom', 'Société']) await page.getByLabel(field, { exact: true }).fill('');
+    await expect(page.getByLabel('Téléphone')).toHaveValue('+15145551212');
     await expect(page.getByRole('alert').filter({ hasText: 'Entrez un nom ou une entreprise' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Confirmer et enregistrer' })).toBeDisabled();
 
@@ -66,5 +70,36 @@ test.describe('Capture a lead from a screenshot', () => {
     await page.getByRole('button', { name: 'Annuler', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Créer des leads' })).toBeHidden();
     expect(saves).toEqual([]);
+  });
+
+  test('an image that cannot be read stays next to the fields, and the lead is filled by hand', async ({ page }) => {
+    const suffix = unique();
+    await page.context().route('**/ocr/fra.traineddata.gz', (route) => route.abort());
+    await captureScreenshot(page, await screenshotOf(page, '<h1>Ada Martin</h1>'));
+
+    await expect(page.getByText("L'image n'a pas pu être lue")).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Preview' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Confirmer et enregistrer' })).toBeDisabled();
+    await page.getByLabel('Société').fill(`Acme ${suffix}`);
+    await page.getByRole('button', { name: 'Confirmer et enregistrer' }).click();
+    await expect(page.getByText('Le lead et sa prochaine étape sont enregistrés')).toBeVisible();
+    await verifyLeadExists(page, `Acme ${suffix}`);
+  });
+
+  test('a Maps card in English fills the business, its website and its phone, with files from the app only', async ({ page }) => {
+    const elsewhere: string[] = [];
+    page.on('request', (request) => {
+      if (/^https?:/.test(request.url()) && !['localhost', '127.0.0.1'].includes(new URL(request.url()).hostname)) elsewhere.push(request.url());
+    });
+    await captureScreenshot(
+      page,
+      await screenshotOf(page, '<h1>Joe Beef</h1><p>4.5 ★★★★☆ (1,987)</p><p>Directions Start Call Save</p><p>2491 Notre-Dame St W, Montreal</p><p>joebeef.ca</p><p>+1 514-935-6504</p>')
+    );
+
+    await expect(page.getByLabel('Société')).toHaveValue('Joe Beef');
+    await expect(page.getByLabel('Prénom')).toHaveValue('');
+    await expect(page.getByLabel('Site web')).toHaveValue('https://joebeef.ca');
+    await expect(page.getByLabel('Téléphone')).toHaveValue('+15149356504');
+    expect(elsewhere).toEqual([]);
   });
 });

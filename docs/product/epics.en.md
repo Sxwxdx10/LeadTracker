@@ -171,7 +171,7 @@ Done, with the screenshot as its first source (`CaptureReview`). Nothing is save
 
 ### S-E05-2 — Issue #53 — screenshot into the review
 
-Browser OCR already started (`tesseract.js`). Sources: phone contact, Maps, LinkedIn, chat.
+Done. The browser reads the image (`tesseract.js`), with files the app serves itself: the image is not sent anywhere to be read. Sources: phone contact, Maps, LinkedIn, chat. A read that fails or finds nothing keeps the image, and the fields are filled by hand.
 
 ### S-E05-3 — Issue #54 — spreadsheet row review
 
