@@ -4,11 +4,18 @@ import * as React from 'react';
 import { Globe, Check } from 'lucide-react';
 import { useLanguage, Language } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 // Language labels
 const languageLabels: Record<Language, string> = {
   fr: 'Français',
   en: 'English',
+};
+
+// Read in the language they lead to
+const switchLabels: Record<Language, string> = {
+  fr: 'Passer au français',
+  en: 'Switch to English',
 };
 
 // Language flags (emoji)
@@ -85,7 +92,7 @@ export function LanguageSelector({
                 ? 'bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-300'
                 : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'
             )}
-            aria-label={`Switch to ${languageLabels[lang]}`}
+            aria-label={switchLabels[lang]}
             aria-current={language === lang ? 'true' : 'false'}
           >
             {showFlag && (
@@ -117,7 +124,7 @@ export function LanguageSelector({
         )}
         aria-expanded={isOpen}
         aria-haspopup="true"
-        aria-label="Select language"
+        aria-label={t('ui.choisirLangue')}
       >
         <Globe className="h-4 w-4" aria-hidden="true" />
         {showFlag && (

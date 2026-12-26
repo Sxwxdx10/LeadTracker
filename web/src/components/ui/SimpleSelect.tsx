@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ChevronDownIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 export interface SelectOption {
   value: string;
@@ -26,7 +27,7 @@ const SimpleSelect = React.forwardRef<HTMLDivElement, SimpleSelectProps>(
     value, 
     onChange, 
     options, 
-    placeholder = "Sélectionner...", 
+    placeholder = t('ui.selectionner'), 
     disabled = false, 
     multiple = false, 
     className, 
@@ -93,7 +94,7 @@ const SimpleSelect = React.forwardRef<HTMLDivElement, SimpleSelectProps>(
           const option = options.find(opt => opt.value === selectedValues[0]);
           return option?.label || selectedValues[0];
         }
-        return `${selectedValues.length} sélectionné(s)`;
+        return t('ui.selectionne', { count: selectedValues.length });
       } else {
         const option = options.find(opt => opt.value === selectedValues[0]);
         return option?.label || selectedValues[0];
@@ -146,7 +147,7 @@ const SimpleSelect = React.forwardRef<HTMLDivElement, SimpleSelectProps>(
               <div className="max-h-60 overflow-auto py-1">
                 {options.length === 0 ? (
                   <div className="px-3 py-2 text-sm text-gray-500">
-                    Aucune option disponible
+                    {t('ui.aucuneOptionDisponible')}
                   </div>
                 ) : (
                   options.map((option) => (

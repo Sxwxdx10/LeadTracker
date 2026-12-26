@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/useToast';
 import { leadsApi } from '@/lib/api';
 import { useStages } from '@/hooks/useLeads';
+import { t } from '@/lib/i18nScreens';
 
 interface ManualCreateFormProps {
   onSuccess: () => void;
@@ -67,25 +68,25 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
 
     // Required fields validation
     if (!formData.firstName.trim()) {
-      newErrors.firstName = 'Le prénom est requis';
+      newErrors.firstName = t('common.prenomRequis');
     }
     if (!formData.lastName.trim()) {
-      newErrors.lastName = 'Le nom est requis';
+      newErrors.lastName = t('common.nomRequis');
     }
     if (!formData.email.trim()) {
-      newErrors.email = "L'email est requis";
+      newErrors.email = t('common.emailRequis');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Email invalide';
+      newErrors.email = t('leads.emailInvalide');
     }
 
     // Numeric validations
     if (formData.estimatedValue && isNaN(Number(formData.estimatedValue))) {
-      newErrors.estimatedValue = 'Valeur numérique invalide';
+      newErrors.estimatedValue = t('leads.valeurNumeriqueInvalide');
     }
     if (formData.probability) {
       const prob = Number(formData.probability);
       if (isNaN(prob) || prob < 0 || prob > 100) {
-        newErrors.probability = 'La probabilité doit être entre 0 et 100';
+        newErrors.probability = t('leads.probabiliteDoitEtreEntre0');
       }
     }
 
@@ -107,8 +108,8 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
     if (!defaultStageId) {
       // Back-end requires a StageId, so we block creation if none is available
       toast.error(
-        'Configuration requise',
-        "Aucune étape de pipeline n'est disponible pour créer un lead. Veuillez vérifier la configuration des étapes."
+        t('leads.configurationRequise'),
+        t('leads.aucuneEtapePipelineDisponibleCreer')
       );
       return;
     }
@@ -137,17 +138,17 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
       // Use leads API to create a single lead (same base path as the rest of the app)
       await leadsApi.createLead(leadData as any);
       
-      toast.success('Succès', 'Le lead a été créé avec succès');
+      toast.success(t('common.success'), t('leads.leadEteCreeSucces'));
 
       onSuccess();
       router.refresh();
     } catch (error: any) {
       console.error('Error creating lead:', error);
       toast.error(
-        'Erreur',
+        t('common.error'),
         error?.response?.data?.message ||
           error?.message ||
-          'Erreur lors de la création du lead'
+          t('leads.erreurLorsCreationLead')
       );
     } finally {
       setLoading(false);
@@ -160,26 +161,26 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
         {/* Title */}
         <div className="col-span-2">
           <Label htmlFor="title">
-            Titre <span className="text-gray-500 text-xs">(optionnel)</span>
+            {t('common.titre')} <span className="text-gray-500 text-xs">{t('leads.optionnel')}</span>
           </Label>
           <Input
             id="title"
             value={formData.title}
             onChange={(e) => handleChange('title', e.target.value)}
-            placeholder="Ex: Lead Conference Tech 2024"
+            placeholder={t('leads.exLeadConferenceTech2024')}
           />
         </div>
 
         {/* First Name */}
         <div>
           <Label htmlFor="firstName">
-            Prénom <span className="text-red-500">*</span>
+            {t('common.prenom2')} <span className="text-red-500">*</span>
           </Label>
           <Input
             id="firstName"
             value={formData.firstName}
             onChange={(e) => handleChange('firstName', e.target.value)}
-            placeholder="Jean"
+            placeholder={t('common.jean')}
             className={errors.firstName ? 'border-red-500' : ''}
           />
           {errors.firstName && (
@@ -190,13 +191,13 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
         {/* Last Name */}
         <div>
           <Label htmlFor="lastName">
-            Nom <span className="text-red-500">*</span>
+            {t('common.nom')} <span className="text-red-500">*</span>
           </Label>
           <Input
             id="lastName"
             value={formData.lastName}
             onChange={(e) => handleChange('lastName', e.target.value)}
-            placeholder="Dupont"
+            placeholder={t('common.dupont')}
             className={errors.lastName ? 'border-red-500' : ''}
           />
           {errors.lastName && (
@@ -207,14 +208,14 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
         {/* Email */}
         <div>
           <Label htmlFor="email">
-            Email <span className="text-red-500">*</span>
+            {t('common.email2')} <span className="text-red-500">*</span>
           </Label>
           <Input
             id="email"
             type="email"
             value={formData.email}
             onChange={(e) => handleChange('email', e.target.value)}
-            placeholder="jean.dupont@example.com"
+            placeholder={t('leads.jeanDupontExampleCom')}
             className={errors.email ? 'border-red-500' : ''}
           />
           {errors.email && (
@@ -224,7 +225,7 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
 
         {/* Phone */}
         <div>
-          <Label htmlFor="phoneNumber">Téléphone</Label>
+          <Label htmlFor="phoneNumber">{t('common.telephone')}</Label>
           <Input
             id="phoneNumber"
             type="tel"
@@ -236,29 +237,29 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
 
         {/* Company */}
         <div>
-          <Label htmlFor="company">Société</Label>
+          <Label htmlFor="company">{t('leads.societe')}</Label>
           <Input
             id="company"
             value={formData.company}
             onChange={(e) => handleChange('company', e.target.value)}
-            placeholder="Acme Corp"
+            placeholder={t('leads.acmeCorp')}
           />
         </div>
 
         {/* Job Title */}
         <div>
-          <Label htmlFor="jobTitle">Poste</Label>
+          <Label htmlFor="jobTitle">{t('common.poste')}</Label>
           <Input
             id="jobTitle"
             value={formData.jobTitle}
             onChange={(e) => handleChange('jobTitle', e.target.value)}
-            placeholder="Directeur Commercial"
+            placeholder={t('leads.directeurCommercial2')}
           />
         </div>
 
         {/* Estimated Value */}
         <div>
-          <Label htmlFor="estimatedValue">Valeur estimée ($)</Label>
+          <Label htmlFor="estimatedValue">{t('leads.valeurEstimee')}</Label>
           <Input
             id="estimatedValue"
             type="number"
@@ -275,7 +276,7 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
 
         {/* Probability */}
         <div>
-          <Label htmlFor="probability">Probabilité (%)</Label>
+          <Label htmlFor="probability">{t('common.probabilite')}</Label>
           <Input
             id="probability"
             type="number"
@@ -293,23 +294,23 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
 
         {/* Source */}
         <div className="col-span-2">
-          <Label htmlFor="source">Source</Label>
+          <Label htmlFor="source">{t('common.source')}</Label>
           <Input
             id="source"
             value={formData.source}
             onChange={(e) => handleChange('source', e.target.value)}
-            placeholder="Ex: LinkedIn, Conférence, Site web..."
+            placeholder={t('leads.exLinkedinConferenceSiteWeb')}
           />
         </div>
 
         {/* Notes */}
         <div className="col-span-2">
-          <Label htmlFor="notes">Notes</Label>
+          <Label htmlFor="notes">{t('common.notes')}</Label>
           <Textarea
             id="notes"
             value={formData.notes}
             onChange={(e) => handleChange('notes', e.target.value)}
-            placeholder="Informations supplémentaires..."
+            placeholder={t('leads.informationsSupplementaires')}
             rows={4}
           />
         </div>
@@ -318,10 +319,10 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
       {/* Actions */}
       <div className="flex justify-end gap-3 pt-4 border-t">
         <Button type="button" variant="outline" onClick={onCancel}>
-          Annuler
+          {t('common.cancel')}
         </Button>
         <Button type="submit" loading={loading}>
-          Créer le lead
+          {t('leads.creerLead')}
         </Button>
       </div>
     </form>

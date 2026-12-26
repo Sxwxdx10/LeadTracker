@@ -1,5 +1,6 @@
 import Tesseract from 'tesseract.js';
 import type { ExtractedLead } from './leadImportApi';
+import { t } from '@/lib/i18nScreens';
 
 /**
  * Extract text from image using Tesseract.js OCR
@@ -374,7 +375,7 @@ export function validateExtractedLead(lead: ExtractedLead): { isValid: boolean; 
   // Validate email if provided
   if (lead.email) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) {
-      errors.push('Format email invalide');
+      errors.push(t('common.formatEmailInvalide'));
     }
   }
   
@@ -385,20 +386,20 @@ export function validateExtractedLead(lead: ExtractedLead): { isValid: boolean; 
     const phoneToValidate = normalized || lead.phoneNumber;
     
     if (!phoneRegex.test(phoneToValidate)) {
-      errors.push('Format de téléphone invalide. Format attendu: + et 8 a 15 chiffres');
+      errors.push(t('common.formatTelephoneInvalideFormatAttendu'));
     }
   }
   
   // Require either email or phone number (or both), but not neither
   if (!lead.email && !lead.phoneNumber) {
-    errors.push('Au moins un email ou un numéro de téléphone est requis');
+    errors.push(t('common.moinsEmailOuNumeroTelephone'));
   }
   
   // First name and last name are optional for screenshot imports
   // (they can be extracted from company name or other fields)
   
   if (lead.confidence < 0.3) {
-    errors.push('La confiance OCR est trop faible. Veuillez vérifier et corriger les données extraites.');
+    errors.push(t('common.confianceOcrTropFaibleVeuillez'));
   }
   
   return {

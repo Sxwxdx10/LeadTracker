@@ -9,6 +9,7 @@ import UserMenu from '@/components/auth/UserMenu';
 import { NotificationCenter } from '@/components/notifications/NotificationCenter';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18nScreens';
 
 interface AppHeaderProps {
   title?: string;
@@ -31,38 +32,38 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ title, description, action
 
   const navigation = [
     {
-      name: 'Ma Journée',
+      name: t('common.maJournee'),
       href: '/my-day',
       icon: CalendarIcon,
       current: pathname.startsWith('/my-day'),
     },
     {
-      name: 'Tâches',
+      name: t('common.taches'),
       href: '/tasks',
       icon: CheckCircleIcon,
       current: pathname.startsWith('/tasks'),
     },
     {
-      name: 'Leads',
+      name: t('common.leads'),
       href: '/leads',
       icon: ChartBarIcon,
       current: pathname.startsWith('/leads'),
     },
     {
-      name: 'Analytics',
+      name: t('navigation.analytics'),
       href: '/analytics',
       icon: PresentationChartLineIcon,
       current: pathname.startsWith('/analytics'),
     },
     {
-      name: 'Utilisateurs',
+      name: t('navigation.utilisateurs'),
       href: '/users',
       icon: UserGroupIcon,
       current: pathname.startsWith('/users'),
       adminOnly: true,
     },
     {
-      name: 'Paramètres',
+      name: t('common.parametres'),
       href: '/settings/organization',
       icon: Cog6ToothIcon,
       current: pathname.startsWith('/settings'),
@@ -118,7 +119,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ title, description, action
               aria-controls="mobile-navigation"
               onClick={() => setMobileOpen(open => !open)}
             >
-              Menu
+              {t('navigation.menu')}
             </button>
           </div>
         </div>

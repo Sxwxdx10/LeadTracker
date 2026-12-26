@@ -6,6 +6,7 @@ import { getBoardStageId } from '@/utils/kanbanFilterUtils';
 import { DeleteStageConfirmation, Lead, LeadStats, Stage } from '@/types/lead';
 import { KanbanBoard, KanbanColumn, KanbanLead, KanbanMetrics, MoveLeadRequest, UpdateKanbanLeadRequest, CreateStageRequest, UpdateStageRequest } from '@/types/kanban';
 import { toast } from 'react-hot-toast';
+import { t } from '@/lib/i18nScreens';
 
 // Query Keys
 export const kanbanKeys = {
@@ -59,7 +60,7 @@ export const createVirtualColumns = (leads: Lead[], stages: Stage[]): KanbanColu
     return {
       id: stage.id,
       name: stage.name,
-      description: stage.description || (stage.isWonStage ? 'Leads gagnés' : stage.isLostStage ? 'Leads perdus' : ''),
+      description: stage.description || (stage.isWonStage ? t('kanban.leadsGagnes') : stage.isLostStage ? t('kanban.leadsPerdus') : ''),
       color: stage.color || (stage.isWonStage ? '#10B981' : stage.isLostStage ? '#EF4444' : '#3B82F6'),
       order: index + 1,
       isActive: true,
@@ -349,7 +350,7 @@ export const useMoveLead = () => {
     },
     onError: (error) => {
       console.error('Error moving lead:', error);
-      toast.error('Erreur lors du déplacement du lead');
+      toast.error(t('kanban.erreurLorsDeplacementLead2'));
     },
   });
 };
@@ -452,7 +453,7 @@ export const formatPercentage = (value: number): string => {
 };
 
 export const formatDays = (days: number): string => {
-  if (days < 1) return '< 1 jour';
-  if (days === 1) return '1 jour';
-  return `${Math.round(days)} jours`;
+  if (days < 1) return t('common.moinsUnJour');
+  if (days === 1) return t('common.unJour');
+  return t('common.jours', { days: Math.round(days) });
 };

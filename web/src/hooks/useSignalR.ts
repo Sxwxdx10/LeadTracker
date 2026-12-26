@@ -6,6 +6,8 @@ import { tokenUtils } from '@/lib/auth';
 import { kanbanKeys } from './useKanban';
 import { KanbanLead, KanbanColumn, KanbanMetrics } from '@/types/kanban';
 import toast from 'react-hot-toast';
+import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
+import { t } from '@/lib/i18nScreens';
 
 export const useSignalR = () => {
   const connectionRef = useRef<HubConnection | null>(null);
@@ -16,6 +18,8 @@ export const useSignalR = () => {
     if (!isAuthenticated || !organization?.id) {
       return;
     }
+
+    let stopped = false;
 
     const startConnection = async () => {
       try {
@@ -28,11 +32,13 @@ export const useSignalR = () => {
           .withAutomaticReconnect()
           .configureLogging(LogLevel.Information)
           .build();
+        // Known before it is started, so that leaving the page meanwhile stops it too
+        connectionRef.current = connection;
 
         // Event handlers
         connection.on('LeadMoved', (lead: KanbanLead) => {
           console.log('Lead moved:', lead);
-          toast.success(`Lead "${lead.title}" déplacé vers ${lead.status}`);
+          toast.success(t('kanban.leadDeplaceVers', { title: lead.title, status: leadStatusLabels[lead.status] ?? lead.status }));
           
           // Update the cache optimistically
           queryClient.setQueryData(kanbanKeys.board(), (oldData: any) => {
@@ -54,7 +60,7 @@ export const useSignalR = () => {
 
         connection.on('LeadUpdated', (lead: KanbanLead) => {
           console.log('Lead updated:', lead);
-          toast.success(`Lead "${lead.title}" mis à jour`);
+          toast.success(t('kanban.leadMisJour', { title: lead.title }));
           
           // Update the cache optimistically
           queryClient.setQueryData(kanbanKeys.board(), (oldData: any) => {
@@ -76,7 +82,7 @@ export const useSignalR = () => {
 
         connection.on('StageCreated', (stage: KanbanColumn) => {
           console.log('Stage created:', stage);
-          toast.success(`Étape "${stage.name}" créée`);
+          toast.success(t('kanban.etapeCreee', { name: stage.name }));
           
           // Invalidate stages and board data
           queryClient.invalidateQueries({ queryKey: kanbanKeys.stages() });
@@ -85,7 +91,7 @@ export const useSignalR = () => {
 
         connection.on('StageUpdated', (stage: KanbanColumn) => {
           console.log('Stage updated:', stage);
-          toast.success(`Étape "${stage.name}" mise à jour`);
+          toast.success(t('kanban.etapeMiseJour', { name: stage.name }));
           
           // Invalidate stages and board data
           queryClient.invalidateQueries({ queryKey: kanbanKeys.stages() });
@@ -94,7 +100,7 @@ export const useSignalR = () => {
 
         connection.on('StageDeleted', (stageId: string) => {
           console.log('Stage deleted:', stageId);
-          toast.success('Étape supprimée');
+          toast.success(t('kanban.etapeSupprimee'));
           
           // Invalidate stages and board data
           queryClient.invalidateQueries({ queryKey: kanbanKeys.stages() });
@@ -122,17 +128,17 @@ export const useSignalR = () => {
 
         // Join tenant room
         await connection.invoke('JoinKanbanRoom', organization.id);
-
-        connectionRef.current = connection;
       } catch (error) {
+        if (stopped) return;
         console.error('SignalR connection failed:', error);
-        toast.error('Erreur de connexion temps réel');
+        toast.error(t('kanban.erreurConnexionTempsReel'));
       }
     };
 
     startConnection();
 
     return () => {
+      stopped = true;
       if (connectionRef.current) {
         connectionRef.current.stop();
         console.log('SignalR Disconnected');

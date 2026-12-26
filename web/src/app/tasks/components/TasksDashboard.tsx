@@ -3,6 +3,7 @@
 import React from 'react';
 import { CheckCircleIcon, ClockIcon, ExclamationTriangleIcon, ListBulletIcon, CalendarIcon } from '@heroicons/react/24/outline';
 import { TaskStats } from '@/hooks/useTasks';
+import { t } from '@/lib/i18nScreens';
 
 interface TasksDashboardProps {
   stats: TaskStats;
@@ -12,35 +13,35 @@ interface TasksDashboardProps {
 export default function TasksDashboard({ stats, loading = false }: TasksDashboardProps) {
   const statsConfig = [
     {
-      name: 'Total',
+      name: t('tasks.total'),
       value: stats.total,
       icon: ListBulletIcon,
       color: 'text-gray-600',
       bgColor: 'bg-gray-100'
     },
     {
-      name: 'Terminées',
+      name: t('tasks.terminees'),
       value: stats.completed,
       icon: CheckCircleIcon,
       color: 'text-green-600',
       bgColor: 'bg-green-100'
     },
     {
-      name: 'En cours',
+      name: t('common.cours'),
       value: stats.inProgress,
       icon: ClockIcon,
       color: 'text-brand-600',
       bgColor: 'bg-brand-100'
     },
     {
-      name: 'En retard',
+      name: t('common.retard'),
       value: stats.overdue,
       icon: ExclamationTriangleIcon,
       color: 'text-red-600',
       bgColor: 'bg-red-100'
     },
     {
-      name: "Aujourd'hui",
+      name: t('common.aujourdHui'),
       value: stats.today,
       icon: CalendarIcon,
       color: 'text-purple-600',

@@ -5,8 +5,10 @@ import { TableColumnConfig } from '@/types/views';
 import { Lead } from '@/types/lead';
 import { Badge } from '@/components/ui/badge';
 import { formatDate } from '@/lib/utils';
+import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
 import { cn } from '@/lib/utils';
 import { CheckIcon, XMarkIcon, PencilIcon } from '@heroicons/react/24/outline';
+import { getLocale, t } from '@/lib/i18nScreens';
 
 interface EditableTableCellProps {
   lead: Lead;
@@ -70,7 +72,7 @@ export function EditableTableCell({
 
     switch (column.type) {
       case 'number':
-        return leadValue?.toLocaleString('fr-FR') || '-';
+        return leadValue?.toLocaleString(getLocale()) || '-';
       
       case 'date':
         return leadValue ? formatDate(leadValue) : '-';
@@ -85,7 +87,7 @@ export function EditableTableCell({
         };
         return (
           <Badge className={cn(statusColors[leadValue] || 'bg-gray-100 text-gray-800')}>
-            {leadValue || '-'}
+            {leadStatusLabels[leadValue] ?? (leadValue || '-')}
           </Badge>
         );
       
@@ -132,11 +134,11 @@ export function EditableTableCell({
             onKeyDown={handleKeyDown}
             className="px-2 py-1 border border-brand-500 rounded text-sm w-full focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
-            <option value="Open">Ouvert</option>
-            <option value="InProgress">En cours</option>
-            <option value="Qualified">Qualifié</option>
-            <option value="Won">Gagné</option>
-            <option value="Lost">Perdu</option>
+            <option value="Open">{t('common.ouvert')}</option>
+            <option value="InProgress">{t('common.cours')}</option>
+            <option value="Qualified">{t('common.qualifie')}</option>
+            <option value="Won">{t('common.gagne')}</option>
+            <option value="Lost">{t('common.perdu')}</option>
           </select>
         ) : (
           <input
@@ -152,7 +154,7 @@ export function EditableTableCell({
         <button
           onClick={handleSave}
           className="p-1 text-green-600 hover:bg-green-50 rounded"
-          aria-label="Enregistrer"
+          aria-label={t('common.save')}
         >
           <CheckIcon className="h-4 w-4" />
         </button>
@@ -160,7 +162,7 @@ export function EditableTableCell({
         <button
           onClick={onCancelEdit}
           className="p-1 text-red-600 hover:bg-red-50 rounded"
-          aria-label="Annuler"
+          aria-label={t('common.cancel')}
         >
           <XMarkIcon className="h-4 w-4" />
         </button>

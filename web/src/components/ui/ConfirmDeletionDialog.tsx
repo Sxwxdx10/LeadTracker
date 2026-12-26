@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
+import { t } from '@/lib/i18nScreens';
 
 export interface ConfirmDeletionTexts {
   loading: string;
@@ -120,17 +121,17 @@ export function ConfirmDeletionDialog<T extends { id: string }>({
 
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Annuler
+            {t('common.cancel')}
           </Button>
-          {items === null && error && <Button onClick={load}>Réessayer</Button>}
+          {items === null && error && <Button onClick={load}>{t('app.reessayer')}</Button>}
           {hasItems && !confirmedOnce && (
             <Button key="first" variant="destructive" onClick={() => setConfirmedOnce(true)}>
-              Continuer
+              {t('ui.continuer')}
             </Button>
           )}
           {items !== null && (!hasItems || confirmedOnce) && (
             <Button key="last" variant="destructive" onClick={() => handleDelete(items)} loading={isPending}>
-              Supprimer définitivement
+              {t('ui.supprimerDefinitivement')}
             </Button>
           )}
         </div>

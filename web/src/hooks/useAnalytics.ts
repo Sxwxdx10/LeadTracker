@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import apiClient from '@/lib/api';
 import { AnalyticsResponse, AnalyticsQueryParams } from '@/types/analytics';
 import { AxiosResponse } from 'axios';
+import { t } from '@/lib/i18nScreens';
 
 export const useAnalytics = (query: AnalyticsQueryParams = { period: '30d' }) => {
   const [data, setData] = useState<AnalyticsResponse | null>(null);
@@ -29,7 +30,7 @@ export const useAnalytics = (query: AnalyticsQueryParams = { period: '30d' }) =>
         setData(response.data);
       } catch (err: any) {
         console.error('Error fetching analytics:', err);
-        setError(err.response?.data?.message || 'Failed to fetch analytics data');
+        setError(err.response?.data?.message || t('analytics.chargementImpossible'));
       } finally {
         setLoading(false);
       }

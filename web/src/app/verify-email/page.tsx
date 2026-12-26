@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { toast } from 'react-hot-toast';
+import { plural, t } from '@/lib/i18nScreens';
 
 type VerificationStatus = 'loading' | 'success' | 'error' | 'expired' | 'invalid';
 
@@ -30,7 +31,7 @@ function VerifyEmailForm() {
       
       if (!emailParam || !tokenParam) {
         setStatus('invalid');
-        setError('Lien de vérification invalide. Paramètres manquants.');
+        setError(t('verifyEmail.lienVerificationInvalideParametresManquants'));
         return;
       }
 
@@ -46,7 +47,7 @@ function VerifyEmailForm() {
         });
         
         setStatus('success');
-        toast.success('Email vérifié avec succès !');
+        toast.success(t('verifyEmail.emailVerifieSucces'));
         
         // Démarrer le compte à rebours pour la redirection
         setRedirectCountdown(5);
@@ -55,10 +56,10 @@ function VerifyEmailForm() {
         
         if (error.response?.status === 400) {
           setStatus('expired');
-          setError('Le lien de vérification a expiré ou est invalide.');
+          setError(t('verifyEmail.lienVerificationExpireOuInvalide'));
         } else if (error.response?.status === 409) {
           setStatus('success'); // Email déjà vérifié
-          toast('Email déjà vérifié !', { 
+          toast(t('verifyEmail.emailDejaVerifie'), { 
             icon: 'ℹ️',
             style: {
               borderColor: '#3b82f6',
@@ -70,7 +71,7 @@ function VerifyEmailForm() {
           setStatus('error');
           const errorMessage = error.response?.data?.message || 
             error.response?.data?.errors?.[0]?.description ||
-            'Une erreur est survenue lors de la vérification de l\'email.';
+            t('verifyEmail.erreurSurvenueLorsVerificationEmail');
           setError(errorMessage);
         }
       }
@@ -98,7 +99,7 @@ function VerifyEmailForm() {
   // Fonction pour renvoyer l'email de vérification
   const handleResendVerification = async () => {
     if (!email || !organizationDomain.trim()) {
-      toast.error('Veuillez saisir l\'identifiant de votre organisation');
+      toast.error(t('verifyEmail.veuillezSaisirIdentifiantOrganisation'));
       return;
     }
 
@@ -111,12 +112,12 @@ function VerifyEmailForm() {
         organizationDomain: organizationDomain.trim(),
       });
       
-      toast.success('Email de vérification renvoyé !');
+      toast.success(t('verifyEmail.emailVerificationRenvoye'));
       setStatus('loading'); // Retour à l'état de chargement
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || 
         error.response?.data?.errors?.[0]?.description ||
-        'Erreur lors de l\'envoi de l\'email de vérification.';
+        t('verifyEmail.erreurLorsEnvoiEmailVerification');
       
       setError(errorMessage);
       toast.error(errorMessage);
@@ -136,10 +137,10 @@ function VerifyEmailForm() {
                 <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-brand-600"></div>
               </div>
               <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                Vérification en cours...
+                {t('verifyEmail.verificationCours')}
               </h2>
               <p className="mt-2 text-center text-sm text-gray-600">
-                Nous vérifions votre adresse email, veuillez patienter.
+                {t('verifyEmail.nousVerifionsAdresseEmailVeuillez')}
               </p>
             </div>
           </div>
@@ -171,14 +172,14 @@ function VerifyEmailForm() {
                 </svg>
               </div>
               <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                Email vérifié !
+                {t('verifyEmail.emailVerifie')}
               </h2>
               <p className="mt-2 text-center text-sm text-gray-600">
-                Votre adresse email <strong>{email}</strong> a été vérifiée avec succès.
+                {t('verifyEmail.adresseEmail')} <strong>{email}</strong> {t('verifyEmail.eteVerifieeSucces')}
               </p>
               {redirectCountdown !== null && (
                 <p className="mt-4 text-center text-sm text-gray-500">
-                  Redirection automatique vers la page de connexion dans {redirectCountdown} seconde{redirectCountdown !== 1 ? 's' : ''}...
+                  {t('verifyEmail.redirectionAutomatiqueVersPageConnexion', { redirectCountdown, s: plural(redirectCountdown) })}
                 </p>
               )}
             </div>
@@ -188,7 +189,7 @@ function VerifyEmailForm() {
                 onClick={() => router.push('/login')}
                 className="w-full"
               >
-                Se connecter maintenant
+                {t('verifyEmail.seConnecterMaintenant')}
               </Button>
               
               <div className="text-center">
@@ -196,7 +197,7 @@ function VerifyEmailForm() {
                   href="/leads"
                   className="text-sm text-brand-600 hover:text-brand-500"
                 >
-                  Aller au tableau de bord
+                  {t('verifyEmail.allerTableauBord')}
                 </Link>
               </div>
             </div>
@@ -228,11 +229,11 @@ function VerifyEmailForm() {
               </svg>
             </div>
             <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-              {status === 'invalid' ? 'Lien invalide' : 
-               status === 'expired' ? 'Lien expiré' : 'Erreur de vérification'}
+              {status === 'invalid' ? t('common.lienInvalide') : 
+               status === 'expired' ? t('verifyEmail.lienExpire') : t('verifyEmail.erreurVerification')}
             </h2>
             <p className="mt-2 text-center text-sm text-gray-600">
-              {error || 'Une erreur est survenue lors de la vérification de votre email.'}
+              {error || t('verifyEmail.erreurSurvenueLorsVerificationEmail2')}
             </p>
           </div>
 
@@ -241,13 +242,13 @@ function VerifyEmailForm() {
             <div className="mt-8 space-y-6">
               <div>
                 <h3 className="text-lg font-medium text-gray-900 text-center mb-4">
-                  Renvoyer l&apos;email de vérification
+                  {t('verifyEmail.renvoyerEmailVerification')}
                 </h3>
                 
                 <div className="space-y-4">
                   <div>
                     <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                      Adresse email
+                      {t('login.adresseEmail2')}
                     </label>
                     <Input
                       id="email"
@@ -256,17 +257,17 @@ function VerifyEmailForm() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="mt-1 bg-gray-50"
-                      placeholder="votre@email.com"
+                      placeholder={t('login.emailCom')}
                       disabled={true}
                     />
                     <p className="mt-1 text-xs text-gray-500">
-                      Cette adresse email ne peut pas être modifiée
+                      {t('common.adresseEmailNePeutPas')}
                     </p>
                   </div>
                   
                   <div>
                     <label htmlFor="organizationDomain" className="block text-sm font-medium text-gray-700">
-                      Identifiant de l&apos;organisation *
+                      {t('common.identifiantOrganisation')}
                     </label>
                     <Input
                       id="organizationDomain"
@@ -275,12 +276,12 @@ function VerifyEmailForm() {
                       value={organizationDomain}
                       onChange={(e) => setOrganizationDomain(e.target.value)}
                       className="mt-1"
-                      placeholder="demo-corp"
+                      placeholder={t('login.demoCorp')}
                       disabled={isResending}
                       required
                     />
                     <p className="mt-1 text-xs text-gray-500">
-                      L&apos;identifiant de votre organisation (ex: demo-corp)
+                      {t('login.identifiantOrganisationExDemoCorp')}
                     </p>
                   </div>
                 </div>
@@ -291,7 +292,7 @@ function VerifyEmailForm() {
                     disabled={isResending || !organizationDomain.trim()}
                     className="w-full"
                   >
-                    {isResending ? 'Envoi en cours...' : 'Renvoyer l\'email de vérification'}
+                    {isResending ? t('common.envoiCours') : t('verifyEmail.renvoyerEmailVerification')}
                   </Button>
                 </div>
               </div>
@@ -304,14 +305,14 @@ function VerifyEmailForm() {
               href="/login"
               className="font-medium text-brand-600 hover:text-brand-500"
             >
-              Retour à la connexion
+              {t('common.retourConnexion')}
             </Link>
             <span className="text-gray-300">•</span>
             <Link
               href="/register"
               className="font-medium text-brand-600 hover:text-brand-500"
             >
-              Créer un nouveau compte
+              {t('common.creerNouveauCompte')}
             </Link>
           </div>
         </div>

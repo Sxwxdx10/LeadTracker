@@ -1,8 +1,9 @@
 import { Metadata } from 'next';
+import { t } from '@/lib/i18nScreens';
 
 export const metadata: Metadata = {
-  title: 'Paramètres',
-  description: 'Paramètres et configuration de l\'organisation',
+  get title() { return t('common.parametres'); },
+  get description() { return t('organization.parametresConfigurationOrganisation'); },
 };
 
 export default function SettingsLayout({

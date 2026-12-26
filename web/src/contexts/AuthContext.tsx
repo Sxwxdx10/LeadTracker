@@ -4,6 +4,7 @@ import React, { createContext, useContext, useReducer, useEffect, useRef, ReactN
 import { authApi, tokenUtils } from '@/lib/auth';
 import { hasNoResponse } from '@/lib/requestErrors';
 import { AuthState, AuthContextType, LoginRequest, RegisterRequest, RegisterWithInvitationRequest, UserInfo, OrganizationInfo } from '@/types/auth';
+import { t } from '@/lib/i18n';
 // Import removed - will use direct toast calls
 
 // État initial
@@ -238,7 +239,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
           user: {
             id: 'demo-user-' + Date.now(),
-            firstName: 'Utilisateur',
+            firstName: t('auth.utilisateur'),
             lastName: 'Démo',
             email: credentials.email,
             fullName: 'Utilisateur Démo',
@@ -285,11 +286,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       console.log('Connexion réussie !');
     } catch (error: any) {
-      let errorMessage = 'Erreur de connexion';
+      let errorMessage = t('auth.erreurConnexion');
       if (error.response) {
         errorMessage = error.response?.data?.message || error.response?.data?.error || error.response?.statusText || errorMessage;
       } else if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
-        errorMessage = 'Impossible de joindre le serveur. Vérifiez que l\'API est démarrée (port 8080).';
+        errorMessage = t('auth.impossibleJoindreServeurVerifiezApi');
       } else if (error.message) {
         errorMessage = error.message;
       }
@@ -320,16 +321,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.log('Inscription réussie !');
     } catch (error: any) {
       // Extraire le message d'erreur du backend
-      let errorMessage = 'Erreur d\'inscription';
+      let errorMessage = t('auth.erreurInscription');
       
       if (error.response) {
         // Erreur HTTP avec réponse
         errorMessage = error.response.data?.message || 
                       error.response.data?.error || 
                       error.response.statusText || 
-                      'Erreur d\'inscription';
+                      t('auth.erreurInscription');
       } else if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
-        errorMessage = 'Impossible de joindre le serveur. Vérifiez que l\'API est démarrée (port 8080) et que Postgres/Redis sont disponibles.';
+        errorMessage = t('auth.impossibleJoindreServeurVerifiezApi2');
       } else if (error.message) {
         errorMessage = error.message;
       }
@@ -361,16 +362,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.log('Inscription via invitation réussie !');
     } catch (error: any) {
       // Extraire le message d'erreur du backend
-      let errorMessage = 'Erreur d\'inscription via invitation';
+      let errorMessage = t('auth.erreurInscriptionViaInvitation');
       
       if (error.response) {
         // Erreur HTTP avec réponse
         errorMessage = error.response.data?.message || 
                       error.response.data?.error || 
                       error.response.statusText || 
-                      'Erreur d\'inscription via invitation';
+                      t('auth.erreurInscriptionViaInvitation');
       } else if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
-        errorMessage = 'Impossible de joindre le serveur. Vérifiez que l\'API est démarrée (port 8080).';
+        errorMessage = t('auth.impossibleJoindreServeurVerifiezApi');
       } else if (error.message) {
         errorMessage = error.message;
       }

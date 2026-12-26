@@ -1,6 +1,11 @@
 import { useLanguage } from '@/contexts/LanguageContext';
-import frTranslations from '@/locales/fr.json';
-import enTranslations from '@/locales/en.json';
+import frShared from '@/locales/fr.json';
+import frScreens from '@/locales/fr.screens.json';
+import enShared from '@/locales/en.json';
+import enScreens from '@/locales/en.screens.json';
+
+const frTranslations = { ...frShared, ...frScreens };
+const enTranslations = { ...enShared, ...enScreens };
 
 // Type for translations
 export type TranslationKey = keyof typeof frTranslations;

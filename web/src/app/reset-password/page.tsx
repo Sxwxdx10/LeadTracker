@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { toast } from 'react-hot-toast';
+import { t } from '@/lib/i18nScreens';
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -37,7 +38,7 @@ function ResetPasswordForm() {
     const token = searchParams.get('token');
     
     if (!email || !token) {
-      setTokenError('Lien de réinitialisation invalide. Veuillez demander un nouveau lien.');
+      setTokenError(t('resetPassword.lienReinitialisationInvalideVeuillezDemander'));
       return;
     }
 
@@ -53,19 +54,19 @@ function ResetPasswordForm() {
     const errors: string[] = [];
     
     if (password.length < 8) {
-      errors.push('Au moins 8 caractères');
+      errors.push(t('resetPassword.moins8Caracteres'));
     }
     if (!/[A-Z]/.test(password)) {
-      errors.push('Au moins une majuscule');
+      errors.push(t('resetPassword.moinsMajuscule'));
     }
     if (!/[a-z]/.test(password)) {
-      errors.push('Au moins une minuscule');
+      errors.push(t('resetPassword.moinsMinuscule'));
     }
     if (!/\d/.test(password)) {
-      errors.push('Au moins un chiffre');
+      errors.push(t('resetPassword.moinsChiffre'));
     }
     if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
-      errors.push('Au moins un caractère spécial');
+      errors.push(t('resetPassword.moinsCaractereSpecial'));
     }
     
     return errors;
@@ -77,26 +78,26 @@ function ResetPasswordForm() {
     
     // Validation email
     if (!formData.email.trim()) {
-      errors.email = 'L\'adresse email est requise';
+      errors.email = t('common.adresseEmailRequise');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      errors.email = 'Veuillez saisir une adresse email valide';
+      errors.email = t('common.veuillezSaisirAdresseEmailValide');
     }
     
     // Validation nouveau mot de passe
     if (!formData.newPassword.trim()) {
-      errors.newPassword = 'Le nouveau mot de passe est requis';
+      errors.newPassword = t('resetPassword.nouveauMotPasseRequis');
     } else {
       const strengthErrors = validatePasswordStrength(formData.newPassword);
       if (strengthErrors.length > 0) {
-        errors.newPassword = `Mot de passe trop faible: ${strengthErrors.join(', ')}`;
+        errors.newPassword = t('resetPassword.motPasseTropFaible', { strengthErrors: strengthErrors.join(', ') });
       }
     }
     
     // Validation confirmation mot de passe
     if (!formData.confirmPassword.trim()) {
-      errors.confirmPassword = 'La confirmation du mot de passe est requise';
+      errors.confirmPassword = t('resetPassword.confirmationMotPasseRequise');
     } else if (formData.newPassword !== formData.confirmPassword) {
-      errors.confirmPassword = 'Les mots de passe ne correspondent pas';
+      errors.confirmPassword = t('common.motsPasseNeCorrespondentPas');
     }
     
     setFormErrors(errors);
@@ -125,12 +126,12 @@ function ResetPasswordForm() {
     try {
       await authApi.confirmPasswordReset(formData);
       setIsSuccess(true);
-      toast.success('Mot de passe réinitialisé avec succès !');
+      toast.success(t('resetPassword.motPasseReinitialiseSucces'));
     } catch (error: any) {
-      let errorMessage = 'Une erreur est survenue lors de la réinitialisation du mot de passe';
+      let errorMessage = t('resetPassword.erreurSurvenueLorsReinitialisationMot');
       
       if (error.response?.status === 400) {
-        errorMessage = 'Le lien de réinitialisation est invalide ou a expiré. Veuillez demander un nouveau lien.';
+        errorMessage = t('resetPassword.lienReinitialisationInvalideOuExpire');
       } else if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
       } else if (error.response?.data?.errors?.[0]?.description) {
@@ -187,7 +188,7 @@ function ResetPasswordForm() {
                 </svg>
               </div>
               <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                Lien invalide
+                {t('common.lienInvalide')}
               </h2>
               <p className="mt-2 text-center text-sm text-gray-600">
                 {tokenError}
@@ -199,7 +200,7 @@ function ResetPasswordForm() {
                 href="/forgot-password"
                 className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
               >
-                Demander un nouveau lien
+                {t('resetPassword.demanderNouveauLien')}
               </Link>
               
               <div className="text-center">
@@ -207,7 +208,7 @@ function ResetPasswordForm() {
                   href="/login"
                   className="text-sm text-brand-600 hover:text-brand-500"
                 >
-                  Retour à la connexion
+                  {t('common.retourConnexion')}
                 </Link>
               </div>
             </div>
@@ -240,13 +241,13 @@ function ResetPasswordForm() {
                 </svg>
               </div>
               <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                Mot de passe réinitialisé !
+                {t('resetPassword.motPasseReinitialise')}
               </h2>
               <p className="mt-2 text-center text-sm text-gray-600">
-                Votre mot de passe a été réinitialisé avec succès.
+                {t('resetPassword.motPasseEteReinitialiseSucces')}
               </p>
               <p className="mt-1 text-center text-sm text-gray-600">
-                Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.
+                {t('resetPassword.pouvezMaintenantConnecterNouveauMot')}
               </p>
             </div>
 
@@ -255,7 +256,7 @@ function ResetPasswordForm() {
                 onClick={handleBackToLogin}
                 className="w-full"
               >
-                Se connecter
+                {t('login.seConnecter')}
               </Button>
             </div>
           </div>
@@ -271,10 +272,10 @@ function ResetPasswordForm() {
         <div className="max-w-md w-full space-y-8">
           <div>
             <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-              Nouveau mot de passe
+              {t('common.nouveauMotPasse')}
             </h2>
             <p className="mt-2 text-center text-sm text-gray-600">
-              Choisissez un nouveau mot de passe sécurisé pour votre compte.
+              {t('resetPassword.choisissezNouveauMotPasseSecurise')}
             </p>
           </div>
           
@@ -282,7 +283,7 @@ function ResetPasswordForm() {
             <div className="space-y-4">
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                  Adresse email
+                  {t('login.adresseEmail2')}
                 </label>
                 <Input
                   id="email"
@@ -293,20 +294,20 @@ function ResetPasswordForm() {
                   value={formData.email}
                   onChange={handleChange}
                   className={`mt-1 bg-gray-50 ${formErrors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
-                  placeholder="votre@email.com"
+                  placeholder={t('login.emailCom')}
                   disabled={true}
                 />
                 {formErrors.email && (
                   <p className="mt-1 text-sm text-red-600">{formErrors.email}</p>
                 )}
                 <p className="mt-1 text-xs text-gray-500">
-                  Cette adresse email ne peut pas être modifiée
+                  {t('common.adresseEmailNePeutPas')}
                 </p>
               </div>
               
               <div>
                 <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700">
-                  Nouveau mot de passe *
+                  {t('resetPassword.nouveauMotPasse')}
                 </label>
                 <Input
                   id="newPassword"
@@ -317,25 +318,25 @@ function ResetPasswordForm() {
                   value={formData.newPassword}
                   onChange={handleChange}
                   className={`mt-1 ${formErrors.newPassword ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
-                  placeholder="Votre nouveau mot de passe"
+                  placeholder={t('resetPassword.nouveauMotPasse2')}
                   disabled={isSubmitting}
                 />
                 {formErrors.newPassword && (
                   <p className="mt-1 text-sm text-red-600">{formErrors.newPassword}</p>
                 )}
                 <div className="mt-1 text-xs text-gray-500">
-                  <p>Le mot de passe doit contenir :</p>
+                  <p>{t('resetPassword.motPasseDoitContenir')}</p>
                   <ul className="list-disc list-inside mt-1 space-y-1">
-                    <li>Au moins 8 caractères</li>
-                    <li>Une majuscule et une minuscule</li>
-                    <li>Un chiffre et un caractère spécial</li>
+                    <li>{t('resetPassword.moins8Caracteres')}</li>
+                    <li>{t('resetPassword.majusculeMinuscule')}</li>
+                    <li>{t('resetPassword.chiffreCaractereSpecial')}</li>
                   </ul>
                 </div>
               </div>
               
               <div>
                 <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
-                  Confirmer le nouveau mot de passe *
+                  {t('resetPassword.confirmerNouveauMotPasse')}
                 </label>
                 <Input
                   id="confirmPassword"
@@ -346,7 +347,7 @@ function ResetPasswordForm() {
                   value={formData.confirmPassword}
                   onChange={handleChange}
                   className={`mt-1 ${formErrors.confirmPassword ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
-                  placeholder="Répétez votre nouveau mot de passe"
+                  placeholder={t('resetPassword.repetezNouveauMotPasse')}
                   disabled={isSubmitting}
                 />
                 {formErrors.confirmPassword && (
@@ -386,7 +387,7 @@ function ResetPasswordForm() {
                 disabled={isSubmitting}
                 className="w-full"
               >
-                {isSubmitting ? 'Réinitialisation...' : 'Réinitialiser le mot de passe'}
+                {isSubmitting ? t('resetPassword.reinitialisation') : t('resetPassword.reinitialiserMotPasse')}
               </Button>
             </div>
 
@@ -395,14 +396,14 @@ function ResetPasswordForm() {
                 href="/login"
                 className="font-medium text-brand-600 hover:text-brand-500"
               >
-                Retour à la connexion
+                {t('common.retourConnexion')}
               </Link>
               <span className="text-gray-300">•</span>
               <Link
                 href="/forgot-password"
                 className="font-medium text-brand-600 hover:text-brand-500"
               >
-                Nouveau lien de réinitialisation
+                {t('resetPassword.nouveauLienReinitialisation')}
               </Link>
             </div>
           </form>

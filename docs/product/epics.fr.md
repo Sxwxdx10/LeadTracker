@@ -144,7 +144,7 @@ Fait. Le nom est décidé depuis le 2026-12-23. Logo choisi le 2026-12-26 : un y
 
 ### S-E04-4 — Issue #49 + décision — UI bilingue, français d’abord
 
-`LanguageProvider` n’est monté que dans les tests. `useTranslation` n’est pas utilisé par les écrans. Fichiers `fr.json` / `en.json` existent.
+Fait. L’interface est en français, et chacun peut passer à l’anglais (`LanguageSelector`) ; le choix est gardé dans le navigateur. Guide : `web/docs/I18N.md`. Restent en français ou en anglais seulement : les e-mails, les notifications et les messages d’erreur envoyés par l’API.
 
 ### S-E04-5 — Issue #49 + décision — devise CAD
 

@@ -6,6 +6,7 @@ import { Comment } from '@/types/task';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDateTime } from '@/lib/utils';
+import { t } from '@/lib/i18nScreens';
 
 interface CommentActions {
   currentUserId?: string | undefined;
@@ -54,7 +55,7 @@ function CommentForm({ label, submitLabel, initialContent = '', onSubmit, onCanc
         className="resize-none"
       />
       <div className="flex justify-end space-x-2">
-        {onCancel && <Button size="sm" variant="outline" onClick={onCancel}>Annuler</Button>}
+        {onCancel && <Button size="sm" variant="outline" onClick={onCancel}>{t('common.cancel')}</Button>}
         <Button size="sm" onClick={handleSubmit} disabled={!content.trim() || saving} className="flex items-center gap-2">
           <PaperAirplaneIcon className="h-4 w-4" />
           {submitLabel}
@@ -71,7 +72,7 @@ function CommentItem({ comment, ...actions }: { comment: Comment } & CommentActi
   const close = () => setMode('read');
 
   const handleDelete = () => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer ce commentaire ?')) {
+    if (window.confirm(t('leads.etesVouloirSupprimerCommentaire'))) {
       void onDeleteComment(comment.id);
     }
   };
@@ -84,7 +85,7 @@ function CommentItem({ comment, ...actions }: { comment: Comment } & CommentActi
             <UserIcon className="h-4 w-4 text-gray-600" />
           </div>
           <div className="min-w-0">
-            <span className="font-medium text-gray-900">{comment.userName || 'Utilisateur inconnu'}</span>
+            <span className="font-medium text-gray-900">{comment.userName || t('leads.utilisateurInconnu')}</span>
             <span className="ml-2 inline-flex items-center text-xs text-gray-500">
               <ClockIcon className="mr-1 h-3 w-3" />
               {formatDateTime(comment.createdAt)}
@@ -92,17 +93,17 @@ function CommentItem({ comment, ...actions }: { comment: Comment } & CommentActi
           </div>
         </div>
         <div className="flex items-center">
-          <Button size="sm" variant="ghost" aria-label="Répondre" title="Répondre" onClick={() => setMode('reply')}>
+          <Button size="sm" variant="ghost" aria-label={t('leads.repondre')} title={t('leads.repondre')} onClick={() => setMode('reply')}>
             <ArrowUturnLeftIcon className="h-4 w-4 text-gray-600" />
           </Button>
           {isAuthor && (
-            <Button size="sm" variant="ghost" aria-label="Modifier le commentaire" title="Modifier" onClick={() => setMode('edit')}>
+            <Button size="sm" variant="ghost" aria-label={t('leads.modifierCommentaire')} title={t('common.edit')} onClick={() => setMode('edit')}>
               <PencilIcon className="h-4 w-4 text-gray-600" />
             </Button>
           )}
           {/* The API keeps a comment that has replies */}
           {isAuthor && comment.replies.length === 0 && (
-            <Button size="sm" variant="ghost" aria-label="Supprimer le commentaire" title="Supprimer" onClick={handleDelete}>
+            <Button size="sm" variant="ghost" aria-label={t('leads.supprimerCommentaire')} title={t('common.delete')} onClick={handleDelete}>
               <TrashIcon className="h-4 w-4 text-red-600" />
             </Button>
           )}
@@ -112,8 +113,8 @@ function CommentItem({ comment, ...actions }: { comment: Comment } & CommentActi
       <div className="mt-2 space-y-2 sm:ml-11">
         {mode === 'edit' ? (
           <CommentForm
-            label="Modifier le commentaire"
-            submitLabel="Sauvegarder"
+            label={t('leads.modifierCommentaire')}
+            submitLabel={t('common.sauvegarder')}
             initialContent={comment.content}
             onSubmit={(content) => onUpdateComment(comment.id, content)}
             onCancel={close}
@@ -121,14 +122,14 @@ function CommentItem({ comment, ...actions }: { comment: Comment } & CommentActi
         ) : (
           <div className="whitespace-pre-wrap break-words text-gray-700">{comment.content}</div>
         )}
-        {comment.editedAt && <div className="text-xs text-gray-500">Modifié le {formatDateTime(comment.editedAt)}</div>}
+        {comment.editedAt && <div className="text-xs text-gray-500">{t('leads.modifie2', { editedAt: formatDateTime(comment.editedAt) })}</div>}
         {mode === 'reply' && (
-          <CommentForm label="Votre réponse" submitLabel="Répondre" onSubmit={(content) => onCreateComment(content, comment.id)} onCancel={close} />
+          <CommentForm label={t('leads.reponse')} submitLabel={t('leads.repondre')} onSubmit={(content) => onCreateComment(content, comment.id)} onCancel={close} />
         )}
       </div>
 
       {comment.replies.length > 0 && (
-        <ul aria-label="Réponses" className="mt-4 space-y-4 border-l-2 border-gray-100 pl-4 sm:ml-4">
+        <ul aria-label={t('leads.reponses')} className="mt-4 space-y-4 border-l-2 border-gray-100 pl-4 sm:ml-4">
           {comment.replies.map((reply) => <CommentItem key={reply.id} comment={reply} {...actions} />)}
         </ul>
       )}
@@ -168,19 +169,19 @@ export function CommentSection({ comments, isLoading, ...actions }: CommentSecti
       <div className="flex items-center space-x-2">
         <ChatBubbleLeftIcon className="h-5 w-5 text-gray-400" />
         <h3 className="text-lg font-medium text-gray-900">
-          Notes et commentaires ({countAll(comments)})
+          {t('leads.notesCommentaires2', { comments: countAll(comments) })}
         </h3>
       </div>
 
       <div className="rounded-lg border border-gray-200 bg-white p-4">
-        <CommentForm label="Ajouter un commentaire ou une note..." submitLabel="Ajouter" onSubmit={(content) => actions.onCreateComment(content)} />
+        <CommentForm label={t('leads.ajouterCommentaireOuNote')} submitLabel={t('common.add')} onSubmit={(content) => actions.onCreateComment(content)} />
       </div>
 
       {comments.length === 0 ? (
         <div className="py-8 text-center">
           <ChatBubbleLeftIcon className="mx-auto h-12 w-12 text-gray-400" />
-          <h3 className="mt-2 text-sm font-semibold text-gray-900">Aucun commentaire</h3>
-          <p className="mt-1 text-sm text-gray-500">Ajoutez le premier commentaire pour ce lead.</p>
+          <h3 className="mt-2 text-sm font-semibold text-gray-900">{t('leads.aucunCommentaire')}</h3>
+          <p className="mt-1 text-sm text-gray-500">{t('leads.ajoutezPremierCommentaireLead')}</p>
         </div>
       ) : (
         <ul className="space-y-6">

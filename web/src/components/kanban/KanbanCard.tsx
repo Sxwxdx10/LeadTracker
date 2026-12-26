@@ -12,6 +12,7 @@ import { getInitials, getCardColor, getTaskProgress, isLeadOverdue, getPriorityB
 import { UserIcon, CalendarIcon, CurrencyDollarIcon, ExclamationTriangleIcon, CheckCircleIcon, BuildingOfficeIcon, ChatBubbleLeftRightIcon, HashtagIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { t } from '@/lib/i18nScreens';
 
 interface KanbanCardProps {
   lead: KanbanLead;
@@ -272,7 +273,7 @@ export function KanbanCard({
         {hasTasks && (
             <div>
             <div className="flex items-center justify-between text-xs text-gray-600 mb-1">
-              <span>Tâches</span>
+              <span>{t('common.taches')}</span>
               <span>{lead.completedTaskCount}/{lead.taskCount}</span>
             </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
@@ -310,7 +311,7 @@ export function KanbanCard({
             <span className={cn(
               isOverdue && "text-red-600 font-medium"
             )}>
-              Échéance: {formatDate(lead.expectedCloseDate)}
+              {t('kanban.echeance', { expectedCloseDate: formatDate(lead.expectedCloseDate) })}
             </span>
           </div>
         )}
@@ -333,7 +334,7 @@ export function KanbanCard({
           {lead.lastContactedAt && (
             <div className="flex items-center text-xs text-gray-600">
               <ChatBubbleLeftRightIcon className="h-3 w-3 mr-1" />
-              <span>Dernier contact: {formatDate(lead.lastContactedAt)}</span>
+              <span>{t('kanban.dernierContact', { lastContactedAt: formatDate(lead.lastContactedAt) })}</span>
             </div>
           )}
 
@@ -348,20 +349,20 @@ export function KanbanCard({
             >
               {lead.email && (
                 <div>
-                  <span className="font-medium">Email:</span> {lead.email}
+                  <span className="font-medium">{t('common.email3')}</span> {lead.email}
                 </div>
               )}
               {lead.phoneNumber && (
                 <div>
-                  <span className="font-medium">Téléphone:</span> {lead.phoneNumber}
+                  <span className="font-medium">{t('common.telephone2')}</span> {lead.phoneNumber}
                 </div>
               )}
               <div>
-                <span className="font-medium">Créé:</span> {formatDate(lead.createdAt)}
+                <span className="font-medium">{t('kanban.cree')}</span> {formatDate(lead.createdAt)}
               </div>
               {lead.notes && (
                 <div className="pt-2 border-t">
-                  <span className="font-medium">Notes:</span>
+                  <span className="font-medium">{t('kanban.notes')}</span>
                   <p className="mt-1 text-gray-700">{lead.notes}</p>
             </div>
               )}
@@ -379,7 +380,7 @@ export function KanbanCard({
               }}
               className="w-full text-xs text-gray-500 hover:text-gray-700"
             >
-              {isExpanded ? 'Masquer' : 'Détails'}
+              {isExpanded ? t('kanban.masquer') : t('common.details')}
             </Button>
           )}
         </div>

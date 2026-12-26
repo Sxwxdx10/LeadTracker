@@ -7,9 +7,10 @@ import { tasksApi } from '@/lib/tasksApi';
 import { ActivityTimeline } from './ActivityTimeline';
 import { AttachmentSection } from './AttachmentSection';
 import { CommentSection } from './CommentSection';
+import { t } from '@/lib/i18nScreens';
 
 function LoadError() {
-  return <p role="alert" className="py-8 text-center text-sm text-red-600">Le chargement a échoué. Rechargez la page pour réessayer.</p>;
+  return <p role="alert" className="py-8 text-center text-sm text-red-600">{t('leads.chargementEchoueRechargezPageReessayer')}</p>;
 }
 
 export function LeadActivities({ leadId }: { leadId: string }) {
@@ -19,9 +20,9 @@ export function LeadActivities({ leadId }: { leadId: string }) {
     <ActivityTimeline
       activities={records}
       isLoading={isLoading}
-      onCreate={(activity) => run(() => tasksApi.createActivity({ ...activity, leadId }), "L'activité n'a pas été ajoutée.")}
-      onComplete={(id, result) => run(() => tasksApi.completeActivity(id, result), "L'activité n'a pas été terminée.")}
-      onDelete={(id) => run(() => tasksApi.deleteActivity(id), "L'activité n'a pas été supprimée.")}
+      onCreate={(activity) => run(() => tasksApi.createActivity({ ...activity, leadId }), t('leads.activitePasEteAjoutee'))}
+      onComplete={(id, result) => run(() => tasksApi.completeActivity(id, result), t('leads.activitePasEteTerminee'))}
+      onDelete={(id) => run(() => tasksApi.deleteActivity(id), t('leads.activitePasEteSupprimee'))}
     />
   );
 }
@@ -36,9 +37,9 @@ export function LeadComments({ leadId }: { leadId: string }) {
       currentUserId={user?.id}
       isLoading={isLoading}
       onCreateComment={(content, parentCommentId) =>
-        run(() => tasksApi.createComment({ leadId, content, ...(parentCommentId && { parentCommentId }) }), "Le commentaire n'a pas été ajouté.")}
-      onUpdateComment={(id, content) => run(() => tasksApi.updateComment(id, { content }), "Le commentaire n'a pas été modifié.")}
-      onDeleteComment={(id) => run(() => tasksApi.deleteComment(id), "Le commentaire n'a pas été supprimé.")}
+        run(() => tasksApi.createComment({ leadId, content, ...(parentCommentId && { parentCommentId }) }), t('leads.commentairePasEteAjoute'))}
+      onUpdateComment={(id, content) => run(() => tasksApi.updateComment(id, { content }), t('leads.commentairePasEteModifie'))}
+      onDeleteComment={(id) => run(() => tasksApi.deleteComment(id), t('leads.commentairePasEteSupprime'))}
     />
   );
 }
@@ -53,7 +54,7 @@ export function LeadAttachments({ leadId }: { leadId: string }) {
       onUploadAttachment={(file) =>
         run(
           () => tasksApi.uploadAttachment({ file, leadId }),
-          `« ${file.name} » n'a pas été ajouté. Formats acceptés : PDF, image, texte, CSV, Word, Excel ou PowerPoint, 10 Mo au maximum.`
+          t('leads.pasEteAjouteFormatsAcceptes', { name: file.name })
         )}
       onDownloadAttachment={({ id, originalFileName }) =>
         run(async () => {
@@ -63,8 +64,8 @@ export function LeadAttachments({ leadId }: { leadId: string }) {
           link.download = originalFileName;
           link.click();
           URL.revokeObjectURL(url);
-        }, `« ${originalFileName} » n'a pas été téléchargé.`)}
-      onDeleteAttachment={(id) => run(() => tasksApi.deleteAttachment(id), "La pièce jointe n'a pas été supprimée.")}
+        }, t('leads.pasEteTelecharge', { originalFileName }))}
+      onDeleteAttachment={(id) => run(() => tasksApi.deleteAttachment(id), t('leads.pieceJointePasEteSupprimee'))}
     />
   );
 }

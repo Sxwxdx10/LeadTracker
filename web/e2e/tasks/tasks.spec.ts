@@ -16,6 +16,8 @@ async function addTaskDueToday(page: Page, title: string) {
   await page.fill('#title', title);
   await page.fill('#dueDate', today());
   await page.locator('form button[type="submit"]').click();
+  // The form previews the title too: once it is closed, the task is saved.
+  await expect(page.locator('#title')).toBeHidden({ timeout: 10000 });
   await expect(page.getByText(title).first()).toBeVisible({ timeout: 10000 });
 }
 

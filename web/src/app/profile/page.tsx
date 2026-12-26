@@ -11,6 +11,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
 import { usersApi } from '@/lib/users-api';
 import { useToast } from '@/hooks/useToast';
+import { t } from '@/lib/i18nScreens';
 
 interface ProfileFormData {
   firstName: string;
@@ -113,17 +114,17 @@ export default function ProfilePage() {
   // Validation du mot de passe
   const validatePassword = (): boolean => {
     if (passwordData.newPassword.length < 8) {
-      setPasswordError('Le mot de passe doit contenir au moins 8 caractères');
+      setPasswordError(t('common.motPasseDoitContenirMoins'));
       return false;
     }
     
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setPasswordError('Les mots de passe ne correspondent pas');
+      setPasswordError(t('common.motsPasseNeCorrespondentPas'));
       return false;
     }
     
     if (!passwordData.currentPassword) {
-      setPasswordError('Veuillez saisir votre mot de passe actuel');
+      setPasswordError(t('profile.veuillezSaisirMotPasseActuel'));
       return false;
     }
     
@@ -155,15 +156,15 @@ export default function ProfilePage() {
         jobTitle: updatedUser.jobTitle || '',
       });
       setIsEditingProfile(false);
-      toast.success('Profil mis à jour', 'Vos informations ont été enregistrées.');
+      toast.success(t('profile.profilMisJour'), t('profile.informationsOntEteEnregistrees'));
     } catch (error) {
       console.error('Erreur mise à jour du profil:', error);
       const message =
         (error as any)?.response?.data?.message ||
         (error as Error)?.message ||
-        'Erreur lors de la mise à jour du profil';
+        t('profile.erreurLorsMiseJourProfil');
       setProfileError(message);
-      toast.error('Impossible de sauvegarder', message);
+      toast.error(t('profile.impossibleSauvegarder'), message);
     } finally {
       setIsLoadingProfile(false);
     }
@@ -175,7 +176,7 @@ export default function ProfilePage() {
     
     if (!validatePassword()) return;
     
-    setPasswordError('Le changement de mot de passe depuis le profil n\'est pas disponible. Utilisez Mot de passe oublié sur la page de connexion.');
+    setPasswordError(t('profile.changementMotPasseDepuisProfil'));
   };
 
   // Redirection si pas connecté
@@ -190,7 +191,7 @@ export default function ProfilePage() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600 mx-auto"></div>
-          <p className="mt-2 text-gray-600">Chargement du profil...</p>
+          <p className="mt-2 text-gray-600">{t('profile.chargementProfil')}</p>
         </div>
       </div>
     );
@@ -200,12 +201,12 @@ export default function ProfilePage() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-600">Utilisateur non trouvé</p>
+          <p className="text-gray-600">{t('profile.utilisateurNonTrouve')}</p>
           <button 
             onClick={() => router.push('/login')}
             className="mt-4 text-brand-600 hover:text-brand-700"
           >
-            Se connecter
+            {t('login.seConnecter')}
           </button>
         </div>
       </div>
@@ -220,9 +221,9 @@ export default function ProfilePage() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between h-16">
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">Mon Profil</h1>
+                <h1 className="text-2xl font-bold text-gray-900">{t('profile.monProfil')}</h1>
                 <p className="text-sm text-gray-600">
-                  Gérez vos informations personnelles et paramètres
+                  {t('profile.gerezInformationsPersonnellesParametres')}
                 </p>
               </div>
               
@@ -230,7 +231,7 @@ export default function ProfilePage() {
                 variant="outline"
                 onClick={() => router.back()}
               >
-                Retour
+                {t('common.back')}
               </Button>
             </div>
           </div>
@@ -250,7 +251,7 @@ export default function ProfilePage() {
                   </h2>
                   {user.roles && (user.roles.includes('Admin') || user.roles.includes('admin')) && (
                     <Badge className="bg-brand-600 text-white">
-                      Admin
+                      {t('common.admin')}
                     </Badge>
                   )}
                 </div>
@@ -271,9 +272,9 @@ export default function ProfilePage() {
           {/* Onglets */}
           <Tabs defaultValue="profile" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="profile">Informations personnelles</TabsTrigger>
-              <TabsTrigger value="password">Mot de passe</TabsTrigger>
-              <TabsTrigger value="notifications">Notifications</TabsTrigger>
+              <TabsTrigger value="profile">{t('profile.informationsPersonnelles')}</TabsTrigger>
+              <TabsTrigger value="password">{t('login.libelleMotPasse')}</TabsTrigger>
+              <TabsTrigger value="notifications">{t('common.notifications')}</TabsTrigger>
             </TabsList>
 
             {/* Onglet Profil */}
@@ -281,7 +282,7 @@ export default function ProfilePage() {
               <div className="bg-white shadow-sm rounded-lg p-6">
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="text-lg font-medium text-gray-900">
-                    Informations personnelles
+                    {t('profile.informationsPersonnelles')}
                   </h3>
                   {!isEditingProfile ? (
                     <Button
@@ -291,7 +292,7 @@ export default function ProfilePage() {
                       className="flex items-center gap-2"
                     >
                       <PencilIcon className="h-4 w-4" />
-                      Modifier
+                      {t('common.edit')}
                     </Button>
                   ) : (
                     <div className="flex space-x-2">
@@ -335,25 +336,25 @@ export default function ProfilePage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Prénom
+                          {t('common.prenom2')}
                         </label>
                         <Input
                           name="firstName"
                           value={profileData.firstName}
                           onChange={handleProfileChange}
-                          placeholder="Votre prénom"
+                          placeholder={t('profile.prenom')}
                           disabled={isLoadingProfile}
                         />
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Nom
+                          {t('common.nom')}
                         </label>
                         <Input
                           name="lastName"
                           value={profileData.lastName}
                           onChange={handleProfileChange}
-                          placeholder="Votre nom"
+                          placeholder={t('profile.nom')}
                           disabled={isLoadingProfile}
                         />
                       </div>
@@ -361,14 +362,14 @@ export default function ProfilePage() {
                     
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Email
+                        {t('common.email2')}
                       </label>
                       <Input
                         name="email"
                         type="email"
                         value={profileData.email}
                         onChange={handleProfileChange}
-                        placeholder="votre@email.com"
+                        placeholder={t('login.emailCom')}
                         disabled={isLoadingProfile}
                       />
                     </div>
@@ -376,13 +377,13 @@ export default function ProfilePage() {
                     
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Poste
+                        {t('common.poste')}
                       </label>
                       <Input
                         name="jobTitle"
                         value={profileData.jobTitle}
                         onChange={handleProfileChange}
-                        placeholder="Votre poste"
+                        placeholder={t('profile.poste')}
                         disabled={isLoadingProfile}
                       />
                     </div>
@@ -399,7 +400,7 @@ export default function ProfilePage() {
                       <div className="flex items-center space-x-3">
                         <UserIcon className="h-5 w-5 text-gray-400" />
                         <div>
-                          <p className="text-sm text-gray-500">Nom complet</p>
+                          <p className="text-sm text-gray-500">{t('common.nomComplet')}</p>
                           <p className="font-medium text-gray-900">
                             {user.firstName} {user.lastName}
                           </p>
@@ -409,7 +410,7 @@ export default function ProfilePage() {
                       <div className="flex items-center space-x-3">
                         <EnvelopeIcon className="h-5 w-5 text-gray-400" />
                         <div>
-                          <p className="text-sm text-gray-500">Email</p>
+                          <p className="text-sm text-gray-500">{t('common.email2')}</p>
                           <p className="font-medium text-gray-900">{user.email}</p>
                         </div>
                       </div>
@@ -419,7 +420,7 @@ export default function ProfilePage() {
                         <div className="flex items-center space-x-3">
                           <BuildingOfficeIcon className="h-5 w-5 text-gray-400" />
                           <div>
-                            <p className="text-sm text-gray-500">Poste</p>
+                            <p className="text-sm text-gray-500">{t('common.poste')}</p>
                             <p className="font-medium text-gray-900">{user.jobTitle}</p>
                           </div>
                         </div>
@@ -435,11 +436,11 @@ export default function ProfilePage() {
               <div className="bg-white shadow-sm rounded-lg p-6">
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="text-lg font-medium text-gray-900">
-                    Changer le mot de passe
+                    {t('profile.changerMotPasse')}
                   </h3>
                   <Badge variant="secondary" className="flex items-center gap-1">
                     <KeyIcon className="h-3 w-3" />
-                    Sécurisé
+                    {t('profile.securise')}
                   </Badge>
                 </div>
 
@@ -447,17 +448,17 @@ export default function ProfilePage() {
                   <div className="text-center py-8">
                     <KeyIcon className="mx-auto h-12 w-12 text-gray-400" />
                     <h3 className="mt-2 text-sm font-semibold text-gray-900">
-                      Mot de passe sécurisé
+                      {t('profile.motPasseSecurise')}
                     </h3>
                     <p className="mt-1 text-sm text-gray-500">
-                      Votre mot de passe est protégé. Cliquez pour le modifier.
+                      {t('profile.motPasseProtegeCliquezModifier')}
                     </p>
                     <div className="mt-6">
                       <Button
                         onClick={() => setIsChangingPassword(true)}
                         variant="outline"
                       >
-                        Changer le mot de passe
+                        {t('profile.changerMotPasse')}
                       </Button>
                     </div>
                   </div>
@@ -465,7 +466,7 @@ export default function ProfilePage() {
                   <form onSubmit={handlePasswordSubmit} className="space-y-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Mot de passe actuel
+                        {t('profile.motPasseActuel')}
                       </label>
                       <div className="relative">
                         <Input
@@ -473,7 +474,7 @@ export default function ProfilePage() {
                           type={showCurrentPassword ? 'text' : 'password'}
                           value={passwordData.currentPassword}
                           onChange={handlePasswordChange}
-                          placeholder="Votre mot de passe actuel"
+                          placeholder={t('profile.motPasseActuel2')}
                           disabled={isLoadingPassword}
                           required
                         />
@@ -493,7 +494,7 @@ export default function ProfilePage() {
                     
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Nouveau mot de passe
+                        {t('common.nouveauMotPasse')}
                       </label>
                       <div className="relative">
                         <Input
@@ -501,7 +502,7 @@ export default function ProfilePage() {
                           type={showNewPassword ? 'text' : 'password'}
                           value={passwordData.newPassword}
                           onChange={handlePasswordChange}
-                          placeholder="Minimum 8 caractères"
+                          placeholder={t('common.minimum8Caracteres')}
                           disabled={isLoadingPassword}
                           required
                         />
@@ -521,7 +522,7 @@ export default function ProfilePage() {
                     
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Confirmer le nouveau mot de passe
+                        {t('profile.confirmerNouveauMotPasse')}
                       </label>
                       <div className="relative">
                         <Input
@@ -529,7 +530,7 @@ export default function ProfilePage() {
                           type={showConfirmPassword ? 'text' : 'password'}
                           value={passwordData.confirmPassword}
                           onChange={handlePasswordChange}
-                          placeholder="Répétez le nouveau mot de passe"
+                          placeholder={t('profile.repetezNouveauMotPasse')}
                           disabled={isLoadingPassword}
                           required
                         />
@@ -568,13 +569,13 @@ export default function ProfilePage() {
                         }}
                         disabled={isLoadingPassword}
                       >
-                        Annuler
+                        {t('common.cancel')}
                       </Button>
                       <Button
                         type="submit"
                         disabled={isLoadingPassword}
                       >
-                        {isLoadingPassword ? 'Chargement...' : 'Changer le mot de passe'}
+                        {isLoadingPassword ? t('common.loading') : t('profile.changerMotPasse')}
                       </Button>
                     </div>
                   </form>
@@ -587,9 +588,9 @@ export default function ProfilePage() {
               <div className="bg-white shadow-sm rounded-lg p-6">
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="text-lg font-medium text-gray-900">
-                    Paramètres de notification
+                    {t('profile.parametresNotification')}
                   </h3>
-                  <p className="text-sm text-gray-600">Ces préférences ne sont pas encore enregistrées.</p>
+                  <p className="text-sm text-gray-600">{t('profile.preferencesNePasEncoreEnregistrees')}</p>
                   <Button
                     variant="outline"
                     size="sm"
@@ -601,7 +602,7 @@ export default function ProfilePage() {
                     ) : (
                       <CheckIcon className="h-4 w-4" />
                     )}
-                    {isLoadingNotifications ? 'Sauvegarde...' : 'Sauvegarder'}
+                    {isLoadingNotifications ? t('profile.sauvegarde') : t('common.sauvegarder')}
                   </Button>
                 </div>
 
@@ -609,7 +610,7 @@ export default function ProfilePage() {
                   {/* Notifications générales */}
                   <div>
                     <h4 className="text-sm font-medium text-gray-900 mb-4">
-                      Notifications générales
+                      {t('profile.notificationsGenerales')}
                     </h4>
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
@@ -617,10 +618,10 @@ export default function ProfilePage() {
                           <EnvelopeIcon className="h-5 w-5 text-gray-400" />
                           <div>
                             <p className="text-sm font-medium text-gray-900">
-                              Notifications par email
+                              {t('profile.notificationsEmail')}
                             </p>
                             <p className="text-xs text-gray-500">
-                              Recevoir des notifications par email
+                              {t('profile.recevoirNotificationsEmail')}
                             </p>
                           </div>
                         </div>
@@ -640,10 +641,10 @@ export default function ProfilePage() {
                           <BellIcon className="h-5 w-5 text-gray-400" />
                           <div>
                             <p className="text-sm font-medium text-gray-900">
-                              Notifications push
+                              {t('profile.notificationsPush')}
                             </p>
                             <p className="text-xs text-gray-500">
-                              Notifications dans le navigateur
+                              {t('profile.notificationsNavigateur')}
                             </p>
                           </div>
                         </div>
@@ -663,16 +664,16 @@ export default function ProfilePage() {
                   {/* Notifications spécifiques */}
                   <div className="border-t border-gray-200 pt-6">
                     <h4 className="text-sm font-medium text-gray-900 mb-4">
-                      Notifications spécifiques
+                      {t('profile.notificationsSpecifiques')}
                     </h4>
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-sm font-medium text-gray-900">
-                            Attribution de leads
+                            {t('profile.attributionLeads')}
                           </p>
                           <p className="text-xs text-gray-500">
-                            Quand un lead vous est assigné
+                            {t('profile.quandLeadAssigne')}
                           </p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
@@ -689,10 +690,10 @@ export default function ProfilePage() {
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-sm font-medium text-gray-900">
-                            Rappels de tâches
+                            {t('profile.rappelsTaches')}
                           </p>
                           <p className="text-xs text-gray-500">
-                            Rappels pour vos tâches à venir
+                            {t('profile.rappelsTachesVenir')}
                           </p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
@@ -709,10 +710,10 @@ export default function ProfilePage() {
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-sm font-medium text-gray-900">
-                            Rapports hebdomadaires
+                            {t('profile.rapportsHebdomadaires')}
                           </p>
                           <p className="text-xs text-gray-500">
-                            Résumé hebdomadaire de vos activités
+                            {t('profile.resumeHebdomadaireActivites')}
                           </p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
@@ -729,10 +730,10 @@ export default function ProfilePage() {
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-sm font-medium text-gray-900">
-                            Mises à jour système
+                            {t('profile.misesJourSysteme')}
                           </p>
                           <p className="text-xs text-gray-500">
-                            Notifications sur les nouvelles fonctionnalités
+                            {t('profile.notificationsNouvellesFonctionnalites')}
                           </p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">

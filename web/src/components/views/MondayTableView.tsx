@@ -10,10 +10,12 @@ import { EditableTableCell } from './table/EditableTableCell';
 import { TableColumnHeader } from './table/TableColumnHeader';
 import { TableRowGroup } from './table/TableRowGroup';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
 import { cn } from '@/lib/utils';
 import { FunnelIcon, ViewColumnsIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import Pagination from '@/components/ui/pagination';
+import { plural, t } from '@/lib/i18nScreens';
 
 interface MondayTableViewProps {
   leads: Lead[];
@@ -39,7 +41,7 @@ interface MondayTableViewProps {
 const defaultColumns: TableColumnConfig[] = [
   {
     id: 'title',
-    label: 'Lead',
+    get label() { return t('common.lead'); },
     type: 'text',
     field: 'title',
     width: 250,
@@ -54,7 +56,7 @@ const defaultColumns: TableColumnConfig[] = [
   },
   {
     id: 'contact',
-    label: 'Contact',
+    get label() { return t('views.contact'); },
     type: 'text',
     field: 'firstName',
     width: 200,
@@ -69,7 +71,7 @@ const defaultColumns: TableColumnConfig[] = [
   },
   {
     id: 'company',
-    label: 'Entreprise',
+    get label() { return t('common.entreprise'); },
     type: 'text',
     field: 'company',
     width: 180,
@@ -84,7 +86,7 @@ const defaultColumns: TableColumnConfig[] = [
   },
   {
     id: 'estimatedValue',
-    label: 'Valeur',
+    get label() { return t('common.valeur'); },
     type: 'number',
     field: 'estimatedValue',
     width: 120,
@@ -100,7 +102,7 @@ const defaultColumns: TableColumnConfig[] = [
   },
   {
     id: 'probability',
-    label: 'Probabilité',
+    get label() { return t('common.probabilite2'); },
     type: 'number',
     field: 'probability',
     width: 120,
@@ -116,7 +118,7 @@ const defaultColumns: TableColumnConfig[] = [
   },
   {
     id: 'status',
-    label: 'Statut',
+    get label() { return t('common.statut'); },
     type: 'status',
     field: 'status',
     width: 130,
@@ -131,7 +133,7 @@ const defaultColumns: TableColumnConfig[] = [
   },
   {
     id: 'expectedCloseDate',
-    label: 'Date prévue',
+    get label() { return t('common.datePrevue'); },
     type: 'date',
     field: 'expectedCloseDate',
     width: 140,
@@ -147,7 +149,7 @@ const defaultColumns: TableColumnConfig[] = [
   },
   {
     id: 'createdAt',
-    label: 'Créé le',
+    get label() { return t('views.cree'); },
     type: 'date',
     field: 'createdAt',
     width: 140,
@@ -162,6 +164,12 @@ const defaultColumns: TableColumnConfig[] = [
     formatter: (value) => formatDate(value as string)
   }
 ];
+
+/** What the table shows for a field: a filter or a group works with the words on the screen. */
+const shownValue = (lead: Lead, field: string) => {
+  const value = (lead as any)[field];
+  return field === 'status' ? leadStatusLabels[value] ?? value : value;
+};
 
 export function MondayTableView({
   leads,
@@ -264,8 +272,7 @@ export function MondayTableView({
         const column = columns.find(col => col.id === columnId);
         if (!column || !column.field) return true;
         
-        const leadValue = (lead as any)[column.field];
-        const value = String(leadValue || '').toLowerCase();
+        const value = String(shownValue(lead, column.field) || '').toLowerCase();
         const filter = String(filterValue).toLowerCase();
         
         return value.includes(filter);
@@ -282,7 +289,7 @@ export function MondayTableView({
     const groups: Record<string, Lead[]> = {};
     
     filteredLeads.forEach(lead => {
-      const groupKey = String((lead as any)[groupingField] || 'Sans groupe');
+      const groupKey = String(shownValue(lead, groupingField) || t('views.sansGroupe'));
       if (!groups[groupKey]) {
         groups[groupKey] = [];
       }
@@ -361,12 +368,12 @@ export function MondayTableView({
             size="sm"
             onClick={selectAll}
           >
-            {selectedLeads.size === filteredLeads.length ? 'Désélectionner tout' : 'Sélectionner tout'}
+            {selectedLeads.size === filteredLeads.length ? t('views.deselectionnerTout') : t('views.selectionnerTout')}
           </Button>
           
           {selectedLeads.size > 0 && (
             <span className="text-sm text-gray-600">
-              {selectedLeads.size} sélectionné{selectedLeads.size > 1 ? 's' : ''}
+              {t('views.selectionne', { selectedLeads: selectedLeads.size, s: plural(selectedLeads.size) })}
             </span>
           )}
         </div>
@@ -377,24 +384,24 @@ export function MondayTableView({
             onChange={(e) => setGroupingField(e.target.value || null)}
             className="px-3 py-1.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
-            <option value="">Pas de regroupement</option>
+            <option value="">{t('views.pasRegroupement')}</option>
             {columns
               .filter(col => col.type === 'status' || col.type === 'text')
               .map(col => (
                 <option key={col.id} value={col.field}>
-                  Grouper par {col.label}
+                  {t('views.grouper', { label: col.label })}
                 </option>
               ))}
           </select>
 
           <Button variant="outline" size="sm">
             <ViewColumnsIcon className="h-4 w-4 mr-2" />
-            Colonnes
+            {t('views.colonnes')}
           </Button>
 
           <Button variant="outline" size="sm">
             <FunnelIcon className="h-4 w-4 mr-2" />
-            Filtres
+            {t('common.filtres')}
           </Button>
         </div>
       </div>
@@ -431,7 +438,7 @@ export function MondayTableView({
 
                     {/* Actions column */}
                     <th className="px-4 py-3 border-b border-gray-200 text-right w-32">
-                      Actions
+                      {t('common.actions')}
                     </th>
                   </tr>
                 </thead>
@@ -512,7 +519,7 @@ export function MondayTableView({
                                 onClick={() => onLeadClick(lead)}
                                 className="text-brand-600 hover:text-brand-700 text-sm"
                               >
-                                Voir
+                                {t('common.view')}
                               </button>
                             )}
                             {onLeadDelete && (
@@ -520,7 +527,7 @@ export function MondayTableView({
                                 onClick={() => onLeadDelete(lead.id)}
                                 className="text-red-600 hover:text-red-700 text-sm"
                               >
-                                Supprimer
+                                {t('common.delete')}
                               </button>
                             )}
                           </div>
@@ -532,7 +539,7 @@ export function MondayTableView({
                   {filteredLeads.length === 0 && (
                     <tr>
                       <td colSpan={visibleColumns.length + 2} className="px-4 py-12 text-center text-gray-500">
-                        Aucun lead trouvé
+                        {t('views.aucunLeadTrouve')}
                       </td>
                     </tr>
                   )}
@@ -556,8 +563,9 @@ export function MondayTableView({
         <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
           <div className="flex items-center justify-between">
             <div className="text-sm text-gray-600">
-              {filteredLeads.length} lead{filteredLeads.length !== 1 ? 's' : ''}
-              {totalCount !== undefined && filteredLeads.length !== totalCount && ` sur ${totalCount} total`}
+              {totalCount !== undefined && filteredLeads.length !== totalCount
+                ? t('views.leadsAffichesSurTotal', { count: filteredLeads.length, s: plural(filteredLeads.length), totalCount })
+                : t('common.nombreLeads', { count: filteredLeads.length, s: plural(filteredLeads.length) })}
             </div>
           </div>
         </div>

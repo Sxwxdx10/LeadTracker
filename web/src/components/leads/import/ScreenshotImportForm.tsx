@@ -14,6 +14,7 @@ import type { ExtractedLead } from '@/lib/leadImportApi';
 import { leadsApi } from '@/lib/api';
 import type { CreateLeadDto } from '@/types/lead';
 import { CameraIcon, CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon, PhotoIcon } from '@heroicons/react/24/outline';
+import { t } from '@/lib/i18nScreens';
 
 interface ScreenshotImportFormProps {
   onSuccess: () => void;
@@ -75,7 +76,7 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
       setStep('review');
     } catch (error: any) {
       console.error('Error extracting text:', error);
-      showToast.error('Erreur', error?.message || "Erreur lors de l'extraction du texte");
+      showToast.error(t('common.error'), error?.message || t('leads.erreurLorsExtractionTexte'));
       handleReset();
     } finally {
       setLoading(false);
@@ -129,7 +130,7 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
           });
 
           await processImageFile(file);
-          showToast.success('Image collée', "L'image a été collée depuis le presse-papiers");
+          showToast.success(t('leads.imageCollee'), t('leads.imageEteColleeDepuisPresse'));
           break;
         }
       }
@@ -154,8 +155,8 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
 
     if (!defaultStageId) {
       showToast.error(
-        'Configuration requise',
-        "Aucune étape de pipeline n'est disponible pour créer un lead. Veuillez vérifier la configuration des étapes."
+        t('leads.configurationRequise'),
+        t('leads.aucuneEtapePipelineDisponibleCreer')
       );
       return;
     }
@@ -176,9 +177,9 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
     if (!validation.isValid) {
       const errorMessage = validation.errors.length > 0 
         ? validation.errors.join('. ') 
-        : 'Erreur de validation inconnue';
+        : t('leads.erreurValidationInconnue');
       console.error('Validation errors:', validation.errors, 'Data:', normalizedData);
-      showToast.error('Validation échouée', errorMessage);
+      showToast.error(t('leads.validationEchouee'), errorMessage);
       return;
     }
 
@@ -189,12 +190,12 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
       // Generate title from available data
       const title = normalizedData.firstName && normalizedData.lastName
         ? `${normalizedData.firstName} ${normalizedData.lastName}`
-        : normalizedData.company || normalizedData.firstName || normalizedData.lastName || 'Lead sans nom';
+        : normalizedData.company || normalizedData.firstName || normalizedData.lastName || t('leads.leadSansNom');
 
       // Build lead data object, only including fields that have values
       const leadData: CreateLeadDto = {
         title,
-        source: 'Screenshot OCR',
+        source: t('leads.screenshotOcr'),
         stageId: defaultStageId,
       };
 
@@ -223,13 +224,13 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
 
       await leadsApi.createLead(leadData);
 
-      showToast.success('Succès', 'Le lead a été créé avec succès');
+      showToast.success(t('common.success'), t('leads.leadEteCreeSucces'));
 
       onSuccess();
       router.refresh();
     } catch (error: any) {
       console.error('Error creating lead:', error);
-      showToast.error('Erreur', error?.response?.data?.message || 'Erreur lors de la création du lead');
+      showToast.error(t('common.error'), error?.response?.data?.message || t('leads.erreurLorsCreationLead'));
       setStep('review');
     } finally {
       setLoading(false);
@@ -252,21 +253,21 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
           <PhotoIcon className="w-16 h-16 mx-auto text-gray-400 mb-4" />
           {isDragActive ? (
             <p className="text-lg font-medium text-brand-600">
-              Déposez l&apos;image ici...
+              {t('leads.deposezImageIci')}
             </p>
           ) : (
             <>
               <p className="text-lg font-medium text-gray-900 mb-2">
-                Glissez-déposez une image ici
+                {t('leads.glissezDeposezImageIci')}
               </p>
               <p className="text-sm text-gray-500 mb-4">
-                ou cliquez pour sélectionner une image
+                {t('leads.ouCliquezSelectionnerImage')}
               </p>
               <p className="text-xs text-gray-400 mb-3">
-                Vous pouvez aussi coller une image avec Ctrl+V (ou Cmd+V sur Mac)
+                {t('leads.pouvezAussiCollerImageCtrl')}
               </p>
               <Button type="button" variant="outline" size="sm">
-                Sélectionner une image
+                {t('leads.selectionnerImage')}
               </Button>
             </>
           )}
@@ -275,7 +276,7 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
         {loading && (
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-gray-700">Extraction en cours...</span>
+              <span className="text-gray-700">{t('leads.extractionCours')}</span>
               <span className="text-gray-900 font-medium">{ocrProgress}%</span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
@@ -290,32 +291,32 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
         <div className="bg-brand-50 border border-brand-200 rounded-lg p-4">
           <h4 className="font-medium text-brand-900 mb-2 flex items-center gap-2">
             <CameraIcon className="w-5 h-5" />
-            Comment ça marche ?
+            {t('leads.commentCaMarche')}
           </h4>
           <ol className="text-sm text-brand-800 space-y-2 list-decimal list-inside">
-            <li>Prenez une capture d&apos;écran ou photo d&apos;une carte de visite</li>
-            <li>Téléchargez l&apos;image ci-dessus</li>
-            <li>L&apos;OCR extrait automatiquement les informations</li>
-            <li>Vérifiez et corrigez les données si nécessaire</li>
-            <li>Créez le lead en un clic</li>
+            <li>{t('leads.prenezCaptureEcranOuPhoto')}</li>
+            <li>{t('leads.telechargezImageCiDessus')}</li>
+            <li>{t('leads.ocrExtraitAutomatiquementInformations')}</li>
+            <li>{t('leads.verifiezCorrigezDonneesSiNecessaire')}</li>
+            <li>{t('leads.creezLeadClic')}</li>
           </ol>
         </div>
 
         <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
           <h4 className="font-medium text-yellow-900 mb-2">
-            ⚠️ Recommandations
+            {t('leads.recommandations')}
           </h4>
           <ul className="text-sm text-yellow-800 space-y-1">
-            <li>• Utilisez des images claires et bien éclairées</li>
-            <li>• Le texte doit être lisible et bien contrasté</li>
-            <li>• Formats supportés : PNG, JPG, JPEG, GIF, WEBP</li>
-            <li>• Taille maximale recommandée : 5 MB</li>
+            <li>{t('leads.utilisezImagesClairesBienEclairees')}</li>
+            <li>{t('leads.texteDoitEtreLisibleBien')}</li>
+            <li>{t('leads.formatsSupportesPngJpgJpeg')}</li>
+            <li>{t('leads.tailleMaximaleRecommandee5Mb')}</li>
           </ul>
         </div>
 
         <div className="flex justify-end gap-3 pt-4 border-t">
           <Button type="button" variant="outline" onClick={onCancel}>
-            Annuler
+            {t('common.cancel')}
           </Button>
         </div>
       </div>
@@ -339,14 +340,14 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
             {preview && (
               <img
                 src={preview}
-                alt="Preview"
+                alt={t('leads.preview')}
                 className="w-full h-48 object-contain bg-gray-50"
               />
             )}
           </div>
           <div className="space-y-2">
             <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-              <div className="text-sm text-gray-600 mb-1">Confiance globale</div>
+              <div className="text-sm text-gray-600 mb-1">{t('leads.confianceGlobale')}</div>
               <div className={`text-3xl font-bold ${confidenceColor}`}>
                 {Math.round(extractedData.confidence * 100)}%
               </div>
@@ -355,7 +356,7 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
               <div className="flex items-start gap-2 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
                 <ExclamationTriangleIcon className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
                 <p className="text-xs text-yellow-800">
-                  Confiance faible. Veuillez vérifier attentivement les données extraites.
+                  {t('leads.confianceFaibleVeuillezVerifierAttentivement')}
                 </p>
               </div>
             )}
@@ -379,123 +380,123 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
 
         {/* Extracted Fields */}
         <div className="space-y-4">
-          <h4 className="font-medium text-gray-900">Données extraites - Vérifiez et corrigez si nécessaire</h4>
+          <h4 className="font-medium text-gray-900">{t('leads.donneesExtraitesVerifiezCorrigezSi')}</h4>
 
           <div className="bg-brand-50 border border-brand-200 rounded-lg p-3 mb-4">
             <p className="text-sm text-brand-800">
-              <span className="font-medium">⚠️ Requis:</span> Au moins un email <span className="font-medium">ou</span> un numéro de téléphone doit être fourni.
+              <span className="font-medium">{t('leads.requis')}</span> {t('leads.moinsEmail')} <span className="font-medium">{t('leads.ou')}</span> {t('leads.numeroTelephoneDoitEtreFourni')}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="firstName">Prénom</Label>
+              <Label htmlFor="firstName">{t('common.prenom2')}</Label>
               <Input
                 id="firstName"
                 value={editedData.firstName || ''}
                 onChange={(e) => handleFieldChange('firstName', e.target.value)}
-                placeholder="Ex: Jean"
+                placeholder={t('leads.exJean')}
               />
               {extractedData.fieldConfidence?.firstName !== undefined && (
                 <p className="text-xs text-gray-500 mt-1">
-                  Confiance: {Math.round(extractedData.fieldConfidence.firstName * 100)}%
+                  {t('leads.confiance', { firstName: Math.round(extractedData.fieldConfidence.firstName * 100) })}
                 </p>
               )}
             </div>
 
             <div>
-              <Label htmlFor="lastName">Nom</Label>
+              <Label htmlFor="lastName">{t('common.nom')}</Label>
               <Input
                 id="lastName"
                 value={editedData.lastName || ''}
                 onChange={(e) => handleFieldChange('lastName', e.target.value)}
-                placeholder="Ex: Dupont"
+                placeholder={t('leads.exDupont')}
               />
               {extractedData.fieldConfidence?.lastName !== undefined && (
                 <p className="text-xs text-gray-500 mt-1">
-                  Confiance: {Math.round(extractedData.fieldConfidence.lastName * 100)}%
+                  {t('leads.confiance2', { lastName: Math.round(extractedData.fieldConfidence.lastName * 100) })}
                 </p>
               )}
             </div>
 
             <div>
               <Label htmlFor="email">
-                Email {!editedData.phoneNumber && <span className="text-red-500">*</span>}
+                {t('common.email2')} {!editedData.phoneNumber && <span className="text-red-500">*</span>}
               </Label>
               <Input
                 id="email"
                 type="email"
                 value={editedData.email || ''}
                 onChange={(e) => handleFieldChange('email', e.target.value)}
-                placeholder="Ex: jean.dupont@example.com"
+                placeholder={t('leads.exJeanDupontExampleCom')}
               />
               {extractedData.fieldConfidence?.email !== undefined && (
                 <p className="text-xs text-gray-500 mt-1">
-                  Confiance: {Math.round(extractedData.fieldConfidence.email * 100)}%
+                  {t('leads.confiance3', { email: Math.round(extractedData.fieldConfidence.email * 100) })}
                 </p>
               )}
             </div>
 
             <div>
               <Label htmlFor="phoneNumber">
-                Téléphone {!editedData.email && <span className="text-red-500">*</span>}
+                {t('common.telephone')} {!editedData.email && <span className="text-red-500">*</span>}
               </Label>
               <Input
                 id="phoneNumber"
                 type="tel"
                 value={editedData.phoneNumber || ''}
                 onChange={(e) => handleFieldChange('phoneNumber', e.target.value)}
-                placeholder="Ex: (514) 388-3819 ou +15143883819"
+                placeholder={t('leads.ex5143883819Ou')}
               />
               {extractedData.fieldConfidence?.phoneNumber !== undefined && (
                 <p className="text-xs text-gray-500 mt-1">
-                  Confiance: {Math.round(extractedData.fieldConfidence.phoneNumber * 100)}%
+                  {t('leads.confiance4', { phoneNumber: Math.round(extractedData.fieldConfidence.phoneNumber * 100) })}
                 </p>
               )}
             </div>
 
             <div>
-              <Label htmlFor="website">Site web</Label>
+              <Label htmlFor="website">{t('common.siteWeb')}</Label>
               <Input
                 id="website"
                 type="url"
                 value={editedData.website || ''}
                 onChange={(e) => handleFieldChange('website', e.target.value)}
-                placeholder="Ex: https://example.com"
+                placeholder={t('leads.exHttpsExampleCom')}
               />
               {extractedData.fieldConfidence?.website !== undefined && (
                 <p className="text-xs text-gray-500 mt-1">
-                  Confiance: {Math.round(extractedData.fieldConfidence.website * 100)}%
+                  {t('leads.confiance5', { website: Math.round(extractedData.fieldConfidence.website * 100) })}
                 </p>
               )}
             </div>
 
             <div>
-              <Label htmlFor="company">Société</Label>
+              <Label htmlFor="company">{t('leads.societe')}</Label>
               <Input
                 id="company"
                 value={editedData.company || ''}
                 onChange={(e) => handleFieldChange('company', e.target.value)}
-                placeholder="Ex: Acme Corp"
+                placeholder={t('leads.exAcmeCorp')}
               />
               {extractedData.fieldConfidence?.company !== undefined && (
                 <p className="text-xs text-gray-500 mt-1">
-                  Confiance: {Math.round(extractedData.fieldConfidence.company * 100)}%
+                  {t('leads.confiance6', { company: Math.round(extractedData.fieldConfidence.company * 100) })}
                 </p>
               )}
             </div>
 
             <div>
-              <Label htmlFor="jobTitle">Poste</Label>
+              <Label htmlFor="jobTitle">{t('common.poste')}</Label>
               <Input
                 id="jobTitle"
                 value={editedData.jobTitle || ''}
                 onChange={(e) => handleFieldChange('jobTitle', e.target.value)}
-                placeholder="Ex: Directeur Commercial"
+                placeholder={t('leads.exDirecteurCommercial')}
               />
               {extractedData.fieldConfidence?.jobTitle !== undefined && (
                 <p className="text-xs text-gray-500 mt-1">
-                  Confiance: {Math.round(extractedData.fieldConfidence.jobTitle * 100)}%
+                  {t('leads.confiance7', { jobTitle: Math.round(extractedData.fieldConfidence.jobTitle * 100) })}
                 </p>
               )}
             </div>
@@ -504,7 +505,7 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
           {/* Raw Text */}
           {extractedData.rawText && (
             <div>
-              <Label htmlFor="rawText">Texte brut extrait</Label>
+              <Label htmlFor="rawText">{t('leads.texteBrutExtrait')}</Label>
               <Textarea
                 id="rawText"
                 value={extractedData.rawText}
@@ -520,11 +521,11 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
         <div className="flex justify-between gap-3 pt-4 border-t">
           <Button type="button" variant="outline" onClick={handleReset}>
             <ArrowPathIcon className="w-4 h-4 mr-2" />
-            Autre image
+            {t('leads.autreImage')}
           </Button>
           <div className="flex gap-3">
             <Button type="button" variant="outline" onClick={onCancel}>
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button
               type="button"
@@ -532,7 +533,7 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
               disabled={!validation.isValid}
             >
               <CheckCircleIcon className="w-4 h-4 mr-2" />
-              Créer le lead
+              {t('leads.creerLead')}
             </Button>
           </div>
         </div>
@@ -544,8 +545,8 @@ export function ScreenshotImportForm({ onSuccess, onCancel }: ScreenshotImportFo
     return (
       <div className="flex flex-col items-center justify-center py-12">
         <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-brand-600 mb-4" />
-        <p className="text-lg font-medium text-gray-900">Création en cours...</p>
-        <p className="text-sm text-gray-500">Veuillez patienter</p>
+        <p className="text-lg font-medium text-gray-900">{t('leads.creationCours')}</p>
+        <p className="text-sm text-gray-500">{t('leads.veuillezPatienter')}</p>
       </div>
     );
   }

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { TaskCreationForm } from '@/components/forms/TaskCreationForm';
 import { TaskEditForm } from '@/components/forms/TaskEditForm';
 import { formatDateTime } from '@/lib/utils';
+import { t } from '@/lib/i18nScreens';
 
 interface TaskListProps {
   tasks: Task[];
@@ -71,9 +72,9 @@ const getTypeIcon = (type: TaskType) => {
 // Function to translate status
 const translateStatus = (status: TaskStatus) => {
   const translations = {
-    'Pending': 'En attente',
-    'Completed': 'Terminé',
-    'Cancelled': 'Annulé'
+    'Pending': t('common.attente'),
+    'Completed': t('leads.termine'),
+    'Cancelled': t('common.annule')
   };
   return translations[status] || status;
 };
@@ -81,10 +82,10 @@ const translateStatus = (status: TaskStatus) => {
 // Function to translate priority
 const translatePriority = (priority: TaskPriority) => {
   const translations = {
-    'Low': 'Faible',
-    'Medium': 'Moyenne',
-    'High': 'Élevée',
-    'Urgent': 'Urgente'
+    'Low': t('tasks.faible'),
+    'Medium': t('common.moyenne'),
+    'High': t('common.elevee'),
+    'Urgent': t('common.urgente')
   };
   return translations[priority] || priority;
 };
@@ -92,12 +93,12 @@ const translatePriority = (priority: TaskPriority) => {
 // Function to translate type
 const translateType = (type: TaskType) => {
   const translations = {
-    'Call': 'Appel',
-    'Email': 'Email',
-    'Meeting': 'Réunion',
-    'Follow-up': 'Suivi',
-    'Note': 'Note',
-    'Document': 'Document'
+    'Call': t('common.appel'),
+    'Email': t('common.email2'),
+    'Meeting': t('common.reunion'),
+    'Follow-up': t('common.suivi'),
+    'Note': t('common.note'),
+    'Document': t('common.document')
   };
   return translations[type] || type;
 };
@@ -151,7 +152,7 @@ export function TaskList({
   };
 
   const handleTaskDelete = (task: Task) => {
-    if (window.confirm(`Êtes-vous sûr de vouloir supprimer la tâche "${task.title}" ?`)) {
+    if (window.confirm(t('leads.etesVouloirSupprimerTache2', { title: task.title }))) {
       if (onDeleteTask) {
         onDeleteTask(task.id);
       }
@@ -178,7 +179,7 @@ export function TaskList({
       {/* Header */}
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-medium text-gray-900">
-          Tâches associées ({safeTasks.length})
+          {t('leads.tachesAssociees', { count: safeTasks.length })}
         </h3>
         <Button
           size="sm"
@@ -186,7 +187,7 @@ export function TaskList({
           className="flex items-center gap-2"
         >
           <PlusIcon className="h-4 w-4" />
-          Nouvelle tâche
+          {t('common.nouvelleTache')}
         </Button>
       </div>
 
@@ -220,10 +221,10 @@ export function TaskList({
         <div className="text-center py-8">
           <CheckCircleIcon className="mx-auto h-12 w-12 text-gray-400" />
           <h3 className="mt-2 text-sm font-semibold text-gray-900">
-            Aucune tâche
+            {t('leads.aucuneTache')}
           </h3>
           <p className="mt-1 text-sm text-gray-500">
-            Créez votre première tâche pour commencer à suivre les activités.
+            {t('leads.creezPremiereTacheCommencerSuivre')}
           </p>
         </div>
       ) : (
@@ -271,7 +272,7 @@ export function TaskList({
                   <div className="mt-2 flex items-center space-x-4 text-xs text-gray-500">
                     <div className="flex items-center">
                       <CalendarIcon className="h-3 w-3 mr-1" />
-                      Échéance: {formatDateTime(task.dueDate)}
+                      {t('leads.echeance', { dueDate: formatDateTime(task.dueDate) })}
                     </div>
                     
                     {task.assignedUserName && (
@@ -284,7 +285,7 @@ export function TaskList({
                     {task.completedAt && (
                       <div className="flex items-center text-green-600">
                         <CheckCircleIcon className="h-3 w-3 mr-1" />
-                        Terminé le {formatDateTime(task.completedAt)}
+                        {t('leads.termine2', { completedAt: formatDateTime(task.completedAt) })}
                       </div>
                     )}
                   </div>
@@ -292,7 +293,7 @@ export function TaskList({
                   {task.isOverdue && task.status !== 'Completed' && (
                     <div className="mt-2 flex items-center text-red-600 text-xs">
                       <ExclamationTriangleIcon className="h-3 w-3 mr-1" />
-                      En retard
+                      {t('common.retard')}
                     </div>
                   )}
                 </div>

@@ -433,6 +433,16 @@ describe('useSignalR', () => {
     expect(HubConnectionBuilder).not.toHaveBeenCalled()
   })
 
+  it('stops a connection that is still starting when the page closes', () => {
+    mockConnection.start.mockReturnValue(new Promise(() => undefined))
+    const { Wrapper } = createWrapper()
+    const { unmount } = renderHook(() => useSignalR(), { wrapper: Wrapper })
+    expect(mockConnection.start).toHaveBeenCalled()
+
+    unmount()
+    expect(mockConnection.stop).toHaveBeenCalled()
+  })
+
   it('connects, joins the tenant room, and handles hub events', async () => {
     const { Wrapper, queryClient } = createWrapper()
     const existingLead: KanbanLead = {

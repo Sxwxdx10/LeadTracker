@@ -11,6 +11,7 @@ import { Building2, Globe, Settings, Save, Upload, AlertCircle, Mail, Phone, Map
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { getLocale, t } from '@/lib/i18nScreens';
 
 export default function OrganizationSettingsPage() {
   const [activeTab, setActiveTab] = useState<'info' | 'members'>('info');
@@ -85,7 +86,7 @@ export default function OrganizationSettingsPage() {
       const response = await usersApi.getUsers({ page: 1, pageSize: 100 });
       setMembers(response.data || []);
     } catch (err: any) {
-      toast.error(err.message || 'Erreur lors du chargement des membres');
+      toast.error(err.message || t('organization.erreurLorsChargementMembres'));
     } finally {
       setIsLoadingMembers(false);
     }
@@ -97,7 +98,7 @@ export default function OrganizationSettingsPage() {
       const invitations = await usersApi.getPendingInvitations();
       setPendingInvitations(invitations);
     } catch (err: any) {
-      toast.error(err.message || 'Erreur lors du chargement des invitations');
+      toast.error(err.message || t('organization.erreurLorsChargementInvitations'));
     } finally {
       setIsLoadingInvitations(false);
     }
@@ -105,7 +106,7 @@ export default function OrganizationSettingsPage() {
 
   const handleSendInvitation = async () => {
     if (!invitationForm.email || !invitationForm.firstName || !invitationForm.lastName) {
-      toast.error('Veuillez remplir tous les champs obligatoires');
+      toast.error(t('organization.veuillezRemplirTousChampsObligatoires'));
       return;
     }
 
@@ -114,7 +115,7 @@ export default function OrganizationSettingsPage() {
       const response = await usersApi.inviteUser(invitationForm);
       
       if (response.success) {
-        toast.success(response.message || 'Invitation envoyée avec succès');
+        toast.success(response.message || t('organization.invitationEnvoyeeSucces'));
         setInvitationForm({
           firstName: '',
           lastName: '',
@@ -125,14 +126,14 @@ export default function OrganizationSettingsPage() {
         });
         await loadPendingInvitations();
       } else {
-        toast.error(response.message || 'Erreur lors de l\'envoi de l\'invitation');
+        toast.error(response.message || t('organization.erreurLorsEnvoiInvitation'));
       }
     } catch (err: any) {
       // Extraire le message d'erreur le plus détaillé possible
       const errorMessage = err.response?.data?.message || 
                           err.response?.data?.error || 
                           err.message || 
-                          'Erreur lors de l\'envoi de l\'invitation';
+                          t('organization.erreurLorsEnvoiInvitation');
       console.error('Erreur lors de l\'envoi de l\'invitation:', err);
       toast.error(errorMessage);
     } finally {
@@ -141,26 +142,26 @@ export default function OrganizationSettingsPage() {
   };
 
   const handleCancelInvitation = async (invitationId: string) => {
-    if (!confirm('Êtes-vous sûr de vouloir annuler cette invitation ?')) {
+    if (!confirm(t('organization.etesVouloirAnnulerInvitation'))) {
       return;
     }
 
     try {
       await usersApi.cancelInvitation(invitationId);
-      toast.success('Invitation annulée avec succès');
+      toast.success(t('organization.invitationAnnuleeSucces'));
       await loadPendingInvitations();
     } catch (err: any) {
-      toast.error(err.message || 'Erreur lors de l\'annulation de l\'invitation');
+      toast.error(err.message || t('organization.erreurLorsAnnulationInvitation'));
     }
   };
 
   const handleResendInvitation = async (invitationId: string) => {
     try {
       await usersApi.resendInvitation(invitationId);
-      toast.success('Invitation renvoyée avec succès');
+      toast.success(t('organization.invitationRenvoyeeSucces'));
       await loadPendingInvitations();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Erreur lors du renvoi de l\'invitation');
+      toast.error(err.response?.data?.message || err.message || t('common.erreurLorsRenvoiInvitation'));
     }
   };
 
@@ -172,7 +173,7 @@ export default function OrganizationSettingsPage() {
   const handleCopyInvitationUrl = (token: string) => {
     const url = getInvitationUrl(token);
     navigator.clipboard.writeText(url);
-    toast.success('Lien d\'invitation copié dans le presse-papiers');
+    toast.success(t('organization.lienInvitationCopiePressePapiers'));
   };
 
   // Populate form when organization loads
@@ -200,13 +201,13 @@ export default function OrganizationSettingsPage() {
   }, [organization]);
 
   const tabs = [
-    { id: 'info', label: 'Informations', icon: Building2 },
-    { id: 'members', label: 'Membres', icon: Users, adminOnly: true }
+    { id: 'info', label: t('organization.informations'), icon: Building2 },
+    { id: 'members', label: t('organization.membres'), icon: Users, adminOnly: true }
   ];
 
   const handleEdit = () => {
     if (!canEditOrganization) {
-      toast.error('Seuls les administrateurs peuvent modifier ces paramètres');
+      toast.error(t('organization.seulsAdministrateursPeuventModifierParametres'));
       return;
     }
     setIsEditing(true);
@@ -238,7 +239,7 @@ export default function OrganizationSettingsPage() {
 
   const handleSave = async () => {
     if (!canEditOrganization) {
-      toast.error('Seuls les administrateurs peuvent enregistrer ces paramètres');
+      toast.error(t('organization.seulsAdministrateursPeuventEnregistrerParametres'));
       return;
     }
     try {
@@ -255,15 +256,15 @@ export default function OrganizationSettingsPage() {
         secondaryColor: formData.secondaryColor
       });
       setIsEditing(false);
-      toast.success('Paramètres sauvegardés avec succès');
+      toast.success(t('organization.parametresSauvegardesSucces'));
     } catch (err: any) {
-      toast.error(err.message || 'Erreur lors de la sauvegarde');
+      toast.error(err.message || t('organization.erreurLorsSauvegarde'));
     }
   };
 
   const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!canEditOrganization) {
-      toast.error('Seuls les administrateurs peuvent modifier le logo');
+      toast.error(t('organization.seulsAdministrateursPeuventModifierLogo'));
       return;
     }
     const file = event.target.files?.[0];
@@ -271,22 +272,22 @@ export default function OrganizationSettingsPage() {
 
     // Validate file
     if (file.size > 2 * 1024 * 1024) {
-      toast.error('Le fichier est trop volumineux (max 2MB)');
+      toast.error(t('organization.fichierTropVolumineuxMax2mb'));
       return;
     }
 
     const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg'];
     if (!allowedTypes.includes(file.type)) {
-      toast.error('Format non supporté. Utilisez PNG ou JPG');
+      toast.error(t('organization.formatNonSupporteUtilisezPng'));
       return;
     }
 
     try {
       await uploadLogo(file);
-      toast.success('Logo mis à jour avec succès');
+      toast.success(t('organization.logoMisJourSucces'));
       await fetchOrganization(); // Refresh to get new logo URL
     } catch (err: any) {
-      toast.error(err.message || 'Erreur lors du téléchargement du logo');
+      toast.error(err.message || t('organization.erreurLorsTelechargementLogo'));
     }
   };
 
@@ -295,7 +296,7 @@ export default function OrganizationSettingsPage() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Chargement des paramètres...</p>
+          <p className="mt-4 text-gray-600">{t('organization.chargementParametres')}</p>
         </div>
       </div>
     );
@@ -308,7 +309,7 @@ export default function OrganizationSettingsPage() {
           <AlertCircle className="h-12 w-12 text-red-500 mx-auto" />
           <p className="mt-4 text-red-600">{error}</p>
           <Button onClick={() => fetchOrganization()} className="mt-4">
-            Réessayer
+            {t('app.reessayer')}
           </Button>
         </div>
       </div>
@@ -323,14 +324,14 @@ export default function OrganizationSettingsPage() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">
-                Paramètres de l&apos;organisation
+                {t('common.parametresOrganisation')}
               </h1>
               <p className="text-gray-600 mt-1">
-                Gérez les informations et paramètres de votre organisation
+                {t('organization.gerezInformationsParametresOrganisation')}
               </p>
             </div>
             <div className="flex items-center space-x-3">
-              <a href="/settings/stages" className="text-sm font-medium text-brand-700 underline">Étapes du pipeline</a>
+              <a href="/settings/stages" className="text-sm font-medium text-brand-700 underline">{t('common.etapesPipeline')}</a>
               <Settings className="h-8 w-8 text-gray-400" />
             </div>
           </div>
@@ -371,27 +372,27 @@ export default function OrganizationSettingsPage() {
               <div className="space-y-8">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl font-semibold text-gray-900">
-                    Informations de l&apos;organisation
+                    {t('common.informationsOrganisation')}
                   </h2>
                   {canEditOrganization ? (
                     !isEditing ? (
                       <Button onClick={handleEdit} variant="outline">
-                        Modifier
+                        {t('common.edit')}
                       </Button>
                     ) : (
                       <div className="flex space-x-3">
                         <Button onClick={handleCancel} variant="outline">
-                          Annuler
+                          {t('common.cancel')}
                         </Button>
                         <Button onClick={handleSave}>
                           <Save className="h-4 w-4 mr-2" />
-                          Enregistrer
+                          {t('common.save')}
                         </Button>
                       </div>
                     )
                   ) : (
                     <Badge variant="secondary" className="bg-gray-100 text-gray-600">
-                      Lecture seule (admin requis)
+                      {t('organization.lectureSeuleAdminRequis')}
                     </Badge>
                   )}
                 </div>
@@ -399,7 +400,7 @@ export default function OrganizationSettingsPage() {
                 {!canEditOrganization && (
                   <div className="bg-amber-50 border border-amber-200 rounded-md p-4">
                     <p className="text-sm text-amber-800">
-                      Vous pouvez consulter les informations, mais seules les personnes ayant le rôle Admin peuvent les modifier.
+                      {t('organization.pouvezConsulterInformationsMaisSeules')}
                     </p>
                   </div>
                 )}
@@ -410,7 +411,7 @@ export default function OrganizationSettingsPage() {
                     {organization?.logoUrl ? (
                       <img 
                         src={organization.logoUrl} 
-                        alt="Logo" 
+                        alt={t('organization.logo')} 
                         className="w-24 h-24 rounded-lg border-2 border-gray-200 object-cover"
                       />
                     ) : (
@@ -431,9 +432,9 @@ export default function OrganizationSettingsPage() {
                     )}
                   </div>
                   <div>
-                    <h3 className="text-lg font-medium text-gray-900">Logo de l&apos;organisation</h3>
+                    <h3 className="text-lg font-medium text-gray-900">{t('organization.logoOrganisation')}</h3>
                     <p className="text-sm text-gray-500">
-                      Format recommandé : PNG ou JPG, taille maximale 2MB
+                      {t('organization.formatRecommandePngOuJpg')}
                     </p>
                   </div>
                 </div>
@@ -442,13 +443,13 @@ export default function OrganizationSettingsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Nom de l&apos;organisation *
+                      {t('organization.nomOrganisation')}
                     </label>
                     {isEditing ? (
                       <Input
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        placeholder="Nom de l'organisation"
+                        placeholder={t('common.nomOrganisation')}
                       />
                     ) : (
                       <p className="text-gray-900">{organization?.name || ''}</p>
@@ -457,14 +458,14 @@ export default function OrganizationSettingsPage() {
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Identifiant de l&apos;organisation
+                      {t('login.identifiantOrganisation2')}
                     </label>
                     <p className="text-gray-900">{organization?.domain || ''}</p>
                   </div>
 
                   <div className="md:col-span-2">
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Description
+                      {t('common.description')}
                     </label>
                     {isEditing ? (
                       <textarea
@@ -472,7 +473,7 @@ export default function OrganizationSettingsPage() {
                         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                         rows={3}
                         className="flex w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
-                        placeholder="Description de l'organisation"
+                        placeholder={t('common.descriptionOrganisation')}
                       />
                     ) : (
                       <p className="text-gray-900">{organization?.description || ''}</p>
@@ -484,7 +485,7 @@ export default function OrganizationSettingsPage() {
                 <div>
                   <label htmlFor="organizationTimeZone" className="block text-sm font-medium text-gray-700 mb-2">
                     <Clock className="inline h-4 w-4 mr-1" />
-                    Fuseau horaire
+                    {t('organization.fuseauHoraire')}
                   </label>
                   {isEditing ? (
                     <select
@@ -501,25 +502,25 @@ export default function OrganizationSettingsPage() {
                     <p className="text-gray-900">{(organization?.timeZone || 'UTC').replaceAll('_', ' ')}</p>
                   )}
                   <p className="mt-1 text-xs text-gray-500">
-                    Le résumé du jour part à 7 h à cette heure, et les rappels l&apos;utilisent.
+                    {t('organization.resumeJourPart7H')}
                   </p>
                 </div>
 
                 {/* Contact */}
                 <div>
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">Informations de contact</h3>
+                  <h3 className="text-lg font-medium text-gray-900 mb-4">{t('common.informationsContact')}</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         <Mail className="inline h-4 w-4 mr-1" />
-                        Email de contact
+                        {t('organization.emailContact')}
                       </label>
                       {isEditing ? (
                         <Input
                           type="email"
                           value={formData.contactEmail}
                           onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
-                          placeholder="contact@organization.com"
+                          placeholder={t('organization.contactOrganizationCom')}
                         />
                       ) : (
                         <p className="text-gray-900">{organization?.contactEmail || '-'}</p>
@@ -529,7 +530,7 @@ export default function OrganizationSettingsPage() {
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         <Phone className="inline h-4 w-4 mr-1" />
-                        Téléphone
+                        {t('common.telephone')}
                       </label>
                       {isEditing ? (
                         <Input
@@ -545,14 +546,14 @@ export default function OrganizationSettingsPage() {
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         <Globe className="inline h-4 w-4 mr-1" />
-                        Site web
+                        {t('common.siteWeb')}
                       </label>
                       {isEditing ? (
                         <Input
                           type="url"
                           value={formData.website}
                           onChange={(e) => setFormData({ ...formData, website: e.target.value })}
-                          placeholder="https://organization.com"
+                          placeholder={t('organization.httpsOrganizationCom')}
                         />
                       ) : (
                         <p className="text-gray-900">
@@ -573,12 +574,12 @@ export default function OrganizationSettingsPage() {
                 <div>
                   <h3 className="text-lg font-medium text-gray-900 mb-4">
                     <MapPin className="inline h-5 w-5 mr-1" />
-                    Adresse
+                    {t('organization.adresse')}
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="md:col-span-2">
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Rue
+                        {t('organization.rue')}
                       </label>
                       {isEditing ? (
                         <Input
@@ -587,7 +588,7 @@ export default function OrganizationSettingsPage() {
                             ...formData, 
                             address: { ...formData.address, street: e.target.value } 
                           })}
-                          placeholder="123 Rue Principale"
+                          placeholder={t('organization.n123RuePrincipale')}
                         />
                       ) : (
                         <p className="text-gray-900">{organization?.address?.street || organization?.addressStreet || '-'}</p>
@@ -596,7 +597,7 @@ export default function OrganizationSettingsPage() {
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Ville
+                        {t('organization.ville')}
                       </label>
                       {isEditing ? (
                         <Input
@@ -605,7 +606,7 @@ export default function OrganizationSettingsPage() {
                             ...formData, 
                             address: { ...formData.address, city: e.target.value } 
                           })}
-                          placeholder="Sherbrooke"
+                          placeholder={t('organization.sherbrooke')}
                         />
                       ) : (
                         <p className="text-gray-900">{organization?.address?.city || organization?.addressCity || '-'}</p>
@@ -614,7 +615,7 @@ export default function OrganizationSettingsPage() {
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Province/État
+                        {t('organization.provinceEtat')}
                       </label>
                       {isEditing ? (
                         <Input
@@ -623,7 +624,7 @@ export default function OrganizationSettingsPage() {
                             ...formData, 
                             address: { ...formData.address, state: e.target.value } 
                           })}
-                          placeholder="QC"
+                          placeholder={t('organization.qc')}
                         />
                       ) : (
                         <p className="text-gray-900">{organization?.address?.state || organization?.addressState || '-'}</p>
@@ -639,7 +640,7 @@ export default function OrganizationSettingsPage() {
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl font-semibold text-gray-900">
-                    Gestion des membres
+                    {t('organization.gestionMembres')}
                   </h2>
                 </div>
 
@@ -647,58 +648,58 @@ export default function OrganizationSettingsPage() {
                 <div className="bg-white border border-gray-200 rounded-lg p-6">
                   <h3 className="text-lg font-medium text-gray-900 mb-4 flex items-center">
                     <UserPlus className="h-5 w-5 mr-2" />
-                    Inviter un nouveau membre
+                    {t('organization.inviterNouveauMembre')}
                   </h3>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Prénom *
+                        {t('common.prenom')}
                       </label>
                       <Input
                         value={invitationForm.firstName}
                         onChange={(e) => setInvitationForm({ ...invitationForm, firstName: e.target.value })}
-                        placeholder="Prénom"
+                        placeholder={t('common.prenom2')}
                       />
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Nom *
+                        {t('common.nom2')}
                       </label>
                       <Input
                         value={invitationForm.lastName}
                         onChange={(e) => setInvitationForm({ ...invitationForm, lastName: e.target.value })}
-                        placeholder="Nom"
+                        placeholder={t('common.nom')}
                       />
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Email *
+                        {t('common.email')}
                       </label>
                       <Input
                         type="email"
                         value={invitationForm.email}
                         onChange={(e) => setInvitationForm({ ...invitationForm, email: e.target.value })}
-                        placeholder="email@example.com"
+                        placeholder={t('organization.emailExampleCom')}
                       />
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Poste
+                        {t('common.poste')}
                       </label>
                       <Input
                         value={invitationForm.jobTitle}
                         onChange={(e) => setInvitationForm({ ...invitationForm, jobTitle: e.target.value })}
-                        placeholder="Poste (optionnel)"
+                        placeholder={t('common.posteOptionnel')}
                       />
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Rôle *
+                        {t('organization.role')}
                       </label>
                       <select
                         value={invitationForm.role}
@@ -714,14 +715,14 @@ export default function OrganizationSettingsPage() {
 
                     <div className="md:col-span-2">
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Message personnalisé (optionnel)
+                        {t('organization.messagePersonnaliseOptionnel')}
                       </label>
                       <textarea
                         value={invitationForm.message}
                         onChange={(e) => setInvitationForm({ ...invitationForm, message: e.target.value })}
                         rows={3}
                         className="flex w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
-                        placeholder="Message personnalisé pour l'invitation..."
+                        placeholder={t('organization.messagePersonnaliseInvitation')}
                       />
                     </div>
                   </div>
@@ -734,12 +735,12 @@ export default function OrganizationSettingsPage() {
                       {isSendingInvitation ? (
                         <>
                           <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                          Envoi en cours...
+                          {t('common.envoiCours')}
                         </>
                       ) : (
                         <>
                           <UserPlus className="h-4 w-4 mr-2" />
-                          Envoyer l&apos;invitation
+                          {t('common.envoyerInvitation')}
                         </>
                       )}
                     </Button>
@@ -750,18 +751,18 @@ export default function OrganizationSettingsPage() {
                 <div className="bg-white border border-gray-200 rounded-lg p-6">
                   <h3 className="text-lg font-medium text-gray-900 mb-4 flex items-center">
                     <Clock className="h-5 w-5 mr-2" />
-                    Invitations en attente
+                    {t('organization.invitationsAttente')}
                   </h3>
 
                   {isLoadingInvitations ? (
                     <div className="text-center py-8">
                       <RefreshCw className="h-8 w-8 text-gray-400 mx-auto animate-spin" />
-                      <p className="mt-2 text-sm text-gray-500">Chargement des invitations...</p>
+                      <p className="mt-2 text-sm text-gray-500">{t('organization.chargementInvitations')}</p>
                     </div>
                   ) : pendingInvitations.length === 0 ? (
                     <div className="text-center py-8">
                       <Users className="h-12 w-12 text-gray-400 mx-auto" />
-                      <p className="mt-2 text-sm text-gray-500">Aucune invitation en attente</p>
+                      <p className="mt-2 text-sm text-gray-500">{t('organization.aucuneInvitationAttente')}</p>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -787,10 +788,10 @@ export default function OrganizationSettingsPage() {
                             </div>
                             <div className="mt-2 flex items-center space-x-4 text-xs text-gray-500">
                               <span>
-                                Expire le {new Date(invitation.expiresAt).toLocaleDateString('fr-FR')}
+                                {t('organization.expire', { toLocaleDateString: new Date(invitation.expiresAt).toLocaleDateString(getLocale()) })}
                               </span>
                               {invitation.isExpired && (
-                                <Badge variant="destructive" className="text-xs">Expirée</Badge>
+                                <Badge variant="destructive" className="text-xs">{t('organization.expiree')}</Badge>
                               )}
                             </div>
                           </div>
@@ -799,7 +800,7 @@ export default function OrganizationSettingsPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => handleCopyInvitationUrl(invitation.invitationToken)}
-                              title="Copier le lien d'invitation"
+                              title={t('organization.copierLienInvitation')}
                             >
                               <Copy className="h-4 w-4" />
                             </Button>
@@ -807,7 +808,7 @@ export default function OrganizationSettingsPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => handleResendInvitation(invitation.id)}
-                              title="Renvoyer l'invitation"
+                              title={t('common.renvoyerInvitation')}
                             >
                               <RefreshCw className="h-4 w-4" />
                             </Button>
@@ -815,7 +816,7 @@ export default function OrganizationSettingsPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => handleCancelInvitation(invitation.id)}
-                              title="Annuler l'invitation"
+                              title={t('organization.annulerInvitation')}
                             >
                               <X className="h-4 w-4" />
                             </Button>
@@ -831,7 +832,7 @@ export default function OrganizationSettingsPage() {
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-lg font-medium text-gray-900 flex items-center">
                       <Users className="h-5 w-5 mr-2" />
-                      Membres de l&apos;organisation ({members.length})
+                      {t('organization.membresOrganisation', { count: members.length })}
                     </h3>
                     <Button
                       variant="outline"
@@ -840,19 +841,19 @@ export default function OrganizationSettingsPage() {
                       disabled={isLoadingMembers}
                     >
                       <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingMembers ? 'animate-spin' : ''}`} />
-                      Actualiser
+                      {t('organization.actualiser')}
                     </Button>
                   </div>
 
                   {isLoadingMembers ? (
                     <div className="text-center py-8">
                       <RefreshCw className="h-8 w-8 text-gray-400 mx-auto animate-spin" />
-                      <p className="mt-2 text-sm text-gray-500">Chargement des membres...</p>
+                      <p className="mt-2 text-sm text-gray-500">{t('organization.chargementMembres')}</p>
                     </div>
                   ) : members.length === 0 ? (
                     <div className="text-center py-8">
                       <Users className="h-12 w-12 text-gray-400 mx-auto" />
-                      <p className="mt-2 text-sm text-gray-500">Aucun membre dans l&apos;organisation</p>
+                      <p className="mt-2 text-sm text-gray-500">{t('organization.aucunMembreOrganisation')}</p>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -874,10 +875,10 @@ export default function OrganizationSettingsPage() {
                                     {member.firstName} {member.lastName}
                                   </p>
                                   {(member.roles.includes('admin') || member.roles.includes('Admin')) && (
-                                    <Badge variant="default" className="bg-brand-100 text-brand-800">Admin</Badge>
+                                    <Badge variant="default" className="bg-brand-100 text-brand-800">{t('common.admin')}</Badge>
                                   )}
                                   {!member.isActive && (
-                                    <Badge variant="secondary" className="bg-gray-100 text-gray-600">Inactif</Badge>
+                                    <Badge variant="secondary" className="bg-gray-100 text-gray-600">{t('organization.inactif')}</Badge>
                                   )}
                                 </div>
                                 <p className="text-sm text-gray-500">{member.email}</p>
@@ -889,11 +890,11 @@ export default function OrganizationSettingsPage() {
                             <div className="mt-2 flex items-center space-x-4 text-xs text-gray-500">
                               {member.lastLoginAt && (
                                 <span>
-                                  Dernière connexion : {new Date(member.lastLoginAt).toLocaleDateString('fr-FR')}
+                                  {t('organization.derniereConnexion', { toLocaleDateString: new Date(member.lastLoginAt).toLocaleDateString(getLocale()) })}
                                 </span>
                               )}
                               <span>
-                                Membre depuis : {new Date(member.createdAt).toLocaleDateString('fr-FR')}
+                                {t('organization.membreDepuis', { toLocaleDateString: new Date(member.createdAt).toLocaleDateString(getLocale()) })}
                               </span>
                             </div>
                           </div>

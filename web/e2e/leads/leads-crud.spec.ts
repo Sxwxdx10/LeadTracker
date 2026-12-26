@@ -176,7 +176,7 @@ test.describe('Leads - Filtering and Sorting', () => {
   test('should sort leads by name', async ({ page }) => {
     const created = await createLead(page, testLeads.valid);
     await goToLeadsPage(page);
-    await page.getByRole('button', { name: 'Basculer vers la vue Table' }).click();
+    await page.getByRole('button', { name: 'Basculer vers la vue Tableau' }).click();
 
     await page.click('th:has-text("Lead"), th:has-text("Name"), th:has-text("Nom")');
 
@@ -210,7 +210,7 @@ test.describe('Leads - Pagination', () => {
   test('should navigate between pages', async ({ page }) => {
     await ensureLeadsExceedPageSize(page);
     await goToLeadsPage(page);
-    await page.getByRole('button', { name: 'Basculer vers la vue Table' }).click();
+    await page.getByRole('button', { name: 'Basculer vers la vue Tableau' }).click();
 
     const nextButton = page.getByRole('button', { name: 'Page suivante' });
     await expect(nextButton).toBeVisible();
@@ -227,7 +227,7 @@ test.describe('Leads - Pagination', () => {
 
   test('should change page size', async ({ page }) => {
     await goToLeadsPage(page);
-    await page.getByRole('button', { name: 'Basculer vers la vue Table' }).click();
+    await page.getByRole('button', { name: 'Basculer vers la vue Tableau' }).click();
 
     const pageSizeSelect = page.locator('select[name="pageSize"], select[aria-label*="page size"]');
 

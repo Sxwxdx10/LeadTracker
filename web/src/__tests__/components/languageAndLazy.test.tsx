@@ -6,6 +6,7 @@ import {
   LanguageSelectorMobile,
 } from '@/components/LanguageSelector'
 import { LanguageProvider } from '@/contexts/LanguageContext'
+import { setCurrentLanguage } from '@/lib/i18n'
 import LoadingSpinner, { PageLoading, withLazyLoading } from '@/components/LazyPage'
 import { ClientOnly } from '@/components/ClientOnly'
 import { Providers } from '@/components/providers'
@@ -40,6 +41,7 @@ function BrokenPage(): never {
 
 describe('LanguageSelector', () => {
   beforeEach(() => {
+    setCurrentLanguage('fr')
     localStorage.clear()
     localStorage.setItem('leadtracker-language', 'fr')
   })
@@ -52,8 +54,8 @@ describe('LanguageSelector', () => {
       </LanguageProvider>
     )
 
-    expect(await screen.findByRole('button', { name: 'Select language' })).toHaveTextContent('Français')
-    await user.click(screen.getByRole('button', { name: 'Select language' }))
+    expect(await screen.findByRole('button', { name: 'Choisir la langue' })).toHaveTextContent('Français')
+    await user.click(screen.getByRole('button', { name: 'Choisir la langue' }))
     expect(screen.getByRole('menu')).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: /English/ })).toBeInTheDocument()
 
@@ -71,12 +73,12 @@ describe('LanguageSelector', () => {
       </LanguageProvider>
     )
 
-    await user.click(screen.getByRole('button', { name: 'Select language' }))
+    await user.click(screen.getByRole('button', { name: 'Choisir la langue' }))
     expect(screen.getByRole('menu')).toBeInTheDocument()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Select language' }))
+    await user.click(screen.getByRole('button', { name: 'Choisir la langue' }))
     await user.click(screen.getByRole('button', { name: 'Ailleurs' }))
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
@@ -128,7 +130,7 @@ describe('LanguageSelector', () => {
     const frenchItem = screen.getByRole('menuitem', { name: /Français/ })
     frenchItem.focus()
     await user.keyboard(' ')
-    expect(screen.getByRole('button', { name: 'Select language' })).toHaveTextContent('Français')
+    expect(screen.getByRole('button', { name: 'Choisir la langue' })).toHaveTextContent('Français')
   })
 })
 

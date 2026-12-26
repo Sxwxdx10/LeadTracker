@@ -1,5 +1,6 @@
 import { formatAmount } from '@/lib/utils';
 import { Lead } from '@/types/lead';
+import { getLocale, t } from '@/lib/i18nScreens';
 
 /**
  * Escape a CSV field value
@@ -25,7 +26,7 @@ function escapeCsvField(value: string | null | undefined): string {
 function formatDate(date: string | null | undefined): string {
   if (!date) return '';
   try {
-    return new Date(date).toLocaleDateString('fr-CA', {
+    return new Date(date).toLocaleDateString(getLocale(), {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -41,7 +42,7 @@ function formatDate(date: string | null | undefined): string {
 function formatDateTime(date: string | null | undefined): string {
   if (!date) return '';
   try {
-    return new Date(date).toLocaleString('fr-CA', {
+    return new Date(date).toLocaleString(getLocale(), {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -68,25 +69,25 @@ export function leadsToCsv(leads: Lead[]): string {
   // Define CSV headers
   const headers = [
     'ID',
-    'Titre',
-    'Prénom',
-    'Nom',
-    'Nom complet',
+    t('common.titre'),
+    t('common.prenom2'),
+    t('common.nom'),
+    t('common.nomComplet'),
     'Email',
-    'Téléphone',
-    'Site web',
-    'Entreprise',
-    'Poste',
-    'Valeur estimée',
-    'Probabilité (%)',
-    'Date de clôture prévue',
+    t('common.telephone'),
+    t('common.siteWeb'),
+    t('common.entreprise'),
+    t('common.poste'),
+    t('common.valeurEstimee'),
+    t('common.probabilite'),
+    t('common.dateCloturePrevue'),
     'Source',
-    'Statut',
+    t('common.statut'),
     'Stage',
-    'Utilisateur assigné',
+    t('common.utilisateurAssigne'),
     'Notes',
-    'Date de création',
-    'Dernière mise à jour',
+    t('common.dateCreation'),
+    t('common.derniereMiseJour'),
   ];
 
   // Create CSV rows

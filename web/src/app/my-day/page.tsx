@@ -5,7 +5,10 @@ import { Calendar, CheckCircle, Clock, AlertCircle, ChevronRight } from 'lucide-
 import { apiRequest } from '@/lib/apiClient';
 import type { MyDayTasksResponse, Task } from '@/types/task';
 import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
+import { enCA, frCA } from 'date-fns/locale';
+import { getLanguage, t } from '@/lib/i18nScreens';
+
+const dateLocale = () => (getLanguage() === 'en' ? enCA : frCA);
 
 export default function MyDayPage() {
   const [data, setData] = useState<MyDayTasksResponse | null>(null);
@@ -26,7 +29,7 @@ export default function MyDayPage() {
       setData(response);
     } catch (err) {
       console.error('Failed to fetch my day tasks:', err);
-      setError('Échec du chargement des tâches');
+      setError(t('myDay.echecChargementTaches'));
     } finally {
       setIsLoading(false);
     }
@@ -63,7 +66,7 @@ export default function MyDayPage() {
         <button
           onClick={() => handleCompleteTask(task.id)}
           className="mt-1 text-gray-400 hover:text-green-600 transition-colors"
-          title="Marquer comme terminé"
+          title={t('myDay.marquerCommeTermine')}
         >
           <CheckCircle className="w-5 h-5" />
         </button>
@@ -89,30 +92,30 @@ export default function MyDayPage() {
           <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
             <span className="flex items-center gap-1">
               <Clock className="w-4 h-4" />
-              {format(new Date(task.dueDate), 'HH:mm', { locale: fr })}
+              {format(new Date(task.dueDate), 'HH:mm', { locale: dateLocale() })}
             </span>
             <span className="px-2 py-0.5 bg-gray-100 rounded">{task.type}</span>
             {showLeadInfo && task.leadId && (
               <span className="flex items-center gap-1">
-                Lead: {task.leadTitle || 'N/A'}
+                {t('myDay.lead', { leadTitle: task.leadTitle || 'N/A' })}
               </span>
             )}
           </div>
 
           <div className="flex items-center justify-between mt-3">
             <span className="text-xs text-gray-500">
-              Assigné à: {task.assignedUserName || 'N/A'}
+              {t('myDay.assigne', { assignedUserName: task.assignedUserName || 'N/A' })}
             </span>
             {task.leadId ? (
               <a
                 href={`/leads/${task.leadId}`}
                 className="text-sm text-brand-600 hover:text-brand-700 flex items-center gap-1"
               >
-                Voir le lead
+                {t('myDay.voirLead')}
                 <ChevronRight className="w-4 h-4" />
               </a>
             ) : (
-              <span className="text-xs text-gray-400">Aucun lead associé</span>
+              <span className="text-xs text-gray-400">{t('myDay.aucunLeadAssocie')}</span>
             )}
           </div>
         </div>
@@ -157,10 +160,10 @@ export default function MyDayPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
           <Calendar className="w-8 h-8 text-brand-600" />
-          Ma Journée
+          {t('common.maJournee')}
         </h1>
         <p className="text-gray-600 mt-2">
-          {format(new Date(), 'EEEE d MMMM yyyy', { locale: fr })}
+          {format(new Date(), getLanguage() === 'en' ? 'EEEE, MMMM d, yyyy' : 'EEEE d MMMM yyyy', { locale: dateLocale() })}
         </p>
       </div>
 
@@ -169,7 +172,7 @@ export default function MyDayPage() {
         <div className="bg-white border border-gray-200 rounded-lg p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Aujourd&apos;hui</p>
+              <p className="text-sm text-gray-600">{t('common.aujourdHui')}</p>
               <p className="text-3xl font-bold text-brand-600">{totalTodayCount}</p>
             </div>
             <Calendar className="w-12 h-12 text-brand-200" />
@@ -179,7 +182,7 @@ export default function MyDayPage() {
         <div className="bg-white border border-gray-200 rounded-lg p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Cette semaine</p>
+              <p className="text-sm text-gray-600">{t('myDay.semaine')}</p>
               <p className="text-3xl font-bold text-brand-600">{totalThisWeekCount}</p>
             </div>
             <Clock className="w-12 h-12 text-brand-200" />
@@ -189,7 +192,7 @@ export default function MyDayPage() {
         <div className="bg-white border border-gray-200 rounded-lg p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">En retard</p>
+              <p className="text-sm text-gray-600">{t('common.retard')}</p>
               <p className="text-3xl font-bold text-red-600">{totalOverdueCount}</p>
             </div>
             <AlertCircle className="w-12 h-12 text-red-200" />
@@ -202,7 +205,7 @@ export default function MyDayPage() {
         <div className="mb-8">
           <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
             <AlertCircle className="w-6 h-6 text-red-600" />
-            Tâches en retard ({totalOverdueCount})
+            {t('myDay.tachesRetard', { totalOverdueCount })}
           </h2>
           <div className="space-y-3">
             {overdueTasks.map((task) => (
@@ -219,7 +222,7 @@ export default function MyDayPage() {
         <div className="mb-8">
           <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
             <Calendar className="w-6 h-6 text-brand-600" />
-            Aujourd&apos;hui ({totalTodayCount})
+            {t('myDay.aujourdHui', { totalTodayCount })}
           </h2>
           <div className="space-y-3">
             {todayTasks.map((task) => (
@@ -234,7 +237,7 @@ export default function MyDayPage() {
         <div className="mb-8">
           <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
             <Clock className="w-6 h-6 text-brand-600" />
-            Cette semaine ({totalThisWeekCount})
+            {t('myDay.semaine2', { totalThisWeekCount })}
           </h2>
           <div className="space-y-3">
             {thisWeekTasks.map((task) => (
@@ -249,10 +252,10 @@ export default function MyDayPage() {
         <div className="text-center py-12">
           <Calendar className="w-16 h-16 mx-auto text-gray-300 mb-4" />
           <h3 className="text-xl font-medium text-gray-600 mb-2">
-            Aucune tâche pour le moment
+            {t('myDay.aucuneTacheMoment')}
           </h3>
           <p className="text-gray-500">
-            Vous êtes à jour ! Profitez de votre journée.
+            {t('myDay.etesJourProfitezJournee')}
           </p>
         </div>
       )}

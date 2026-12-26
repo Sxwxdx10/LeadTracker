@@ -5,6 +5,7 @@ import { PaperClipIcon, DocumentIcon, TrashIcon, ArrowDownTrayIcon, CloudArrowUp
 import { Attachment } from '@/types/task';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/utils';
+import { getLocale, plural, t } from '@/lib/i18nScreens';
 
 interface AttachmentSectionProps {
   attachments: Attachment[];
@@ -19,11 +20,10 @@ const ACCEPTED_FILES = '.pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.doc,.docx,.xl
 
 // Function to format file size
 const formatFileSize = (bytes: number) => {
-  if (bytes === 0) return '0 octet';
-  const k = 1024;
-  const sizes = ['octets', 'Ko', 'Mo', 'Go'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  const units = ['leads.tailleOctets', 'leads.tailleKo', 'leads.tailleMo', 'leads.tailleGo'] as const;
+  const unit = bytes === 0 ? 0 : Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  const size = parseFloat((bytes / 1024 ** unit).toFixed(2));
+  return t(units[unit]!, { size: size.toLocaleString(getLocale()), s: plural(size) });
 };
 
 // Function to get file icon based on mime type
@@ -105,7 +105,7 @@ export function AttachmentSection({
   };
 
   const handleDeleteAttachment = (attachment: Attachment) => {
-    if (window.confirm(`Êtes-vous sûr de vouloir supprimer le fichier "${attachment.originalFileName}" ?`)) {
+    if (window.confirm(t('leads.etesVouloirSupprimerFichier', { originalFileName: attachment.originalFileName }))) {
       void onDeleteAttachment(attachment.id);
     }
   };
@@ -144,7 +144,7 @@ export function AttachmentSection({
       <div className="flex items-center space-x-2">
         <PaperClipIcon className="h-5 w-5 text-gray-400" />
         <h3 className="text-lg font-medium text-gray-900">
-          Pièces jointes ({attachments.length})
+          {t('leads.piecesJointes2', { count: attachments.length })}
         </h3>
       </div>
 
@@ -163,10 +163,10 @@ export function AttachmentSection({
           <CloudArrowUpIcon className="mx-auto h-12 w-12 text-gray-400" />
           <div className="mt-4">
             <p className="text-sm font-medium text-gray-900">
-              Glissez-déposez vos fichiers ici
+              {t('leads.glissezDeposezFichiersIci')}
             </p>
             <p className="text-sm text-gray-500">
-              PDF, images, texte, CSV, Word, Excel ou PowerPoint, 10 Mo au maximum
+              {t('leads.pdfImagesTexteCsvWord')}
             </p>
           </div>
           <div className="mt-4">
@@ -177,7 +177,7 @@ export function AttachmentSection({
               className="gap-2"
             >
               <DocumentIcon className="h-4 w-4" />
-              {isUploading ? 'Envoi en cours...' : 'Sélectionner des fichiers'}
+              {isUploading ? t('common.envoiCours') : t('leads.selectionnerFichiers')}
             </Button>
           </div>
           <input
@@ -187,7 +187,7 @@ export function AttachmentSection({
             className="hidden"
             onChange={handleFileInputChange}
             accept={ACCEPTED_FILES}
-            aria-label="Ajouter des pièces jointes"
+            aria-label={t('leads.ajouterPiecesJointes')}
           />
         </div>
       </div>
@@ -197,10 +197,10 @@ export function AttachmentSection({
         <div className="text-center py-8">
           <PaperClipIcon className="mx-auto h-12 w-12 text-gray-400" />
           <h3 className="mt-2 text-sm font-semibold text-gray-900">
-            Aucune pièce jointe
+            {t('leads.aucunePieceJointe')}
           </h3>
           <p className="mt-1 text-sm text-gray-500">
-            Ajoutez des documents, images ou autres fichiers liés à ce lead.
+            {t('leads.ajoutezDocumentsImagesOuAutres')}
           </p>
         </div>
       ) : (
@@ -232,7 +232,7 @@ export function AttachmentSection({
                       <span>{formatFileSize(attachment.fileSize)}</span>
                       <div className="flex items-center">
                         <UserIcon className="h-3 w-3 mr-1" />
-                        {attachment.uploadedByUserName || 'Utilisateur inconnu'}
+                        {attachment.uploadedByUserName || t('leads.utilisateurInconnu')}
                       </div>
                       <div className="flex items-center">
                         <ClockIcon className="h-3 w-3 mr-1" />
@@ -246,7 +246,7 @@ export function AttachmentSection({
                   <Button
                     size="sm"
                     variant="ghost"
-                    aria-label={`Télécharger ${attachment.originalFileName}`}
+                    aria-label={t('leads.telecharger', { originalFileName: attachment.originalFileName })}
                     onClick={() => void onDownloadAttachment(attachment)}
                     className="text-gray-600 hover:text-gray-700 hover:bg-gray-50"
                   >
@@ -255,7 +255,7 @@ export function AttachmentSection({
                   <Button
                     size="sm"
                     variant="ghost"
-                    aria-label={`Supprimer ${attachment.originalFileName}`}
+                    aria-label={t('leads.supprimer', { originalFileName: attachment.originalFileName })}
                     onClick={() => handleDeleteAttachment(attachment)}
                     className="text-red-600 hover:text-red-700 hover:bg-red-50"
                   >

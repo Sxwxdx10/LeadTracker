@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import apiClient from '@/lib/api';
 import { FilterState } from './useFilterPanel';
+import { t } from '@/lib/i18nScreens';
 
 export interface SavedFilter {
   id: string;
@@ -116,7 +117,7 @@ export function useSavedFilters() {
       const response = await apiClient.get<SavedFilterResponse[]>('/api/leads/filters');
       setSavedFilters((response.data || []).map(toSavedFilter));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors du chargement des filtres');
+      setError(err instanceof Error ? err.message : t('common.erreurLorsChargementFiltres'));
     } finally {
       setIsLoading(false);
     }
@@ -143,7 +144,7 @@ export function useSavedFilters() {
     const current = savedFilters.find(filter => filter.id === id);
     const next: SavedFilter = {
       id,
-      name: updates.name || current?.name || 'Filtre',
+      name: updates.name || current?.name || t('common.filtre'),
       isFavorite: updates.isFavorite ?? current?.isFavorite ?? false,
       usageCount: current?.usageCount || 0,
       filters: updates.filters || current?.filters || emptyFilters(),

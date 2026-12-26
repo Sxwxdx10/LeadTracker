@@ -5,8 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { SearchBar } from '@/components/ui/SearchBar';
 import { leadsApi } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18nScreens';
 
-const TYPE_LABELS: Record<string, string> = { name: 'Nom', email: 'Email', company: 'Société' };
+const TYPE_LABELS: Record<string, string> = { get name() { return t('common.nom'); }, get email() { return t('common.email2'); }, get company() { return t('leads.societe'); } };
 
 interface LeadSearchProps {
   value: string;
@@ -72,10 +73,10 @@ export function LeadSearch({ value, onChange, className }: LeadSearchProps) {
           setIsOpen(text !== '');
           setActiveIndex(-1);
         }}
-        placeholder="Rechercher des leads par nom, email, société, notes..."
+        placeholder={t('leads.rechercherLeadsNomEmailSociete')}
         inputProps={{
           role: 'combobox',
-          'aria-label': 'Rechercher des leads',
+          'aria-label': t('leads.rechercherLeads'),
           'aria-autocomplete': 'list',
           'aria-expanded': isShown,
           'aria-controls': listId,
@@ -86,7 +87,7 @@ export function LeadSearch({ value, onChange, className }: LeadSearchProps) {
         }}
       />
       {isShown && (
-        <ul id={listId} role="listbox" aria-label="Suggestions" className="absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
+        <ul id={listId} role="listbox" aria-label={t('leads.suggestions')} className="absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
           {suggestions.map((suggestion, index) => (
             <li
               key={`${suggestion.type}-${suggestion.text}`}
@@ -101,7 +102,7 @@ export function LeadSearch({ value, onChange, className }: LeadSearchProps) {
               <span className="truncate text-gray-900">{suggestion.text}</span>
               <span className="flex-shrink-0 text-xs text-gray-500">
                 {TYPE_LABELS[suggestion.type] ?? suggestion.type}
-                {suggestion.count > 1 && ` · ${suggestion.count} leads`}
+                {suggestion.count > 1 && t('leads.suggestionLeads', { count: suggestion.count })}
               </span>
             </li>
           ))}

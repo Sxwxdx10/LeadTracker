@@ -16,18 +16,19 @@ import { useToast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
 import { usersApi, SimpleUser } from '@/lib/usersApi';
 import { useAuth } from '@/contexts/AuthContext';
+import { getLocale, t } from '@/lib/i18nScreens';
 
-// Validation schema
-const taskSchema = z.object({
-  title: z.string().min(1, 'Le titre est requis').max(100, 'Le titre ne peut pas dépasser 100 caractères'),
-  description: z.string().max(500, 'La description ne peut pas dépasser 500 caractères').optional(),
+// Built when the form opens, so that its messages are in the current language
+const taskSchema = () => z.object({
+  title: z.string().min(1, t('common.titreRequis')).max(100, t('tasks.titreNePeutPasDepasser')),
+  description: z.string().max(500, t('tasks.descriptionNePeutPasDepasser')).optional(),
   type: z.enum(['Call', 'Email', 'Meeting', 'Follow-up', 'Note', 'Document']),
   priority: z.enum(['Low', 'Medium', 'High', 'Urgent']),
-  dueDate: z.string().min(1, 'La date d\'échéance est requise'),
+  dueDate: z.string().min(1, t('tasks.dateEcheanceRequise')),
   dueTime: z.string().optional(),
-  notes: z.string().max(1000, 'Les notes ne peuvent pas dépasser 1000 caractères').optional(),
-  assignedUserId: z.string().min(1, 'L\'assignation est obligatoire'),
-  durationMinutes: z.number().min(1, 'La durée doit être d\'au moins 1 minute').max(480, 'La durée ne peut pas dépasser 8 heures').optional(),
+  notes: z.string().max(1000, t('tasks.notesNePeuventPasDepasser')).optional(),
+  assignedUserId: z.string().min(1, t('tasks.assignationObligatoire')),
+  durationMinutes: z.number().min(1, t('tasks.dureeDoitEtreMoins1')).max(480, t('tasks.dureeNePeutPasDepasser')).optional(),
   // Reminder fields
   hasReminder: z.boolean().optional(),
   reminderMinutesBefore: z.number().min(1).max(10080).optional(), // Max 1 week
@@ -38,7 +39,7 @@ const taskSchema = z.object({
   recurrenceEndDate: z.string().optional(),
 });
 
-type TaskFormData = z.infer<typeof taskSchema>;
+type TaskFormData = z.infer<ReturnType<typeof taskSchema>>;
 
 interface TaskCreationFormProps {
   leadId?: string;
@@ -51,20 +52,20 @@ interface TaskCreationFormProps {
 
 // Task type options with icons and descriptions
 const taskTypeOptions = [
-  { value: 'Call' as const, label: 'Appel téléphonique', icon: '📞', description: 'Appel avec le client ou prospect' },
-  { value: 'Email' as const, label: 'Email', icon: '📧', description: 'Envoi ou réponse à un email' },
-  { value: 'Meeting' as const, label: 'Réunion', icon: '🤝', description: 'Réunion en personne ou en ligne' },
-  { value: 'Follow-up' as const, label: 'Suivi', icon: '🔄', description: 'Action de suivi ou relance' },
-  { value: 'Note' as const, label: 'Note', icon: '📝', description: 'Ajout de notes ou documentation' },
-  { value: 'Document' as const, label: 'Document', icon: '📄', description: 'Création ou révision de document' },
+  { value: 'Call' as const, get label() { return t('tasks.appelTelephonique'); }, icon: '📞', get description() { return t('tasks.appelClientOuProspect'); } },
+  { value: 'Email' as const, get label() { return t('common.email2'); }, icon: '📧', get description() { return t('tasks.envoiOuReponseEmail'); } },
+  { value: 'Meeting' as const, get label() { return t('common.reunion'); }, icon: '🤝', get description() { return t('tasks.reunionPersonneOuLigne'); } },
+  { value: 'Follow-up' as const, get label() { return t('common.suivi'); }, icon: '🔄', get description() { return t('tasks.actionSuiviOuRelance'); } },
+  { value: 'Note' as const, get label() { return t('common.note'); }, icon: '📝', get description() { return t('tasks.ajoutNotesOuDocumentation'); } },
+  { value: 'Document' as const, get label() { return t('common.document'); }, icon: '📄', get description() { return t('tasks.creationOuRevisionDocument'); } },
 ];
 
 // Priority options with colors
 const priorityOptions = [
-  { value: 'Low' as const, label: 'Faible', color: 'bg-gray-100 text-gray-800', description: 'Peut être fait plus tard' },
-  { value: 'Medium' as const, label: 'Moyenne', color: 'bg-brand-100 text-brand-800', description: 'Priorité normale' },
-  { value: 'High' as const, label: 'Élevée', color: 'bg-orange-100 text-orange-800', description: 'Important à faire rapidement' },
-  { value: 'Urgent' as const, label: 'Urgente', color: 'bg-red-100 text-red-800', description: 'Très urgent, à faire immédiatement' },
+  { value: 'Low' as const, get label() { return t('tasks.faible'); }, color: 'bg-gray-100 text-gray-800', get description() { return t('tasks.peutEtreFaitPlusTard'); } },
+  { value: 'Medium' as const, get label() { return t('common.moyenne'); }, color: 'bg-brand-100 text-brand-800', get description() { return t('tasks.prioriteNormale'); } },
+  { value: 'High' as const, get label() { return t('common.elevee'); }, color: 'bg-orange-100 text-orange-800', get description() { return t('tasks.importantFaireRapidement'); } },
+  { value: 'Urgent' as const, get label() { return t('common.urgente'); }, color: 'bg-red-100 text-red-800', get description() { return t('tasks.tresUrgentFaireImmediatement'); } },
 ];
 
 export function TaskCreationForm({
@@ -92,7 +93,7 @@ export function TaskCreationForm({
     watch,
     reset
   } = useForm<TaskFormData>({
-    resolver: zodResolver(taskSchema),
+    resolver: zodResolver(taskSchema()),
     defaultValues: {
       title: defaultValues?.title || '',
       description: defaultValues?.description || '',
@@ -135,7 +136,7 @@ export function TaskCreationForm({
           }
         } catch (error) {
           console.error('Error fetching users:', error);
-          toast.error('Erreur', 'Impossible de charger la liste des utilisateurs');
+          toast.error(t('common.error'), t('tasks.impossibleChargerListeUtilisateurs'));
         } finally {
           setLoadingUsers(false);
         }
@@ -228,16 +229,16 @@ export function TaskCreationForm({
       await onSubmit(taskData);
       
       toast.success(
-        'Tâche créée',
-        `La tâche "${data.title}" a été créée avec succès`
+        t('common.tacheCreee'),
+        t('common.tacheEteCreeeSucces', { title: data.title })
       );
       
       reset();
     } catch (error) {
       console.error('Error creating task:', error);
       toast.error(
-        'Erreur de création',
-        'Impossible de créer la tâche. Veuillez réessayer.'
+        t('tasks.erreurCreation'),
+        t('tasks.impossibleCreerTacheVeuillezReessayer')
       );
     }
   };
@@ -256,10 +257,10 @@ export function TaskCreationForm({
     <div className="border border-gray-200 rounded-lg p-6 bg-white shadow-sm">
       <div className="mb-6">
         <h3 className="text-lg font-medium text-gray-900 mb-2">
-          Créer une nouvelle tâche
+          {t('tasks.creerNouvelleTache')}
         </h3>
         <p className="text-sm text-gray-600">
-          Remplissez les informations ci-dessous pour créer une nouvelle tâche.
+          {t('tasks.remplissezInformationsCiDessousCreer')}
         </p>
       </div>
 
@@ -267,12 +268,12 @@ export function TaskCreationForm({
         {/* Title */}
         <div>
           <Label htmlFor="title" className="form-label">
-            Titre de la tâche *
+            {t('tasks.titreTache')}
           </Label>
           <Input
             id="title"
             {...register('title')}
-            placeholder="Ex: Appeler le client pour discuter des besoins"
+            placeholder={t('tasks.exAppelerClientDiscuterBesoins')}
             className={cn('form-input', errors.title && 'border-red-300 focus:border-red-500 focus:ring-red-500')}
           />
           {errors.title && (
@@ -280,7 +281,7 @@ export function TaskCreationForm({
           )}
           {watchedTitle && (
             <p className="form-help">
-              {watchedTitle.length}/100 caractères
+              {t('tasks.n100Caracteres', { count: watchedTitle.length })}
             </p>
           )}
         </div>
@@ -288,7 +289,7 @@ export function TaskCreationForm({
         {/* Type Selection */}
         <div>
           <Label className="form-label">
-            Type de tâche *
+            {t('tasks.typeTache')}
           </Label>
           <div className="grid grid-cols-2 gap-3">
             {taskTypeOptions.map((option) => (
@@ -322,7 +323,7 @@ export function TaskCreationForm({
         {/* Priority Selection */}
         <div>
           <Label className="form-label">
-            Priorité *
+            {t('tasks.priorite2')}
           </Label>
           <div className="grid grid-cols-2 gap-3">
             {priorityOptions.map((option) => (
@@ -359,7 +360,7 @@ export function TaskCreationForm({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <Label htmlFor="dueDate" className="form-label">
-              Date d&apos;échéance *
+              {t('tasks.dateEcheance2')}
             </Label>
             <div className="relative">
               <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -377,7 +378,7 @@ export function TaskCreationForm({
 
           <div>
             <Label htmlFor="dueTime" className="form-label">
-              Heure (optionnel)
+              {t('tasks.heureOptionnel')}
             </Label>
             <div className="relative">
               <ClockIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -394,21 +395,21 @@ export function TaskCreationForm({
         {/* Duration */}
         <div>
           <Label htmlFor="durationMinutes" className="form-label">
-            Durée estimée (minutes)
+            {t('tasks.dureeEstimeeMinutes')}
           </Label>
           <Select onValueChange={(value) => setValue('durationMinutes', parseInt(value))}>
             <SelectTrigger className="form-input">
-              <SelectValue placeholder="Sélectionner la durée" />
+              <SelectValue placeholder={t('tasks.selectionnerDuree')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="15">15 minutes</SelectItem>
-              <SelectItem value="30">30 minutes</SelectItem>
-              <SelectItem value="45">45 minutes</SelectItem>
-              <SelectItem value="60">1 heure</SelectItem>
+              <SelectItem value="15">{t('tasks.n15Minutes')}</SelectItem>
+              <SelectItem value="30">{t('tasks.n30Minutes')}</SelectItem>
+              <SelectItem value="45">{t('tasks.n45Minutes')}</SelectItem>
+              <SelectItem value="60">{t('tasks.n1Heure')}</SelectItem>
               <SelectItem value="90">1h30</SelectItem>
-              <SelectItem value="120">2 heures</SelectItem>
-              <SelectItem value="180">3 heures</SelectItem>
-              <SelectItem value="240">4 heures</SelectItem>
+              <SelectItem value="120">{t('tasks.n2Heures')}</SelectItem>
+              <SelectItem value="180">{t('tasks.n3Heures')}</SelectItem>
+              <SelectItem value="240">{t('tasks.n4Heures')}</SelectItem>
             </SelectContent>
           </Select>
           {errors.durationMinutes && (
@@ -419,19 +420,19 @@ export function TaskCreationForm({
         {/* Assigned User - Admin can choose, non-admin auto-assigned */}
         <div>
           <Label htmlFor="assignedUserId" className="form-label">
-            Assigner à {(user?.roles?.includes('admin') || user?.roles?.includes('Admin')) && '*'}
+            {t('tasks.assigner2', { includes: (user?.roles?.includes('admin') || user?.roles?.includes('Admin')) && '*' })}
           </Label>
           <div className="relative">
             <UserIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             {loadingUsers ? (
               <div className="form-input pl-10 flex items-center text-gray-500">
-                Chargement des utilisateurs...
+                {t('tasks.chargementUtilisateurs')}
               </div>
             ) : (user?.roles?.includes('admin') || user?.roles?.includes('Admin')) ? (
               // Admin: Show dropdown with all users
               <Select value={assignedUserId} onValueChange={(value) => setValue('assignedUserId', value, { shouldValidate: true })} required>
                 <SelectTrigger className={cn('form-input pl-10', errors.assignedUserId && 'border-red-300')}>
-                  <SelectValue placeholder="Sélectionner un utilisateur" />
+                  <SelectValue placeholder={t('tasks.selectionnerUtilisateur2')} />
                 </SelectTrigger>
                 <SelectContent>
                   {assignedUsers.length > 0 ? (
@@ -442,7 +443,7 @@ export function TaskCreationForm({
                     ))
                   ) : (
                     <SelectItem value="no-users-placeholder" disabled>
-                      Aucun utilisateur disponible
+                      {t('tasks.aucunUtilisateurDisponible')}
                     </SelectItem>
                   )}
                 </SelectContent>
@@ -450,7 +451,7 @@ export function TaskCreationForm({
             ) : (
               // Non-admin: Just show current user (read-only)
               <div className="form-input pl-10 flex items-center text-gray-700 bg-gray-50 cursor-not-allowed">
-                {user?.firstName} {user?.lastName} (vous)
+                {t('tasks.vous', { firstName: user?.firstName, lastName: user?.lastName })}
               </div>
             )}
           </div>
@@ -459,8 +460,8 @@ export function TaskCreationForm({
           )}
           <p className="form-help">
             {(user?.roles?.includes('admin') || user?.roles?.includes('Admin'))
-              ? `${assignedUsers.length} utilisateur(s) disponible(s)`
-              : 'Assigné automatiquement à vous'
+              ? t('tasks.utilisateurDisponible', { count: assignedUsers.length })
+              : t('tasks.assigneAutomatiquement')
             }
           </p>
         </div>
@@ -468,12 +469,12 @@ export function TaskCreationForm({
         {/* Description */}
         <div>
           <Label htmlFor="description" className="form-label">
-            Description
+            {t('common.description')}
           </Label>
           <Textarea
             id="description"
             {...register('description')}
-            placeholder="Décrivez les détails de cette tâche..."
+            placeholder={t('tasks.decrivezDetailsTache')}
             rows={3}
             className={cn('form-input', errors.description && 'border-red-300 focus:border-red-500 focus:ring-red-500')}
           />
@@ -482,7 +483,7 @@ export function TaskCreationForm({
           )}
           {watchedDescription && (
             <p className="form-help">
-              {watchedDescription.length}/500 caractères
+              {t('tasks.n500Caracteres', { count: watchedDescription.length })}
             </p>
           )}
         </div>
@@ -491,8 +492,8 @@ export function TaskCreationForm({
         <div className="border-t pt-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <Label className="form-label">🔔 Rappel</Label>
-              <p className="text-xs text-gray-500">Recevez un rappel avant l&apos;échéance</p>
+              <Label className="form-label">{t('tasks.rappel2')}</Label>
+              <p className="text-xs text-gray-500">{t('tasks.recevezRappelAvantEcheance')}</p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
@@ -511,28 +512,28 @@ export function TaskCreationForm({
           {hasReminder && (
             <div>
               <Label htmlFor="reminderMinutesBefore" className="form-label">
-                Rappeler avant l&apos;échéance
+                {t('tasks.rappelerAvantEcheance')}
               </Label>
               <Select 
                 onValueChange={(value) => setValue('reminderMinutesBefore', parseInt(value))}
                 defaultValue="60"
               >
                 <SelectTrigger className="form-input">
-                  <SelectValue placeholder="Sélectionner le délai" />
+                  <SelectValue placeholder={t('tasks.selectionnerDelai')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="15">15 minutes avant</SelectItem>
-                  <SelectItem value="30">30 minutes avant</SelectItem>
-                  <SelectItem value="60">1 heure avant</SelectItem>
-                  <SelectItem value="120">2 heures avant</SelectItem>
-                  <SelectItem value="240">4 heures avant</SelectItem>
-                  <SelectItem value="1440">1 jour avant</SelectItem>
-                  <SelectItem value="2880">2 jours avant</SelectItem>
-                  <SelectItem value="10080">1 semaine avant</SelectItem>
+                  <SelectItem value="15">{t('tasks.n15MinutesAvant')}</SelectItem>
+                  <SelectItem value="30">{t('tasks.n30MinutesAvant')}</SelectItem>
+                  <SelectItem value="60">{t('tasks.n1HeureAvant')}</SelectItem>
+                  <SelectItem value="120">{t('tasks.n2HeuresAvant')}</SelectItem>
+                  <SelectItem value="240">{t('tasks.n4HeuresAvant')}</SelectItem>
+                  <SelectItem value="1440">{t('tasks.n1JourAvant')}</SelectItem>
+                  <SelectItem value="2880">{t('tasks.n2JoursAvant')}</SelectItem>
+                  <SelectItem value="10080">{t('tasks.n1SemaineAvant')}</SelectItem>
                 </SelectContent>
               </Select>
               <p className="form-help">
-                Vous recevrez un email et une notification in-app
+                {t('tasks.recevrezEmailNotificationInApp')}
               </p>
             </div>
           )}
@@ -542,8 +543,8 @@ export function TaskCreationForm({
         <div className="border-t pt-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <Label className="form-label">🔄 Récurrence</Label>
-              <p className="text-xs text-gray-500">Créer automatiquement cette tâche de manière répétée</p>
+              <Label className="form-label">{t('tasks.recurrence')}</Label>
+              <p className="text-xs text-gray-500">{t('tasks.creerAutomatiquementTacheManiereRepetee')}</p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
@@ -564,20 +565,20 @@ export function TaskCreationForm({
               {/* Recurrence Pattern */}
               <div>
                 <Label htmlFor="recurrencePattern" className="form-label">
-                  Fréquence
+                  {t('tasks.frequence')}
                 </Label>
                 <Select 
                   onValueChange={(value) => setValue('recurrencePattern', value as any)}
                   defaultValue="Daily"
                 >
                   <SelectTrigger className="form-input">
-                    <SelectValue placeholder="Sélectionner la fréquence" />
+                    <SelectValue placeholder={t('tasks.selectionnerFrequence')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Daily">Quotidien</SelectItem>
-                    <SelectItem value="Weekly">Hebdomadaire</SelectItem>
-                    <SelectItem value="Monthly">Mensuel</SelectItem>
-                    <SelectItem value="Custom">Personnalisé</SelectItem>
+                    <SelectItem value="Daily">{t('tasks.quotidien')}</SelectItem>
+                    <SelectItem value="Weekly">{t('tasks.hebdomadaire')}</SelectItem>
+                    <SelectItem value="Monthly">{t('tasks.mensuel')}</SelectItem>
+                    <SelectItem value="Custom">{t('tasks.personnalise')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -585,7 +586,7 @@ export function TaskCreationForm({
               {/* Recurrence Interval */}
               <div>
                 <Label htmlFor="recurrenceInterval" className="form-label">
-                  Intervalle
+                  {t('tasks.intervalle')}
                 </Label>
                 <Input
                   id="recurrenceInterval"
@@ -597,14 +598,14 @@ export function TaskCreationForm({
                   className="form-input"
                 />
                 <p className="form-help">
-                  Répéter tous les X jours/semaines/mois
+                  {t('tasks.repeterTousXJoursSemaines')}
                 </p>
               </div>
 
               {/* Recurrence End Date */}
               <div>
                 <Label htmlFor="recurrenceEndDate" className="form-label">
-                  Date de fin (optionnel)
+                  {t('tasks.dateFinOptionnel')}
                 </Label>
                 <Input
                   id="recurrenceEndDate"
@@ -613,7 +614,7 @@ export function TaskCreationForm({
                   className="form-input"
                 />
                 <p className="form-help">
-                  Laisser vide pour une récurrence sans fin
+                  {t('tasks.laisserVideRecurrenceSansFin')}
                 </p>
               </div>
             </div>
@@ -623,12 +624,12 @@ export function TaskCreationForm({
         {/* Notes */}
         <div>
           <Label htmlFor="notes" className="form-label">
-            Notes privées
+            {t('tasks.notesPrivees')}
           </Label>
           <Textarea
             id="notes"
             {...register('notes')}
-            placeholder="Ajoutez des notes privées pour cette tâche..."
+            placeholder={t('tasks.ajoutezNotesPriveesTache')}
             rows={2}
             className={cn('form-input', errors.notes && 'border-red-300 focus:border-red-500 focus:ring-red-500')}
           />
@@ -640,12 +641,12 @@ export function TaskCreationForm({
         {/* Preview */}
         {(watchedTitle || watchedDueDate) && (
           <div className="border-t pt-6">
-            <Label className="form-label mb-3">Aperçu de la tâche</Label>
+            <Label className="form-label mb-3">{t('tasks.apercuTache')}</Label>
             <div className="bg-gray-50 rounded-lg p-4 space-y-2">
               <div className="flex items-center space-x-2">
                 <span className="text-lg">{currentTypeInfo?.icon}</span>
                 <h4 className="font-medium text-gray-900">
-                  {watchedTitle || 'Titre de la tâche'}
+                  {watchedTitle || t('tasks.titreTache2')}
                 </h4>
               </div>
               <div className="flex items-center space-x-4 text-sm text-gray-600">
@@ -653,10 +654,10 @@ export function TaskCreationForm({
                   {currentPriorityInfo?.label}
                 </Badge>
                 {watchedDueDate && (
-                  <span>Échéance: {new Date(watchedDueDate).toLocaleDateString('fr-FR')}</span>
+                  <span>{t('tasks.echeance', { toLocaleDateString: new Date(watchedDueDate).toLocaleDateString(getLocale()) })}</span>
                 )}
                 {watchedDueTime && (
-                  <span>à {watchedDueTime}</span>
+                  <span>{t('tasks.aHeure', { time: watchedDueTime })}</span>
                 )}
               </div>
             </div>
@@ -671,15 +672,15 @@ export function TaskCreationForm({
             onClick={onCancel}
             disabled={isLoading}
           >
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button
             type="submit"
             disabled={isLoading}
             loading={isLoading}
-            loadingText="Création..."
+            loadingText={t('tasks.creation')}
           >
-            Créer la tâche
+            {t('tasks.creerTache')}
           </Button>
         </div>
       </form>

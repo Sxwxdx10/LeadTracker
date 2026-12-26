@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, Trash2, UserX, UserCheck } from 'lucide-react';
 import { Modal } from './modal';
 import { Button } from './button';
+import { t } from '@/lib/i18nScreens';
 
 interface ConfirmationModalProps {
   isOpen: boolean;
@@ -22,8 +23,8 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   onConfirm,
   title,
   message,
-  confirmText = "Confirmer",
-  cancelText = "Annuler",
+  confirmText = t('common.confirm'),
+  cancelText = t('common.cancel'),
   variant = "default",
   isLoading = false,
   icon

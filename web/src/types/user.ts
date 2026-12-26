@@ -1,3 +1,5 @@
+import { t } from '@/lib/i18nScreens';
+
 // Types pour la gestion des utilisateurs
 
 export interface User {
@@ -107,10 +109,10 @@ export const USER_ROLES = {
 } as const;
 
 export const ROLE_DISPLAY_NAMES = {
-  [USER_ROLES.ADMIN]: 'Administrateur',
-  [USER_ROLES.MANAGER]: 'Manager',
-  [USER_ROLES.SALES_REP]: 'Commercial',
-  [USER_ROLES.VIEWER]: 'Lecture seule'
-} as const;
+  get [USER_ROLES.ADMIN]() { return t('common.administrateur'); },
+  get [USER_ROLES.MANAGER]() { return t('users.roleManager'); },
+  get [USER_ROLES.SALES_REP]() { return t('users.roleCommercial'); },
+  get [USER_ROLES.VIEWER]() { return t('users.roleLectureSeule'); }
+};
 
 export type UserRole = typeof USER_ROLES[keyof typeof USER_ROLES];

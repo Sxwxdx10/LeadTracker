@@ -6,6 +6,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { TableColumnConfig } from '@/types/views';
 import { ChevronUpIcon, ChevronDownIcon, FunnelIcon, Bars3Icon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18nScreens';
 
 interface TableColumnHeaderProps {
   column: TableColumnConfig;
@@ -107,7 +108,7 @@ export function TableColumnHeader({
                 "p-1 rounded hover:bg-gray-200 transition-colors",
                 filterValue && "text-brand-600 bg-brand-50"
               )}
-              aria-label={`Filtrer par ${column.label}`}
+              aria-label={t('views.filtrer', { label: column.label })}
             >
               <FunnelIcon className="h-4 w-4" />
             </button>
@@ -117,7 +118,7 @@ export function TableColumnHeader({
               <div className="absolute top-full right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-3 z-30 min-w-[200px]">
                 <input
                   type="text"
-                  placeholder={`Filtrer ${column.label.toLowerCase()}...`}
+                  placeholder={t('views.filtrer2', { toLowerCase: column.label.toLowerCase() })}
                   value={localFilterValue}
                   onChange={(e) => handleFilterChange(e.target.value)}
                   className="w-full px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
@@ -131,7 +132,7 @@ export function TableColumnHeader({
                     }}
                     className="mt-2 text-xs text-red-600 hover:text-red-700"
                   >
-                    Effacer le filtre
+                    {t('views.effacerFiltre')}
                   </button>
                 )}
               </div>

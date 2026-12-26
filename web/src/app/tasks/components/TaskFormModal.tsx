@@ -13,6 +13,7 @@ import { leadsApi } from '@/lib/api';
 import { usersApi } from '@/lib/usersApi';
 import { Lead } from '@/types/lead';
 import { toDateInputValue } from '@/lib/utils';
+import { t } from '@/lib/i18nScreens';
 
 // Option interface pour les selects
 interface SelectOption {
@@ -29,19 +30,19 @@ interface TaskFormModalProps {
 }
 
 const taskTypes: SelectOption[] = [
-  { value: 'Call', label: 'Appel' },
-  { value: 'Email', label: 'Email' },
-  { value: 'Meeting', label: 'Réunion' },
-  { value: 'Follow-up', label: 'Suivi' },
-  { value: 'Note', label: 'Note' },
-  { value: 'Document', label: 'Document' },
+  { value: 'Call', get label() { return t('common.appel'); } },
+  { value: 'Email', get label() { return t('common.email2'); } },
+  { value: 'Meeting', get label() { return t('common.reunion'); } },
+  { value: 'Follow-up', get label() { return t('common.suivi'); } },
+  { value: 'Note', get label() { return t('common.note'); } },
+  { value: 'Document', get label() { return t('common.document'); } },
 ];
 
 const priorityOptions: SelectOption[] = [
-  { value: 'Low', label: 'Basse' },
-  { value: 'Medium', label: 'Moyenne' },
-  { value: 'High', label: 'Élevée' },
-  { value: 'Urgent', label: 'Urgente' },
+  { value: 'Low', get label() { return t('tasks.basse'); } },
+  { value: 'Medium', get label() { return t('common.moyenne'); } },
+  { value: 'High', get label() { return t('common.elevee'); } },
+  { value: 'Urgent', get label() { return t('common.urgente'); } },
 ];
 
 export const TaskFormModal: React.FC<TaskFormModalProps> = ({
@@ -211,23 +212,23 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
     const newErrors: Record<string, string> = {};
 
     if (!formData.title.trim()) {
-      newErrors.title = 'Le titre est requis';
+      newErrors.title = t('common.titreRequis');
     }
 
     if (!formData.type) {
-      newErrors.type = 'Le type est requis';
+      newErrors.type = t('tasks.typeRequis');
     }
 
     if (!formData.dueDate) {
-      newErrors.dueDate = 'La date d\'échéance est requise';
+      newErrors.dueDate = t('tasks.dateEcheanceRequise');
     }
 
     if (!formData.assignedUserId) {
-      newErrors.assignedUserId = 'L\'utilisateur assigné est requis';
+      newErrors.assignedUserId = t('tasks.utilisateurAssigneRequis');
     }
 
     if (!formData.leadId || !formData.leadId.trim()) {
-      newErrors.leadId = 'Le lead est requis';
+      newErrors.leadId = t('tasks.leadRequis');
     }
 
     setErrors(newErrors);
@@ -305,22 +306,22 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={mode === 'create' ? 'Nouvelle tâche' : 'Modifier la tâche'}
+      title={mode === 'create' ? t('common.nouvelleTache') : t('tasks.modifierTache')}
       size="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Lead Selection (required) - FIRST FIELD */}
         <div>
           <label htmlFor="leadId" className="block text-sm font-medium text-gray-700 mb-1">
-            Lead <span className="text-red-500">*</span>
+            {t('common.lead')} <span className="text-red-500">*</span>
           </label>
           {loadingLeads ? (
             <div className="flex items-center justify-center h-10 border border-gray-300 rounded-md bg-gray-50">
-              <span className="text-sm text-gray-500">Chargement des leads...</span>
+              <span className="text-sm text-gray-500">{t('tasks.chargementLeads')}</span>
             </div>
           ) : leadsOptions.length === 0 ? (
             <div className="flex items-center justify-center h-10 border border-gray-300 rounded-md bg-yellow-50">
-              <span className="text-sm text-yellow-700">Aucun lead disponible</span>
+              <span className="text-sm text-yellow-700">{t('tasks.aucunLeadDisponible')}</span>
             </div>
           ) : (
             <div className="space-y-2">
@@ -331,14 +332,14 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
                 onChange={(e) => handleChange('leadId', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               >
-                <option value="" disabled>Sélectionner un lead...</option>
+                <option value="" disabled>{t('tasks.selectionnerLead')}</option>
                 {leadsOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-gray-500">{leadsOptions.length} leads disponibles</p>
+              <p className="text-xs text-gray-500">{t('tasks.leadsDisponibles', { count: leadsOptions.length })}</p>
             </div>
           )}
           {errors.leadId && (
@@ -349,11 +350,11 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
         {/* Assigned User - Admin can choose, non-admin auto-assigned */}
         <div>
           <label htmlFor="assignedUserId" className="block text-sm font-medium text-gray-700 mb-1">
-            Assigner à {(user?.roles?.includes('admin') || user?.roles?.includes('Admin')) && <span className="text-red-500">*</span>}
+            {t('tasks.assigner')} {(user?.roles?.includes('admin') || user?.roles?.includes('Admin')) && <span className="text-red-500">*</span>}
           </label>
           {loadingUsers ? (
             <div className="flex items-center justify-center h-10 border border-gray-300 rounded-md bg-gray-50">
-              <span className="text-sm text-gray-500">Chargement...</span>
+              <span className="text-sm text-gray-500">{t('common.loading')}</span>
             </div>
           ) : (user?.roles?.includes('admin') || user?.roles?.includes('Admin')) ? (
             // Admin: Show dropdown with all users
@@ -364,7 +365,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
                 onChange={(e) => handleChange('assignedUserId', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               >
-                <option value="" disabled>Sélectionner un utilisateur...</option>
+                <option value="" disabled>{t('tasks.selectionnerUtilisateur')}</option>
                 {usersOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
@@ -372,7 +373,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
                 ))}
               </select>
               <p className="text-xs text-gray-500">
-                {usersOptions.length} utilisateur(s) disponible(s)
+                {t('tasks.utilisateurDisponible', { count: usersOptions.length })}
               </p>
             </div>
           ) : (
@@ -380,7 +381,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
             <div className="px-3 py-2 border border-gray-200 rounded-md bg-gray-50">
               <div className="flex items-center text-gray-700">
                 <UserIcon className="h-4 w-4 mr-2 text-gray-500" />
-                <span>{user?.firstName} {user?.lastName} (vous)</span>
+                <span>{t('tasks.vous', { firstName: user?.firstName, lastName: user?.lastName })}</span>
               </div>
             </div>
           )}
@@ -389,7 +390,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
           )}
           {!(user?.roles?.includes('admin') || user?.roles?.includes('Admin')) && (
             <p className="mt-1 text-xs text-gray-500">
-              La tâche sera automatiquement assignée à vous
+              {t('tasks.tacheSeraAutomatiquementAssignee')}
             </p>
           )}
         </div>
@@ -397,14 +398,14 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
         {/* Title */}
         <div>
           <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">
-            Titre <span className="text-red-500">*</span>
+            {t('common.titre')} <span className="text-red-500">*</span>
           </label>
           <Input
             id="title"
             type="text"
             value={formData.title}
             onChange={(e) => handleChange('title', e.target.value)}
-            placeholder="Ex: Appeler le client ABC"
+            placeholder={t('tasks.exAppelerClientAbc')}
             error={!!errors.title}
           />
           {errors.title && (
@@ -415,13 +416,13 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
         {/* Description */}
         <div>
           <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
-            Description
+            {t('common.description')}
           </label>
           <Textarea
             id="description"
             value={formData.description}
             onChange={(e) => handleChange('description', e.target.value)}
-            placeholder="Détails de la tâche..."
+            placeholder={t('tasks.detailsTache')}
             rows={3}
           />
         </div>
@@ -430,7 +431,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label htmlFor="type" className="block text-sm font-medium text-gray-700 mb-1">
-              Type <span className="text-red-500">*</span>
+              {t('tasks.type')} <span className="text-red-500">*</span>
             </label>
             <select
               id="type"
@@ -451,7 +452,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
 
           <div>
             <label htmlFor="priority" className="block text-sm font-medium text-gray-700 mb-1">
-              Priorité
+              {t('tasks.priorite')}
             </label>
             <select
               id="priority"
@@ -472,7 +473,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label htmlFor="dueDate" className="block text-sm font-medium text-gray-700 mb-1">
-              Date d&apos;échéance <span className="text-red-500">*</span>
+              {t('tasks.dateEcheance')} <span className="text-red-500">*</span>
             </label>
             <Input
               id="dueDate"
@@ -488,7 +489,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
 
           <div>
             <label htmlFor="dueTime" className="block text-sm font-medium text-gray-700 mb-1">
-              Heure (optionnel)
+              {t('tasks.heureOptionnel')}
             </label>
             <Input
               id="dueTime"
@@ -498,7 +499,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
               placeholder="--:--"
             />
             <p className="mt-1 text-xs text-gray-500">
-              Si non spécifiée, fin de journée (23:59)
+              {t('tasks.siNonSpecifieeFinJournee')}
             </p>
           </div>
         </div>
@@ -506,13 +507,13 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
         {/* Notes */}
         <div>
           <label htmlFor="notes" className="block text-sm font-medium text-gray-700 mb-1">
-            Notes
+            {t('common.notes')}
           </label>
           <Textarea
             id="notes"
             value={formData.notes}
             onChange={(e) => handleChange('notes', e.target.value)}
-            placeholder="Notes additionnelles..."
+            placeholder={t('tasks.notesAdditionnelles')}
             rows={2}
           />
         </div>
@@ -523,13 +524,13 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
             id="hasReminder"
             checked={formData.hasReminder}
             onChange={(checked) => handleChange('hasReminder', checked)}
-            label="Activer le rappel"
+            label={t('tasks.activerRappel')}
           />
 
           {formData.hasReminder && (
             <div className="ml-7">
               <label htmlFor="reminderMinutes" className="block text-sm font-medium text-gray-700 mb-1">
-                Minutes avant l&apos;échéance
+                {t('tasks.minutesAvantEcheance')}
               </label>
               <Input
                 id="reminderMinutes"
@@ -551,13 +552,13 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
             onClick={onClose}
             disabled={loading}
           >
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button
             type="submit"
             disabled={loading}
           >
-            {loading ? 'En cours...' : mode === 'create' ? 'Créer' : 'Enregistrer'}
+            {loading ? t('tasks.cours') : mode === 'create' ? t('common.create') : t('common.save')}
           </Button>
         </div>
       </form>

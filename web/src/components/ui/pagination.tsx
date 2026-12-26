@@ -4,6 +4,7 @@ import React from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18nScreens';
 
 interface PaginationProps {
   currentPage: number;
@@ -61,42 +62,42 @@ export default function Pagination({
 
   return (
     <div className={cn('flex items-center justify-between px-4 py-3 bg-white border-t border-gray-200', className)}>
-      <nav className="flex flex-1 items-center justify-between gap-2 sm:hidden" aria-label="Pagination">
+      <nav className="flex flex-1 items-center justify-between gap-2 sm:hidden" aria-label={t('ui.pagination')}>
         <Button
           variant="outline"
           size="sm"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          aria-label="Page précédente"
+          aria-label={t('ui.pagePrecedente')}
         >
-          Précédent
+          {t('common.previous')}
         </Button>
         <p className="text-sm text-gray-700" aria-current="page">
-          Page {currentPage} / {totalPages}
+          {t('ui.page', { currentPage, totalPages })}
         </p>
         <Button
           variant="outline"
           size="sm"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          aria-label="Page suivante"
+          aria-label={t('ui.pageSuivante')}
         >
-          Suivant
+          {t('common.next')}
         </Button>
       </nav>
       
       <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
         <div>
           <p className="text-sm text-gray-700">
-            Affichage de{' '}
-            <span className="font-medium">{startItem}</span> à{' '}
-            <span className="font-medium">{endItem}</span> sur{' '}
-            <span className="font-medium">{totalCount}</span> résultats
+            {t('common.showing')}{' '}
+            <span className="font-medium">{startItem}</span> {t('common.to')}{' '}
+            <span className="font-medium">{endItem}</span> {t('ui.sur')}{' '}
+            <span className="font-medium">{totalCount}</span> {t('common.results')}
           </p>
         </div>
         
         <div>
-          <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+          <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label={t('ui.pagination')}>
             <Button
               variant="outline"
               size="sm"
@@ -104,7 +105,7 @@ export default function Pagination({
               disabled={currentPage <= 1}
               className="relative inline-flex items-center rounded-l-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0"
             >
-              <span className="sr-only">Page précédente</span>
+              <span className="sr-only">{t('ui.pagePrecedente')}</span>
               <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
             </Button>
             
@@ -147,7 +148,7 @@ export default function Pagination({
               disabled={currentPage >= totalPages}
               className="relative inline-flex items-center rounded-r-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0"
             >
-              <span className="sr-only">Page suivante</span>
+              <span className="sr-only">{t('ui.pageSuivante')}</span>
               <ChevronRightIcon className="h-5 w-5" aria-hidden="true" />
             </Button>
           </nav>

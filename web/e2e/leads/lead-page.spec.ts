@@ -7,7 +7,7 @@ test('a search suggestion leads to the lead, whatever the capitals', async ({ pa
   const lead = await createLead(page);
   await createLead(page);
   await goToLeadsPage(page);
-  await page.getByRole('button', { name: 'Basculer vers la vue Table' }).click();
+  await page.getByRole('button', { name: 'Basculer vers la vue Tableau' }).click();
 
   await page.getByRole('combobox', { name: 'Rechercher des leads' }).fill(lead.lastName.toUpperCase());
   await page.getByRole('option', { name: lead.name }).click();

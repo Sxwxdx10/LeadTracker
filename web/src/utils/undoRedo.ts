@@ -1,3 +1,5 @@
+import { t } from '@/lib/i18nScreens';
+
 // Undo/Redo utility for Kanban operations
 
 export interface HistoryAction {
@@ -77,14 +79,14 @@ export class UndoRedoManager {
   getUndoDescription(): string | null {
     if (!this.canUndo()) return null;
     const action = this.history[this.currentIndex];
-    return action ? `Annuler: ${action.description}` : null;
+    return action ? t('kanban.annulerAction', { description: action.description }) : null;
   }
 
   // Get redo description
   getRedoDescription(): string | null {
     if (!this.canRedo()) return null;
     const action = this.history[this.currentIndex + 1];
-    return action ? `Refaire: ${action.description}` : null;
+    return action ? t('kanban.refaireAction', { description: action.description }) : null;
   }
 }
 

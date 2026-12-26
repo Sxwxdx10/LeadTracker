@@ -11,6 +11,7 @@ import { SavedFilter } from '@/hooks/useSavedFilters';
 import { useDynamicFilterOptions } from '@/hooks/useDynamicFilterOptions';
 import { Lead, Stage } from '@/types/lead';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18nScreens';
 
 export interface LeadFiltersPanelProps {
   isOpen: boolean;
@@ -149,10 +150,10 @@ export function LeadFiltersPanel({
                   </div>
                   <div>
                     <h2 className="text-lg font-semibold text-gray-900">
-                      Filtres avancés
+                      {t('leads.filtresAvances')}
                     </h2>
                     <p className="text-sm text-gray-500">
-                      Affinez votre recherche
+                      {t('leads.affinezRecherche')}
                     </p>
                   </div>
                 </div>
@@ -173,7 +174,7 @@ export function LeadFiltersPanel({
                   <div className="space-y-3">
                     <h3 className="text-sm font-medium text-gray-900 flex items-center gap-2">
                       <BookmarkIcon className="h-4 w-4" />
-                      Filtres sauvegardés
+                      {t('leads.filtresSauvegardes')}
                     </h3>
                     <div className="flex flex-wrap gap-2">
                       {savedFilters.map((filter) => (
@@ -195,12 +196,12 @@ export function LeadFiltersPanel({
                 {/* Quick Filters */}
                 <div className="space-y-3">
                   <h3 className="text-sm font-medium text-gray-900">
-                    Filtres rapides
+                    {t('leads.filtresRapides')}
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {currentUserId && (
                       <FilterPill
-                        label="Mes leads"
+                        label={t('leads.mesLeads')}
                         variant="outline"
                         size="sm"
                         onClick={() => handleMultiSelectChange('ownerIds', [currentUserId])}
@@ -208,14 +209,14 @@ export function LeadFiltersPanel({
                       />
                     )}
                     <FilterPill
-                      label="Qualifiés"
+                      label={t('common.qualifies')}
                       variant="outline"
                       size="sm"
                       onClick={() => handleMultiSelectChange('statuses', ['Qualified'])}
                       className="cursor-pointer"
                     />
                     <FilterPill
-                      label="Fort potentiel"
+                      label={t('leads.fortPotentiel')}
                       variant="outline"
                       size="sm"
                       onClick={() => onFiltersChange({ ...filters, valueRange: { min: 50000 }, probabilityRange: { min: 75 } })}
@@ -227,20 +228,20 @@ export function LeadFiltersPanel({
                 {/* Advanced Filters */}
                 <div className="space-y-4">
                   <h3 className="text-sm font-medium text-gray-900">
-                    Filtres avancés
+                    {t('leads.filtresAvances')}
                   </h3>
 
                   {/* Stages */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                       <TagIcon className="h-4 w-4" />
-                      Étapes
+                      {t('leads.etapes')}
                     </label>
                     <SimpleSelect
                       value={filters.stageIds}
                       onChange={(values) => handleMultiSelectChange('stageIds', values)}
                       options={filterOptions.stages}
-                      placeholder="Sélectionner les étapes..."
+                      placeholder={t('leads.selectionnerEtapes')}
                       multiple
                       className="rounded-xl"
                     />
@@ -250,13 +251,13 @@ export function LeadFiltersPanel({
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                       <UserIcon className="h-4 w-4" />
-                      Propriétaires
+                      {t('leads.proprietaires')}
                     </label>
                     <SimpleSelect
                       value={filters.ownerIds}
                       onChange={(values) => handleMultiSelectChange('ownerIds', values)}
                       options={filterOptions.users}
-                      placeholder="Sélectionner les propriétaires..."
+                      placeholder={t('leads.selectionnerProprietaires')}
                       multiple
                       className="rounded-xl"
                     />
@@ -265,13 +266,13 @@ export function LeadFiltersPanel({
                   {/* Statuses */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700">
-                      Statuts
+                      {t('leads.statuts')}
                     </label>
                     <SimpleSelect
                       value={filters.statuses}
                       onChange={(values) => handleMultiSelectChange('statuses', values)}
                       options={filterOptions.statuses}
-                      placeholder="Sélectionner les statuts..."
+                      placeholder={t('leads.selectionnerStatuts')}
                       multiple
                       className="rounded-xl"
                     />
@@ -281,13 +282,13 @@ export function LeadFiltersPanel({
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                       <BuildingOfficeIcon className="h-4 w-4" />
-                      Entreprises
+                      {t('leads.entreprises')}
                     </label>
                     <SimpleSelect
                       value={filters.companies}
                       onChange={(values) => handleMultiSelectChange('companies', values)}
                       options={filterOptions.companies}
-                      placeholder="Sélectionner les entreprises..."
+                      placeholder={t('leads.selectionnerEntreprises')}
                       multiple
                       className="rounded-xl"
                     />
@@ -297,7 +298,7 @@ export function LeadFiltersPanel({
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                       <CalendarIcon className="h-4 w-4" />
-                      Période de création
+                      {t('leads.periodeCreation')}
                     </label>
                     <div className="grid grid-cols-2 gap-3">
                       <Input
@@ -325,12 +326,12 @@ export function LeadFiltersPanel({
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                       <CurrencyDollarIcon className="h-4 w-4" />
-                      Valeur estimée
+                      {t('common.valeurEstimee')}
                     </label>
                     <div className="grid grid-cols-2 gap-3">
                       <Input
                         type="number"
-                        placeholder="Min"
+                        placeholder={t('leads.min')}
                         value={filters.valueRange.min || ''}
                         onChange={(e) => handleFilterChange('valueRange', { 
                           ...filters.valueRange, 
@@ -340,7 +341,7 @@ export function LeadFiltersPanel({
                       />
                       <Input
                         type="number"
-                        placeholder="Max"
+                        placeholder={t('leads.max')}
                         value={filters.valueRange.max || ''}
                         onChange={(e) => handleFilterChange('valueRange', { 
                           ...filters.valueRange, 
@@ -355,12 +356,12 @@ export function LeadFiltersPanel({
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                       <ChartBarIcon className="h-4 w-4" />
-                      Probabilité
+                      {t('common.probabilite2')}
                     </label>
                     <div className="grid grid-cols-2 gap-3">
                       <Input
                         type="number"
-                        placeholder="Min %"
+                        placeholder={t('leads.min2')}
                         min="0"
                         max="100"
                         value={filters.probabilityRange.min || ''}
@@ -372,7 +373,7 @@ export function LeadFiltersPanel({
                       />
                       <Input
                         type="number"
-                        placeholder="Max %"
+                        placeholder={t('leads.max2')}
                         min="0"
                         max="100"
                         value={filters.probabilityRange.max || ''}
@@ -397,7 +398,7 @@ export function LeadFiltersPanel({
                       onClick={onReset}
                       className="rounded-xl"
                     >
-                      Réinitialiser
+                      {t('common.reset')}
                     </Button>
                     {hasActiveFilters && onSaveFilter && (
                       <Button
@@ -406,7 +407,7 @@ export function LeadFiltersPanel({
                         onClick={() => setShowSaveModal(true)}
                         className="rounded-xl"
                       >
-                        Sauvegarder
+                        {t('common.sauvegarder')}
                       </Button>
                     )}
                   </div>
@@ -414,7 +415,7 @@ export function LeadFiltersPanel({
                     onClick={onApply}
                     className="rounded-xl bg-brand-500 hover:bg-brand-600"
                   >
-                    Appliquer
+                    {t('leads.appliquer')}
                   </Button>
                 </div>
               </div>
@@ -441,12 +442,12 @@ export function LeadFiltersPanel({
               onClick={(e: React.MouseEvent<HTMLDivElement>) => e.stopPropagation()}
             >
               <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                Sauvegarder le filtre
+                {t('leads.sauvegarderFiltre')}
               </h3>
               
               <div className="space-y-4">
                 <Input
-                  placeholder="Nom du filtre..."
+                  placeholder={t('leads.nomFiltre')}
                   value={saveFilterName}
                   onChange={(e) => setSaveFilterName(e.target.value)}
                   className="rounded-xl"
@@ -460,7 +461,7 @@ export function LeadFiltersPanel({
                     className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
                   />
                   <span className="text-sm text-gray-700">
-                    Définir comme favori
+                    {t('leads.definirCommeFavori')}
                   </span>
                 </label>
               </div>
@@ -471,14 +472,14 @@ export function LeadFiltersPanel({
                   onClick={() => setShowSaveModal(false)}
                   className="rounded-xl"
                 >
-                  Annuler
+                  {t('common.cancel')}
                 </Button>
                 <Button
                   onClick={handleSaveFilter}
                   disabled={!saveFilterName.trim()}
                   className="rounded-xl bg-brand-600 hover:bg-brand-700"
                 >
-                  Sauvegarder
+                  {t('common.sauvegarder')}
                 </Button>
               </div>
             </motion.div>

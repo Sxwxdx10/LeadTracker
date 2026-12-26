@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { leadsApi, stagesApi } from '@/lib/api';
 import { LeadQueryParams, CreateLeadDto, UpdateLeadDto, Lead, DeleteLeadConfirmation } from '@/types/lead';
+import { t } from '@/lib/i18nScreens';
 
 // Query keys
 export const leadKeys = {
@@ -71,11 +72,11 @@ export function useCreateLead() {
       queryClient.invalidateQueries({ queryKey: leadKeys.lists() });
       queryClient.invalidateQueries({ queryKey: leadKeys.stats() });
       
-      toast.success('Lead créé avec succès');
+      toast.success(t('leads.leadCreeSucces'));
     },
     onError: (error: any) => {
       console.error('Erreur lors de la création du lead:', error);
-      toast.error(error.response?.data?.message || 'Erreur lors de la création du lead');
+      toast.error(error.response?.data?.message || t('leads.erreurLorsCreationLead'));
     },
   });
 }
@@ -115,11 +116,11 @@ export function useUpdateLead() {
       queryClient.refetchQueries({ queryKey: leadKeys.lists() });
       queryClient.refetchQueries({ queryKey: leadKeys.stats() });
       
-      toast.success('Lead mis à jour avec succès');
+      toast.success(t('leads.leadMisJourSucces'));
     },
     onError: (error: any) => {
       console.error('Erreur lors de la mise à jour du lead:', error);
-      toast.error(error.response?.data?.message || 'Erreur lors de la mise à jour du lead');
+      toast.error(error.response?.data?.message || t('leads.erreurLorsMiseJourLead'));
     },
   });
 }
@@ -139,7 +140,7 @@ export function useDeleteLead() {
       queryClient.invalidateQueries({ queryKey: leadKeys.lists() });
       queryClient.invalidateQueries({ queryKey: leadKeys.stats() });
       
-      toast.success('Lead supprimé avec succès');
+      toast.success(t('leads.leadSupprimeSucces'));
     },
     onError: (error: any) => {
       if (error.response?.status === 409) {
@@ -147,7 +148,7 @@ export function useDeleteLead() {
         return;
       }
       console.error('Erreur lors de la suppression du lead:', error);
-      toast.error(error.response?.data?.message || 'Erreur lors de la suppression du lead');
+      toast.error(error.response?.data?.message || t('leads.erreurLorsSuppressionLead'));
     },
   });
 }

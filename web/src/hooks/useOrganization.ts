@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { organizationApi } from '@/lib/organization-api';
 import { Organization, UpdateOrganizationDto, DomainSettings, BillingSettings, Integration, AvailableIntegration, Webhook, CreateWebhookDto, Invoice } from '@/types/organization';
+import { t } from '@/lib/i18nScreens';
 
 export interface UseOrganizationResult {
   // État de l'organisation
@@ -57,7 +58,7 @@ export function useOrganization(): UseOrganizationResult {
       const org = await organizationApi.getOrganization();
       setOrganization(org);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement de l\'organisation');
+      setError(err.message || t('organization.erreurLorsChargementOrganisation'));
       console.error('Error fetching organization:', err);
     }
   }, []);
@@ -69,7 +70,7 @@ export function useOrganization(): UseOrganizationResult {
       const updatedOrg = await organizationApi.updateOrganization(data);
       setOrganization(updatedOrg);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la mise à jour');
+      setError(err.message || t('common.erreurLorsMiseJour'));
       throw err;
     } finally {
       setIsUpdating(false);
@@ -90,7 +91,7 @@ export function useOrganization(): UseOrganizationResult {
         });
       }
     } catch (err: any) {
-      setError(err.message || 'Erreur lors du téléchargement du logo');
+      setError(err.message || t('organization.erreurLorsTelechargementLogo'));
       throw err;
     } finally {
       setIsUpdating(false);
@@ -103,7 +104,7 @@ export function useOrganization(): UseOrganizationResult {
       const settings = await organizationApi.getDomainSettings();
       setDomainSettings(settings);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des paramètres de domaine');
+      setError(err.message || t('organization.erreurLorsChargementParametresDomaine'));
       console.error('Error fetching domain settings:', err);
     }
   }, []);
@@ -115,7 +116,7 @@ export function useOrganization(): UseOrganizationResult {
       const updatedSettings = await organizationApi.updateDomainSettings(settings);
       setDomainSettings(updatedSettings);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la mise à jour des paramètres de domaine');
+      setError(err.message || t('organization.erreurLorsMiseJourParametres'));
       throw err;
     } finally {
       setIsUpdating(false);
@@ -133,7 +134,7 @@ export function useOrganization(): UseOrganizationResult {
       
       return result;
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la vérification du domaine');
+      setError(err.message || t('organization.erreurLorsVerificationDomaine'));
       throw err;
     } finally {
       setIsUpdating(false);
@@ -146,7 +147,7 @@ export function useOrganization(): UseOrganizationResult {
       const settings = await organizationApi.getBillingSettings();
       setBillingSettings(settings);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des paramètres de facturation');
+      setError(err.message || t('organization.erreurLorsChargementParametresFacturation'));
       console.error('Error fetching billing settings:', err);
     }
   }, []);
@@ -157,7 +158,7 @@ export function useOrganization(): UseOrganizationResult {
       const invoiceList = await organizationApi.getInvoices();
       setInvoices(invoiceList);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des factures');
+      setError(err.message || t('organization.erreurLorsChargementFactures'));
       console.error('Error fetching invoices:', err);
     }
   }, []);
@@ -168,7 +169,7 @@ export function useOrganization(): UseOrganizationResult {
       const integrationList = await organizationApi.getIntegrations();
       setIntegrations(integrationList);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des intégrations');
+      setError(err.message || t('organization.erreurLorsChargementIntegrations'));
       console.error('Error fetching integrations:', err);
     }
   }, []);
@@ -179,7 +180,7 @@ export function useOrganization(): UseOrganizationResult {
       const availableList = await organizationApi.getAvailableIntegrations();
       setAvailableIntegrations(availableList);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des intégrations disponibles');
+      setError(err.message || t('organization.erreurLorsChargementIntegrationsDisponibles'));
       console.error('Error fetching available integrations:', err);
     }
   }, []);
@@ -202,7 +203,7 @@ export function useOrganization(): UseOrganizationResult {
         )
       );
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la connexion de l\'intégration');
+      setError(err.message || t('organization.erreurLorsConnexionIntegration'));
       throw err;
     } finally {
       setIsUpdating(false);
@@ -227,7 +228,7 @@ export function useOrganization(): UseOrganizationResult {
         )
       );
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la déconnexion de l\'intégration');
+      setError(err.message || t('organization.erreurLorsDeconnexionIntegration'));
       throw err;
     } finally {
       setIsUpdating(false);
@@ -240,7 +241,7 @@ export function useOrganization(): UseOrganizationResult {
       const webhookList = await organizationApi.getWebhooks();
       setWebhooks(webhookList);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des webhooks');
+      setError(err.message || t('organization.erreurLorsChargementWebhooks'));
       console.error('Error fetching webhooks:', err);
     }
   }, []);
@@ -252,7 +253,7 @@ export function useOrganization(): UseOrganizationResult {
       const newWebhook = await organizationApi.createWebhook(data);
       setWebhooks(prev => [...prev, newWebhook]);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la création du webhook');
+      setError(err.message || t('organization.erreurLorsCreationWebhook'));
       throw err;
     } finally {
       setIsUpdating(false);
@@ -266,7 +267,7 @@ export function useOrganization(): UseOrganizationResult {
       await organizationApi.deleteWebhook(webhookId);
       setWebhooks(prev => prev.filter(webhook => webhook.id !== webhookId));
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la suppression du webhook');
+      setError(err.message || t('organization.erreurLorsSuppressionWebhook'));
       throw err;
     } finally {
       setIsUpdating(false);

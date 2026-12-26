@@ -9,6 +9,7 @@ import { ManualCreateForm } from './ManualCreateForm';
 import { CsvImportForm } from './CsvImportForm';
 import { GoogleSheetsImportForm } from './GoogleSheetsImportForm';
 import { ScreenshotImportForm } from './ScreenshotImportForm';
+import { t } from '@/lib/i18nScreens';
 
 interface CreateLeadModalProps {
   isOpen: boolean;
@@ -33,9 +34,9 @@ export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalP
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle>Créer des leads</DialogTitle>
+          <DialogTitle>{t('leads.creerLeads')}</DialogTitle>
           <p className="text-sm text-gray-500 mt-1">
-            Choisissez la méthode de création qui vous convient
+            {t('leads.choisissezMethodeCreationConvient')}
           </p>
         </DialogHeader>
 
@@ -50,25 +51,25 @@ export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalP
               value="manual"
               icon={<UserPlusIcon className="w-4 h-4" />}
             >
-              Manuel
+              {t('leads.manuel')}
             </TabsTrigger>
             <TabsTrigger
               value="csv"
               icon={<DocumentTextIcon className="w-4 h-4" />}
             >
-              CSV
+              {t('common.csv')}
             </TabsTrigger>
             <TabsTrigger
               value="sheets"
               icon={<TableCellsIcon className="w-4 h-4" />}
             >
-              Google Sheets
+              {t('leads.googleSheets')}
             </TabsTrigger>
             <TabsTrigger
               value="screenshot"
               icon={<CameraIcon className="w-4 h-4" />}
             >
-              Screenshot
+              {t('leads.screenshot')}
             </TabsTrigger>
           </TabsList>
 

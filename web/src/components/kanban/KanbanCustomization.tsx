@@ -6,6 +6,19 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useKanbanStore } from '@/stores/kanbanStore';
 import { AdjustmentsHorizontalIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { t } from '@/lib/i18nScreens';
+
+const cardSizeLabels = {
+  get small() { return t('kanban.petite'); },
+  get medium() { return t('common.moyenne'); },
+  get large() { return t('kanban.grande'); },
+};
+
+const colorSchemeLabels = {
+  get default() { return t('kanban.defaut'); },
+  get colorful() { return t('kanban.colore'); },
+  get minimal() { return t('kanban.minimal'); },
+};
 
 interface KanbanCustomizationProps {
   onCustomizationChange?: (customization: KanbanCustomizationType) => void;
@@ -58,7 +71,7 @@ export function KanbanCustomization({ onCustomizationChange }: KanbanCustomizati
         <div className="flex items-center space-x-2">
           <AdjustmentsHorizontalIcon className="h-5 w-5 text-gray-600" />
           <h3 className="text-sm font-semibold text-gray-900">
-            Personnalisation
+            {t('kanban.personnalisation')}
           </h3>
         </div>
         
@@ -70,7 +83,7 @@ export function KanbanCustomization({ onCustomizationChange }: KanbanCustomizati
             className="text-gray-500 hover:text-gray-700"
           >
             <XMarkIcon className="h-4 w-4 mr-1" />
-            Réinitialiser
+            {t('common.reset')}
           </Button>
           
           <Button
@@ -78,7 +91,7 @@ export function KanbanCustomization({ onCustomizationChange }: KanbanCustomizati
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
           >
-            {isExpanded ? 'Réduire' : 'Étendre'}
+            {isExpanded ? t('kanban.reduire') : t('kanban.etendre')}
           </Button>
         </div>
       </div>
@@ -88,39 +101,39 @@ export function KanbanCustomization({ onCustomizationChange }: KanbanCustomizati
         {/* Card Size */}
         <div>
           <Label className="text-xs text-gray-600 mb-2 block">
-            Taille des cartes
+            {t('kanban.tailleCartes')}
           </Label>
           <select
             value={currentCustomization.cardSize}
             onChange={(e) => handleCustomizationChange('cardSize', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
-            <option value="small">Petite</option>
-            <option value="medium">Moyenne</option>
-            <option value="large">Grande</option>
+            <option value="small">{cardSizeLabels.small}</option>
+            <option value="medium">{cardSizeLabels.medium}</option>
+            <option value="large">{cardSizeLabels.large}</option>
           </select>
         </div>
 
         {/* Color Scheme */}
         <div>
           <Label className="text-xs text-gray-600 mb-2 block">
-            Thème de couleur
+            {t('kanban.themeCouleur')}
           </Label>
           <select
             value={currentCustomization.colorScheme}
             onChange={(e) => handleCustomizationChange('colorScheme', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
-            <option value="default">Par défaut</option>
-            <option value="colorful">Coloré</option>
-            <option value="minimal">Minimal</option>
+            <option value="default">{colorSchemeLabels.default}</option>
+            <option value="colorful">{colorSchemeLabels.colorful}</option>
+            <option value="minimal">{colorSchemeLabels.minimal}</option>
           </select>
         </div>
 
         {/* Column Width */}
         <div>
           <Label className="text-xs text-gray-600 mb-2 block">
-            Largeur colonnes (px)
+            {t('kanban.largeurColonnesPx')}
           </Label>
           <input
             type="number"
@@ -136,7 +149,7 @@ export function KanbanCustomization({ onCustomizationChange }: KanbanCustomizati
         {/* Max Leads per Column */}
         <div>
           <Label className="text-xs text-gray-600 mb-2 block">
-            Max leads/colonne
+            {t('kanban.maxLeadsColonne')}
           </Label>
           <input
             type="number"
@@ -154,7 +167,7 @@ export function KanbanCustomization({ onCustomizationChange }: KanbanCustomizati
       {isExpanded && (
         <div className="mt-4 pt-4 border-t border-gray-200">
           <h4 className="text-sm font-medium text-gray-900 mb-3">
-            Éléments à afficher
+            {t('kanban.elementsAfficher')}
           </h4>
           
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -168,7 +181,7 @@ export function KanbanCustomization({ onCustomizationChange }: KanbanCustomizati
                 className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
               />
               <Label htmlFor="show-metrics" className="text-sm text-gray-700">
-                Métriques
+                {t('kanban.metriques')}
               </Label>
             </div>
 
@@ -182,7 +195,7 @@ export function KanbanCustomization({ onCustomizationChange }: KanbanCustomizati
                 className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
               />
               <Label htmlFor="show-task-count" className="text-sm text-gray-700">
-                Compteur tâches
+                {t('kanban.compteurTaches')}
               </Label>
             </div>
 
@@ -196,7 +209,7 @@ export function KanbanCustomization({ onCustomizationChange }: KanbanCustomizati
                 className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
               />
               <Label htmlFor="show-overdue" className="text-sm text-gray-700">
-                Indicateurs retard
+                {t('kanban.indicateursRetard')}
               </Label>
             </div>
 
@@ -210,20 +223,20 @@ export function KanbanCustomization({ onCustomizationChange }: KanbanCustomizati
                 className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
               />
               <Label htmlFor="show-assigned-user" className="text-sm text-gray-700">
-                Utilisateur assigné
+                {t('common.utilisateurAssigne')}
               </Label>
             </div>
           </div>
 
           {/* Preview */}
           <div className="mt-4 p-3 bg-gray-50 rounded-lg">
-            <h5 className="text-xs font-medium text-gray-700 mb-2">Aperçu des modifications</h5>
+            <h5 className="text-xs font-medium text-gray-700 mb-2">{t('kanban.apercuModifications')}</h5>
             <div className="text-xs text-gray-600 space-y-1">
-              <div>• Taille des cartes: {currentCustomization.cardSize}</div>
-              <div>• Thème: {currentCustomization.colorScheme}</div>
-              <div>• Largeur colonnes: {currentCustomization.columnWidth}px</div>
-              <div>• Métriques: {currentCustomization.showMetrics ? 'Affichées' : 'Masquées'}</div>
-              <div>• Tâches: {currentCustomization.showTaskCount ? 'Affichées' : 'Masquées'}</div>
+              <div>{t('kanban.tailleCartes2', { cardSize: cardSizeLabels[currentCustomization.cardSize] })}</div>
+              <div>{t('kanban.theme', { colorScheme: colorSchemeLabels[currentCustomization.colorScheme] })}</div>
+              <div>{t('kanban.largeurColonnesPx2', { columnWidth: currentCustomization.columnWidth })}</div>
+              <div>{t('kanban.metriques2', { showMetrics: currentCustomization.showMetrics ? t('kanban.affichees') : t('kanban.masquees') })}</div>
+              <div>{t('kanban.taches', { showTaskCount: currentCustomization.showTaskCount ? t('kanban.affichees') : t('kanban.masquees') })}</div>
             </div>
           </div>
         </div>

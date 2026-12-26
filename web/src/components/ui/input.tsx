@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { t } from '@/lib/i18n'
 
 export interface InputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -34,7 +35,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           >
             {label}
             {props.required && (
-              <span className="ml-1 text-red-500" aria-label="requis">
+              <span className="ml-1 text-red-500" aria-label={t('ui.requis')}>
                 *
               </span>
             )}

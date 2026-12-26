@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { CheckCircleIcon, XCircleIcon, ExclamationTriangleIcon, InformationCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import type { Toast, ToastPosition } from '@/components/ui/toast';
+import { t } from '@/lib/i18nScreens';
 
 interface ToastItemProps {
   toast: Toast;
@@ -165,7 +166,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
               )}
               onClick={handleClose}
             >
-              <span className="sr-only">Fermer</span>
+              <span className="sr-only">{t('common.close')}</span>
               <XMarkIcon className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
