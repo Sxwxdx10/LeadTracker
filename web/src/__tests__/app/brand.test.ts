@@ -37,6 +37,18 @@ describe('brand', () => {
     }
   })
 
+  it('draws the same y in the header and in the browser tab', () => {
+    const logo = fs.readFileSync(path.join(process.cwd(), 'src/components/ui/logo.tsx'), 'utf8')
+    const favicon = fs.readFileSync(path.join(publicFolder, 'favicon.svg'), 'utf8')
+    const drawing = / d="([^"]+)"/.exec(favicon)?.[1]
+
+    expect(drawing).toBeTruthy()
+    expect(logo).toContain(`d="${drawing}"`)
+    for (const badge of ['badge-fr.svg', 'badge-en.svg']) {
+      expect(fs.readFileSync(path.join(publicFolder, badge), 'utf8')).toContain(`d="${drawing}"`)
+    }
+  })
+
   it('stays out of search engines unless the build allows it', async () => {
     expect((await loadMetadata()).robots).toEqual({ index: false, follow: false })
     expect((await loadMetadata('true')).robots).toEqual({ index: true, follow: true })

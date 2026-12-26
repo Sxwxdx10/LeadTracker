@@ -672,7 +672,8 @@
     "pretTransformerGestionLeads": "Prêt à transformer votre gestion de leads ?",
     "rejoignezEquipesUtilisentRelanslyOptimiser": "Rejoignez les équipes qui utilisent Relansly pour optimiser leur pipeline commercial et augmenter leurs conversions.",
     "creerCompteGratuit": "Créer un compte gratuit",
-    "relanslyTousDroitsReserves": "© {{getFullYear}} Relansly. Tous droits réservés."
+    "relanslyTousDroitsReserves": "© {{getFullYear}} Relansly. Tous droits réservés.",
+    "sloganRelansly": "Relansly : chaque prospect, une prochaine action"
   },
   "profile": {
     "veuillezSaisirMotPasseActuel": "Veuillez saisir votre mot de passe actuel",

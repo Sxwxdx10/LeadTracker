@@ -140,7 +140,7 @@ Done. The lead page shows activities, comments with replies, and attachments (AP
 
 ### S-E04-3 — Issue #49 — Relansly UI branding
 
-Done. The name was decided on 2026-12-23. Logo chosen on 2026-12-26: a y that goes up as an arrow, and "Relansly", whose line underlines the name then goes up through the y (`web/src/components/ui/logo.tsx`).
+Done. The name was decided on 2026-12-23. Logo chosen on 2026-12-26: a y that goes up as an arrow, cut out of a circle, and "Relansly", whose line underlines the name then goes up through the y (`web/src/components/ui/logo.tsx`); badge: `web/public/badge-fr.svg` and `badge-en.svg`.
 
 ### S-E04-4 — Issue #49 + decision — bilingual UI, French first
 

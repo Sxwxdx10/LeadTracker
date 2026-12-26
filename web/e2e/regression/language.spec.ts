@@ -5,11 +5,17 @@ test('the interface is in French until English is chosen, and the choice is kept
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Gérez vos leads');
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.getByRole('img', { name: 'Relansly : chaque prospect, une prochaine action' })).toHaveAttribute('src', '/badge-fr.svg');
 
   await page.getByRole('button', { name: 'Choisir la langue' }).click();
   await page.getByRole('menuitem', { name: 'English' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Manage your leads');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+  const badge = page.getByRole('img', { name: 'Relansly: every lead, a next step' });
+  await expect(badge).toHaveAttribute('src', '/badge-en.svg');
+  await badge.scrollIntoViewIfNeeded();
+  await expect.poll(() => badge.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 
   await page.goto('/register');
   await expect(page.getByRole('heading', { name: 'Create a new account' })).toBeVisible();

@@ -672,7 +672,8 @@
     "pretTransformerGestionLeads": "Ready to transform the way you manage leads?",
     "rejoignezEquipesUtilisentRelanslyOptimiser": "Join the teams who use Relansly to improve their sales pipeline and increase their conversions.",
     "creerCompteGratuit": "Create a free account",
-    "relanslyTousDroitsReserves": "© {{getFullYear}} Relansly. All rights reserved."
+    "relanslyTousDroitsReserves": "© {{getFullYear}} Relansly. All rights reserved.",
+    "sloganRelansly": "Relansly: every lead, a next step"
   },
   "profile": {
     "veuillezSaisirMotPasseActuel": "Please enter your current password",
