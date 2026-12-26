@@ -14,6 +14,7 @@ import { nextWorkingDay, toDueDate } from '@/lib/dueDate';
 import { t } from '@/lib/i18nScreens';
 import { normalizePhoneNumber, normalizeWebsite } from '@/lib/leadText';
 import { validateCapturedLead } from '@/lib/ocrService';
+import { tasksApi } from '@/lib/tasksApi';
 import type { CapturedField, CapturedLead } from '@/types/lead';
 import type { TaskType } from '@/types/task';
 import { SELECT_CLASS, TASK_TYPES, useAssignees } from './nextStepChoices';
@@ -40,11 +41,26 @@ function fieldsToSave(lead: CapturedLead): CapturedLead {
   return fields;
 }
 
+/** Long enough for 10 MB on a slow phone, short enough not to block the user for good */
+const IMAGE_TIMEOUT_MS = 120_000;
+
+async function saveImage(leadId: string, file: File): Promise<boolean> {
+  try {
+    await tasksApi.uploadAttachment({ leadId, file }, IMAGE_TIMEOUT_MS);
+    return true;
+  } catch (error) {
+    console.error('Error saving the captured image:', error);
+    return false;
+  }
+}
+
 interface CaptureReviewProps {
   /** What was read from the source. The user can change all of it. */
   extracted: CapturedLead;
   /** The text or the transcript the fields come from */
   sourceText?: string | undefined;
+  /** The image, kept in the attachments of the lead unless the user says no. Null when the API can't store it. */
+  image?: File | null | undefined;
   /** Where the lead comes from, as saved on the lead */
   source: string;
   /** The source itself, such as the image, shown beside the fields, or above them on a phone */
@@ -52,6 +68,8 @@ interface CaptureReviewProps {
   /** Goes back to the choice of a source */
   restart: { label: string; onClick: () => void };
   onSaved: () => void;
+  /** The window must stay open while this is true */
+  onSaving?: ((saving: boolean) => void) | undefined;
   onCancel: () => void;
 }
 
@@ -59,17 +77,23 @@ interface CaptureReviewProps {
  * The last step of every capture: the fields, the source they come from, and the next step.
  * Nothing is saved before the user confirms; then the lead and its task are saved together.
  */
-export function CaptureReview({ extracted, sourceText, source, children, restart, onSaved, onCancel }: CaptureReviewProps) {
+export function CaptureReview({ extracted, sourceText, image, source, children, restart, onSaved, onSaving, onCancel }: CaptureReviewProps) {
   const id = useId();
   const toast = useToast();
   const { currentUserId, choices } = useAssignees();
   const { data: stages, refetch: refetchStages } = useStages();
-  const [saving, setSaving] = useState(false);
+  const [saving, setSavingState] = useState(false);
+  const [savingImage, setSavingImage] = useState(false);
+  const setSaving = (value: boolean) => {
+    setSavingState(value);
+    onSaving?.(value);
+  };
   const [lead, setLead] = useState<CapturedLead>(extracted);
   const [type, setType] = useState<TaskType>(extracted.phoneNumber ? 'Call' : extracted.email ? 'Email' : 'Follow-up');
   const [typedTitle, setTypedTitle] = useState<string | null>(null);
   const [dueDate, setDueDate] = useState(nextWorkingDay);
   const [dueTime, setDueTime] = useState('');
+  const [keepImage, setKeepImage] = useState(true);
   const [chosenUserId, setChosenUserId] = useState('');
 
   const leadName = [lead.firstName, lead.lastName].map((name) => name?.trim()).filter(Boolean).join(' ') || lead.company?.trim() || '';
@@ -98,11 +122,17 @@ export function CaptureReview({ extracted, sourceText, source, children, restart
 
     setSaving(true);
     try {
-      await leadsApi.captureLead({
+      const { lead: saved } = await leadsApi.captureLead({
         lead: { ...fields, title: leadName.slice(0, 200), source, stageId: stage.id },
         nextStep: { title: title.trim(), type, dueDate: toDueDate(dueDate, dueTime), ...(assignedUserId && { assignedUserId }) },
       });
+      // The lead is saved from here on: losing its image must not make the user save it twice
       toast.success(t('common.success'), t('leads.leadEtProchaineEtapeEnregistres'));
+      if (image && keepImage) {
+        setSavingImage(true);
+        if (!(await saveImage(saved.id, image))) toast.warning(t('leads.imageManquante'), t('leads.imageNonGardee'));
+      }
+      onSaving?.(false);
       onSaved();
     } catch (error: any) {
       console.error('Error saving the captured lead:', error);
@@ -137,8 +167,26 @@ export function CaptureReview({ extracted, sourceText, source, children, restart
           <div>
             <Label htmlFor={`${id}-source`}>{t('leads.texteBrutExtrait')}</Label>
             <Textarea id={`${id}-source`} value={sourceText} readOnly rows={4} className="bg-gray-50 font-mono text-xs" />
+            <p className="mt-1 text-xs text-gray-600">{t('leads.texteNonEnregistre')}</p>
           </div>
         )}
+        {image && (
+          <div className="flex items-start gap-2 text-sm">
+            <input
+              id={`${id}-image`}
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
+              checked={keepImage}
+              onChange={(event) => setKeepImage(event.target.checked)}
+              aria-describedby={`${id}-image-help`}
+            />
+            <div>
+              <Label htmlFor={`${id}-image`}>{t('leads.garderImage')}</Label>
+              <p id={`${id}-image-help`} className="text-gray-600">{keepImage ? t('leads.garderImageAide') : t('leads.imageNonEnregistree')}</p>
+            </div>
+          </div>
+        )}
+        {image === null && <p className="text-sm text-gray-600">{t('leads.imageImpossibleAGarder')}</p>}
       </fieldset>
 
       <fieldset disabled={saving} className="space-y-4 rounded-lg border border-brand-200 bg-brand-50 p-4">
@@ -177,6 +225,8 @@ export function CaptureReview({ extracted, sourceText, source, children, restart
           <ul className="space-y-1">{errors.map((error) => <li key={error}>{error}</li>)}</ul>
         </div>
       )}
+
+      {savingImage && <p role="status" className="text-sm text-gray-600">{t('leads.enregistrementImage')}</p>}
 
       <div className="flex flex-wrap justify-between gap-3 border-t pt-4">
         <Button type="button" variant="outline" onClick={restart.onClick} disabled={saving}>{restart.label}</Button>

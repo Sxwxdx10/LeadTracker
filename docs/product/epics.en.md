@@ -179,7 +179,7 @@ Done, on the existing CSV/Sheets import (`ImportReview`). The preview shows the 
 
 ### S-E05-4 — Issue #57 — capture isolation
 
-Files, transcripts, email bodies visible only inside the tenant. No contact of the lead.
+Done for the screenshot, the only captured file so far. It is an attachment of the lead: only members of the organization can open it, and it is deleted with the lead. The review says so, and a box leaves the image out. The text that was read is not stored. #55 and #56 store their email bodies, voice notes and transcripts the same way. Nothing is ever sent to the captured contact.
 
 ### S-E05-5 — Issue #55 — forwarded email
 

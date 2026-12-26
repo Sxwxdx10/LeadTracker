@@ -179,7 +179,7 @@ Fait, sur l’import CSV/Sheets existant (`ImportReview`). L’aperçu montre le
 
 ### S-E05-4 — Issue #57 — isolation des captures
 
-Fichiers, transcriptions, corps d’e-mail visibles seulement dans le tenant. Pas de contact du lead.
+Fait pour la capture d’écran, seul fichier capturé à ce jour. C’est une pièce jointe du lead : seuls les membres de l’organisation peuvent l’ouvrir, et elle est supprimée avec le lead. La revue le dit, et une case permet de ne pas garder l’image. Le texte lu n’est pas enregistré. #55 et #56 enregistrent leurs corps d’e-mail, notes vocales et transcriptions de la même façon. Rien n’est jamais envoyé au contact capturé.
 
 ### S-E05-5 — Issue #55 — e-mail transféré
 

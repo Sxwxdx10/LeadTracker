@@ -41,8 +41,15 @@ public static class AttachmentFileValidator
             name = name.Replace(invalid, '_');
         }
 
-        name = name.Replace("..", "_").Replace("/", "_").Replace("\\", "_");
-        return name.Length > 200 ? name[..200] : name;
+        // "Acme Inc..png" keeps its extension, and so does a name that is too long: without it, the type is refused.
+        name = string.Join('.', name.Replace("/", "_").Replace("\\", "_").Split('.', StringSplitOptions.RemoveEmptyEntries));
+        if (name.Length == 0)
+        {
+            throw new ArgumentException("File name is required");
+        }
+
+        var extension = Path.GetExtension(name);
+        return name.Length <= 200 ? name : extension.Length < 20 ? name[..(200 - extension.Length)] + extension : name[..200];
     }
 
     public static string ValidateAndGetContentType(string fileName, string? declaredContentType, ReadOnlySpan<byte> content)

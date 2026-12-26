@@ -20,6 +20,8 @@ interface CreateLeadModalProps {
 export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalProps) {
   const [activeTab, setActiveTab] = useState('manual');
   const queryClient = useQueryClient();
+  // A capture closes the window once saved: leaving it before that would close the next one instead
+  const [saving, setSaving] = useState(false);
 
   const handleSuccess = () => {
     // Manual create and imports call the API directly, so the leads page cache
@@ -31,7 +33,7 @@ export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalP
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={() => { if (!saving) onClose(); }}>
       <DialogContent className="w-[min(56rem,90vw)] max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>{t('leads.creerLeads')}</DialogTitle>
@@ -43,7 +45,7 @@ export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalP
         <Tabs
           defaultValue="manual"
           value={activeTab}
-          onValueChange={setActiveTab}
+          onValueChange={(tab) => { if (!saving) setActiveTab(tab); }}
           className="flex-1 flex flex-col overflow-hidden"
         >
           <TabsList className="w-full shrink-0 justify-start overflow-x-auto border-b border-gray-200 mb-4">
@@ -87,7 +89,7 @@ export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalP
             </TabsContent>
 
             <TabsContent value="screenshot" className="mt-0">
-              <ScreenshotImportForm onSuccess={handleSuccess} onCancel={onClose} />
+              <ScreenshotImportForm onSuccess={handleSuccess} onSaving={setSaving} onCancel={onClose} />
             </TabsContent>
           </div>
         </Tabs>

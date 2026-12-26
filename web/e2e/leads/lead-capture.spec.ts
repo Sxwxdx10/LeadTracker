@@ -52,6 +52,8 @@ test.describe('Capture a lead from a screenshot', () => {
     await openLeadDetails(page, `Ada Lovelace${suffix}`);
     await page.getByRole('tab', { name: 'Tâches' }).or(page.getByRole('button', { name: 'Tâches', exact: true })).first().click();
     await expect(page.getByText(`Relancer Ada Lovelace${suffix}`)).toHaveCount(1);
+    await page.getByRole('tab', { name: 'Pièces jointes' }).or(page.getByRole('button', { name: 'Pièces jointes', exact: true })).first().click();
+    await expect(page.getByText('screenshot.png')).toHaveCount(1);
   });
 
   test('a capture without a name or a company cannot be saved, and closing it saves nothing', async ({ page }) => {
@@ -79,11 +81,15 @@ test.describe('Capture a lead from a screenshot', () => {
 
     await expect(page.getByText("L'image n'a pas pu être lue")).toBeVisible();
     await expect(page.getByRole('img', { name: 'Preview' })).toBeVisible();
+    await page.getByLabel("Garder l'image avec le lead").uncheck();
     await expect(page.getByRole('button', { name: 'Confirmer et enregistrer' })).toBeDisabled();
     await page.getByLabel('Société').fill(`Acme ${suffix}`);
     await page.getByRole('button', { name: 'Confirmer et enregistrer' }).click();
     await expect(page.getByText('Le lead et sa prochaine étape sont enregistrés')).toBeVisible();
     await verifyLeadExists(page, `Acme ${suffix}`);
+    await openLeadDetails(page, `Acme ${suffix}`);
+    await page.getByRole('tab', { name: 'Pièces jointes' }).or(page.getByRole('button', { name: 'Pièces jointes', exact: true })).first().click();
+    await expect(page.getByText('Pièces jointes (0)')).toBeVisible();
   });
 
   test('a Maps card in English fills the business, its website and its phone, with files from the app only', async ({ page }) => {
