@@ -20,6 +20,7 @@ import { SavedFilter } from '@/hooks/useSavedFilters'
 import { leadsApi } from '@/lib/api'
 import type { Task } from '@/types/task'
 import { leadImportApi } from '@/lib/leadImportApi'
+import { tasksApi } from '@/lib/tasksApi'
 import { extractLeadFromImage } from '@/lib/ocrService'
 
 const mockUseLeadStats = jest.fn()
@@ -72,7 +73,7 @@ jest.mock('@/lib/api', () => ({
 }))
 
 jest.mock('@/lib/tasksApi', () => ({
-  tasksApi: { getTasksByLead: (leadId: string) => mockGetTasksByLead(leadId) },
+  tasksApi: { getTasksByLead: (leadId: string) => mockGetTasksByLead(leadId), uploadAttachment: jest.fn() },
 }))
 
 jest.mock('@/lib/usersApi', () => ({
@@ -837,6 +838,35 @@ describe('ScreenshotImportForm', () => {
       lead: expect.objectContaining({ firstName: 'Augusta', lastName: 'Lovelace', source: 'Screenshot OCR', stageId: 's1' }),
     }))
     expect(leadsApi.createLead).not.toHaveBeenCalled()
+  })
+
+  it('keeps the image that is on the screen, and stays open until it is sent', async () => {
+    const user = userEvent.setup()
+    const onClose = jest.fn()
+    const reading = { lead: { company: 'Acme' }, text: 'Acme', confidence: 0.9 }
+    jest.mocked(extractLeadFromImage).mockResolvedValue(reading)
+    jest.mocked(leadsApi.captureLead).mockResolvedValue({ lead, nextStep: {} as Task })
+    let sent: (value: never) => void = () => undefined
+    jest.mocked(tasksApi.uploadAttachment).mockReturnValue(new Promise((resolve) => { sent = resolve }))
+    const png = (name: string) => new File([Uint8Array.from([0x89, 0x50, 0x4e, 0x47])], name, { type: 'image/png' })
+    render(
+      <Providers>
+        <CreateLeadModal isOpen onClose={onClose} />
+      </Providers>
+    )
+    await user.click(screen.getByRole('tab', { name: 'Screenshot' }))
+    await user.upload(getFileInput(), png('first.png'))
+    await user.click(await screen.findByRole('button', { name: 'Autre image' }))
+    await user.upload(getFileInput(), png('second.png'))
+    await user.click(await screen.findByRole('button', { name: 'Confirmer et enregistrer' }))
+
+    await waitFor(() => expect(tasksApi.uploadAttachment).toHaveBeenCalledTimes(1))
+    expect(jest.mocked(tasksApi.uploadAttachment).mock.calls[0]![0]).toMatchObject({ leadId: 'lead-1', file: { name: 'second.png' } })
+    await user.click(screen.getByRole('tab', { name: 'CSV' }))
+    expect(screen.getByRole('button', { name: 'Confirmer et enregistrer' })).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    sent({} as never)
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
 
   it.each([

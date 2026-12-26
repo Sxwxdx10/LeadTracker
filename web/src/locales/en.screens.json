@@ -641,7 +641,15 @@
     "problemeDate": "{{column}}: \"{{value}}\" is not a date we can read (example: 2027-01-31)",
     "problemeColonneNom": "No column gives the full name or the company",
     "datesContradictoires": "Some dates can only be read day / month, and others only month / day. The rows in the other order are skipped: correct them in the file.",
-    "datesPassees": "Leads whose date has already passed: {{count}}. Their task will be late as soon as it is imported. To avoid this, choose \"Do not import\" for the date column."
+    "datesPassees": "Leads whose date has already passed: {{count}}. Their task will be late as soon as it is imported. To avoid this, choose \"Do not import\" for the date column.",
+    "garderImage": "Keep the image with the lead",
+    "garderImageAide": "It will be in the attachments of the lead. Only members of your organization can open it, and it is deleted with the lead.",
+    "imageNonEnregistree": "The image will not be saved.",
+    "imageImpossibleAGarder": "The image will not be saved: it is over 10 MB or its format is not accepted.",
+    "imageNonGardee": "The image could not be saved. You can add it in the attachments of the lead.",
+    "texteNonEnregistre": "This text helps you check. It is not saved.",
+    "imageManquante": "Image not saved",
+    "enregistrementImage": "The lead is saved. Sending the image..."
   },
   "myDay": {
     "echecChargementTaches": "The tasks could not be loaded",

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using FluentAssertions;
+using LeadTracker.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace LeadTracker.IntegrationTests.TwoOrganizations;
@@ -118,6 +119,67 @@ public class LeadCaptureTests : TwoOrganizationsTest
 
         answer.StatusCode.Should().Be(HttpStatusCode.Created, "the lead and the task are saved, so trying again would save them twice");
         (await CountAsync()).Should().Be((before.Leads + 1, before.Tasks + 1));
+    }
+
+    [Fact]
+    public async Task CapturedFile_IsOnlyForItsOrganization_AndGoesWithItsLead()
+    {
+        var captured = (await (await CaptureAsync(_ => { })).Content.ReadFromJsonAsync<JsonObject>())!;
+        var leadId = captured["lead"]!["id"]!.GetValue<Guid>();
+        byte[] image = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+        // Someone else's lead can't receive a file, and the refused file is not kept.
+        using var other = Fixture.CreateClient(Second.Admin);
+        (await other.PostAsync("/api/attachments", ImageOf(leadId, image))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Fixture.AttachmentFiles(Second).Should().BeEmpty();
+
+        using var member = Fixture.CreateClient(First.Member);
+        var uploaded = await member.PostAsync("/api/attachments", ImageOf(leadId, image));
+        var fileId = (await uploaded.Content.ReadFromJsonAsync<JsonObject>())!["id"]!.GetValue<Guid>();
+        using var colleague = Fixture.CreateClient(First.Admin);
+        using var download = await colleague.GetAsync($"/api/attachments/{fileId}/download");
+        (await download.Content.ReadAsByteArrayAsync()).Should().Equal(image);
+        download.Headers.CacheControl!.NoStore.Should().BeTrue();
+        using var anonymous = Fixture.CreateAnonymousClient();
+        (await anonymous.GetAsync($"/api/attachments/{fileId}/download")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        foreach (var url in new[] { $"/api/leads/{leadId}", $"/api/attachments/{fileId}", $"/api/attachments/{fileId}/download" })
+        {
+            (await other.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.NotFound, url);
+        }
+        (await other.GetStringAsync($"/api/attachments/lead/{leadId}")).Should().Be("[]");
+        var storedFile = Path.GetFileName(Fixture.AttachmentFiles(First).Should().ContainSingle().Subject);
+        (await other.GetAsync($"/uploads/{First.Id}/{storedFile}")).StatusCode.Should().Be(HttpStatusCode.NotFound, "no address gives the file itself");
+
+        using var delete = new HttpRequestMessage(HttpMethod.Delete, $"/api/leads/{leadId}")
+        {
+            Content = JsonContent.Create(new { confirmedTaskIds = new[] { captured["nextStep"]!["id"]!.GetValue<Guid>() }, confirmedTwice = true })
+        };
+        (await member.SendAsync(delete)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Fixture.AttachmentFiles(First).Should().BeEmpty();
+        (await colleague.GetAsync($"/api/attachments/{fileId}/download")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Capture_NeverWritesToTheContact_EvenWhenItsReminderIsSent()
+    {
+        await CaptureAsync(_ => { });
+        Fixture.Emails.Emails.Should().BeEmpty();
+
+        Fixture.Clock.Now = Due;
+        await Fixture.RunDueJobsAsync();
+        Fixture.Clock.Now = Due.AddSeconds(30); // The email leaves a few seconds after the notification
+        await Fixture.RunDueJobsAsync();
+
+        var email = Fixture.Emails.Emails.Should().ContainSingle("only the member is reminded").Which.Should().BeOfType<TaskReminderEmail>().Subject;
+        email.ToEmail.Should().Be(First.Member.BusinessUser.Email).And.NotBe("ada@engine.test");
+    }
+
+    private static MultipartFormDataContent ImageOf(Guid leadId, byte[] image)
+    {
+        var file = new ByteArrayContent(image);
+        file.Headers.ContentType = new("image/png");
+        return new MultipartFormDataContent { { file, "file", "card.png" }, { new StringContent(leadId.ToString()), "leadId" } };
     }
 
     private static void RemoveNames(JsonObject body)

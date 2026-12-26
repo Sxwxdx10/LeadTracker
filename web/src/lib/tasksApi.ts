@@ -171,7 +171,7 @@ export const tasksApi = {
   },
 
   // Envoyer une pièce jointe
-  uploadAttachment: async (data: UploadAttachmentDto): Promise<Attachment> => {
+  uploadAttachment: async (data: UploadAttachmentDto, timeout?: number): Promise<Attachment> => {
     const formData = new FormData();
     formData.append('file', data.file);
     formData.append('leadId', data.leadId);
@@ -183,6 +183,7 @@ export const tasksApi = {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
+      ...(timeout !== undefined && { timeout }),
     });
     return response.data;
   },
