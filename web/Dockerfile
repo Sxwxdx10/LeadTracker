@@ -27,6 +27,12 @@ RUN corepack prepare --activate
 ENV NEXT_TELEMETRY_DISABLED 1
 ENV NODE_ENV production
 
+# Fixed at build time: the public address of the app, the address of its API, and
+# whether search engines may list it. Unset, the code's own defaults apply.
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_APP_URL
+ARG NEXT_PUBLIC_ALLOW_INDEXING
+
 # Build the application
 RUN pnpm run build
 

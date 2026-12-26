@@ -99,7 +99,7 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.Property(e => e.Domain).HasMaxLength(100).IsRequired();
             entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.TimeZone).HasMaxLength(50).HasDefaultValue("UTC");
-            entity.Property(e => e.Currency).HasMaxLength(5).HasDefaultValue("USD");
+            entity.Property(e => e.Currency).HasMaxLength(5).HasDefaultValue("CAD");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             

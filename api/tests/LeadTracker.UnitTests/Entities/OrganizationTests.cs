@@ -17,7 +17,7 @@ public class OrganizationTests
         organization.Name.Should().BeEmpty();
         organization.Domain.Should().BeEmpty();
         organization.TimeZone.Should().Be("UTC");
-        organization.Currency.Should().Be("USD");
+        organization.Currency.Should().Be("CAD");
         organization.IsActive.Should().BeTrue();
         organization.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(1));
         organization.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(1));

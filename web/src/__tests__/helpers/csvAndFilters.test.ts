@@ -21,6 +21,7 @@ describe('csvExport', () => {
     const csv = leadsToCsv([lead({ estimatedValue: 1200, probability: 40 })])
     expect(csv).toContain('ID,Titre')
     expect(csv).toContain('"Deal, ""VIP"""')
+    expect(csv).toContain('"1\u00a0200,00\u00a0$"')
   })
 
   it('downloads a CSV blob', () => {

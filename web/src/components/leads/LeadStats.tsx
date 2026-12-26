@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { formatAmount } from '@/lib/utils';
 import { UserGroupIcon, CheckCircleIcon, CurrencyDollarIcon, ChartBarIcon } from '@heroicons/react/24/outline';
 import { useLeadStats } from '@/hooks/useLeads';
 import { SkeletonCard } from '@/components/ui/skeleton';
@@ -9,11 +10,7 @@ export function LeadStats() {
   const { data: stats, isLoading, error } = useLeadStats();
 
   const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: 0,
-    }).format(value ?? 0);
+    return formatAmount(value ?? 0, 0);
   };
 
   const formatPercentage = (value: number) => {

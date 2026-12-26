@@ -1,4 +1,4 @@
-# Lead Tracker Infrastructure Configuration
+# Relansly Infrastructure Configuration
 # Copy this file to terraform.tfvars and update the values
 
 # Environment Configuration

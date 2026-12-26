@@ -2,7 +2,7 @@
 
 # Relansly (repo: LeadTracker)
 
-Multi-tenant lead management app: .NET 8 API in `api/` and Next.js 15.5 App Router UI with React 19 in `web/` (pnpm). The product name is Relansly; the repository, folders, .NET projects and namespaces, Docker images, and current UI copy still use LeadTracker / Lead Tracker identifiers. Live code wins over docs when they disagree. Architecture decisions live in `docs/adr/`; product and ops prose live in `docs/DOCUMENTATION_TECHNIQUE.md` and `docs/MANUEL_UTILISATEUR.md`.
+Multi-tenant lead management app: .NET 8 API in `api/` and Next.js 15.5 App Router UI with React 19 in `web/` (pnpm). The product name is Relansly; the repository, folders, .NET projects and namespaces, and Docker images still use LeadTracker identifiers. Live code wins over docs when they disagree. Architecture decisions live in `docs/adr/`; product and ops prose live in `docs/DOCUMENTATION_TECHNIQUE.md` and `docs/MANUEL_UTILISATEUR.md`.
 
 ## Policy
 

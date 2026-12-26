@@ -11,6 +11,6 @@ describe('lib/utils', () => {
     expect(formatDateTime()).toBe('-')
     expect(formatDateTime('2024-01-15T12:30:00Z')).toContain('2024')
     expect(formatCurrency()).toBe('-')
-    expect(formatCurrency(12)).toContain('12')
+    expect(formatCurrency(1234.5)).toBe('1\u00a0234,50\u00a0$')
   })
 })

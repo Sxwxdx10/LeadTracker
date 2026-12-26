@@ -1,3 +1,4 @@
+import { formatAmount } from '@/lib/utils';
 import { Lead } from '@/types/lead';
 
 /**
@@ -57,11 +58,7 @@ function formatDateTime(date: string | null | undefined): string {
  */
 function formatCurrency(value: number | null | undefined): string {
   if (value === null || value === undefined) return '';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-  }).format(value);
+  return formatAmount(value);
 }
 
 /**

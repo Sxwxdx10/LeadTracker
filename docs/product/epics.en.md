@@ -140,7 +140,7 @@ Done. The lead page shows activities, comments with replies, and attachments (AP
 
 ### S-E04-3 — Issue #49 — Relansly UI branding
 
-Name decided on 2026-12-23. UI, `layout.tsx`, manifest, and README still say Lead Tracker. Logo aligned with Relansly still open.
+Done. The name was decided on 2026-12-23. Logo chosen on 2026-12-26: a y that goes up as an arrow, and "Relansly", whose line underlines the name then goes up through the y (`web/src/components/ui/logo.tsx`).
 
 ### S-E04-4 — Issue #49 + decision — bilingual UI, French first
 
@@ -148,11 +148,11 @@ Name decided on 2026-12-23. UI, `layout.tsx`, manifest, and README still say Lea
 
 ### S-E04-5 — Issue #49 + decision — CAD currency
 
-Code still often formats USD. CAD is already an organization option.
+Done. Every amount is shown in Canadian dollars (`formatAmount`).
 
 ### S-E04-6 — Issue #49 — production indexing
 
-Stay noindex until the name is public. Domain: OQ-P3. USPTO / marks / social: OQ-P4.
+Ready: build the web image with `NEXT_PUBLIC_ALLOW_INDEXING=true` and `NEXT_PUBLIC_APP_URL`. Stay noindex until the name is public. Domain: OQ-P3. USPTO / marks / social: OQ-P4.
 
 ## E05 — Capture
 

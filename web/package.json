@@ -1,7 +1,7 @@
 {
   "name": "leadtracker-web",
   "version": "1.0.0",
-  "description": "Lead Tracker - Multi-tenant Lead Management System",
+  "description": "Relansly - Multi-tenant Lead Management System",
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "scripts": {

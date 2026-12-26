@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "🔧 Testing Lead Tracker Infrastructure Fixes"
+echo "🔧 Testing Relansly Infrastructure Fixes"
 echo "=============================================="
 
 # Change to the API directory

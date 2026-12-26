@@ -1,4 +1,4 @@
-# Lead Tracker
+# Relansly
 
 Système de gestion de leads multi-tenant avec tableaux Kanban, gestion des tâches et analyses.
 
@@ -279,7 +279,7 @@ mailhog
     "SmtpHost": "localhost",
     "SmtpPort": 1025,
     "FromAddress": "dev@leadtracker.local",
-    "FromName": "Lead Tracker Dev"
+    "FromName": "Relansly Dev"
   }
 }
 ```
@@ -336,7 +336,7 @@ cd web
 NEXT_PUBLIC_API_URL=http://localhost:8080
 NEXTAUTH_URL=http://localhost:3000
 NEXTAUTH_SECRET=your-super-secret-nextauth-key-change-this-in-production
-NEXT_PUBLIC_APP_NAME=Lead Tracker
+NEXT_PUBLIC_APP_NAME=Relansly
 NEXT_PUBLIC_APP_VERSION=1.0.0-dev
 NEXT_PUBLIC_SIGNALR_HUB_URL=http://localhost:8080/hubs
 NODE_ENV=development

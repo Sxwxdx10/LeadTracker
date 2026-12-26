@@ -186,7 +186,7 @@ describe('analytics components', () => {
     expect(screen.getByText('Tableau de performance détaillé')).toBeInTheDocument()
     expect(screen.getByText('Jean Dupont')).toBeInTheDocument()
     expect(screen.getByText('26.7%')).toBeInTheDocument()
-    expect(screen.getByText('$15,000')).toBeInTheDocument()
+    expect(screen.getByText('15 000 $')).toBeInTheDocument()
   })
 })
 

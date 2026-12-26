@@ -88,7 +88,7 @@ public class AuthService : IAuthService
                     Description = request.OrganizationDescription,
                     Domain = request.OrganizationDomain ?? GenerateDomainFromName(request.OrganizationName),
                     TimeZone = DateTimeExtensions.FindTimeZone(request.TimeZone)?.Id ?? "UTC",
-                    Currency = "USD",
+                    Currency = "CAD",
                     IsActive = true
                 };
 

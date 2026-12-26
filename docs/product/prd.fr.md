@@ -218,4 +218,4 @@ Saved for this epic:
 | OQ-P11 | Application Insights en bêta, ou journaux Serilog seulement | E02 | Avant le VPS |
 | OQ-P12 | Faut-il une issue GitHub pour l’e2e multi-navigateurs sur `main` ? | Propriétaire | Avant E01 |
 
-Risques : `deploy.yml` et ADR-008 décrivent encore Azure ; les suivre tels quels manquerait la cible OVH/GHCR. `LanguageProvider` n’est pas monté dans l’app. L’affichage monétaire par défaut est encore USD.
+Risques : `deploy.yml` et ADR-008 décrivent encore Azure ; les suivre tels quels manquerait la cible OVH/GHCR. `LanguageProvider` n’est pas monté dans l’app.

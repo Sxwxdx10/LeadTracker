@@ -728,7 +728,7 @@ namespace LeadTracker.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(5)
                         .HasColumnType("character varying(5)")
-                        .HasDefaultValue("USD");
+                        .HasDefaultValue("CAD");
 
                     b.Property<string>("Description")
                         .HasMaxLength(500)

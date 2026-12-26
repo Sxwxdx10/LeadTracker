@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Lead } from '@/types/lead';
-import { formatDate } from '@/lib/utils';
+import { formatAmount, formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 
@@ -168,7 +168,7 @@ export function TimelineView({ leads, onLeadClick }: TimelineViewProps) {
                     </span>
                     {lead.estimatedValue && (
                       <span className="text-sm font-semibold text-gray-900">
-                        ${lead.estimatedValue.toLocaleString('en-US')}
+                        {formatAmount(lead.estimatedValue)}
                       </span>
                     )}
                   </div>

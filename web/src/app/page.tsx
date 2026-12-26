@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { Logo } from '@/components/ui/logo';
 import { Button } from '@/components/ui/button';
 import { ChartBarIcon, UserGroupIcon, ClipboardDocumentCheckIcon, ArrowTrendingUpIcon, ShieldCheckIcon, ClockIcon, FunnelIcon, DocumentArrowUpIcon, SparklesIcon } from '@heroicons/react/24/outline';
 
@@ -81,18 +82,11 @@ export default function HomePage() {
       <nav className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-brand-500 to-brand-600 rounded-lg flex items-center justify-center shadow-md">
-                <span className="text-white font-bold text-lg">LT</span>
-              </div>
-              <span className="text-xl font-bold bg-gradient-to-r from-brand-600 to-brand-700 bg-clip-text text-transparent">
-                Lead Tracker
-              </span>
-            </div>
+            <Logo markClassName="sm:h-10 sm:w-10" wordClassName="sm:h-10" />
             <div className="flex items-center space-x-4">
               <Link
                 href="/login"
-                className="text-gray-700 hover:text-brand-600 font-medium transition-colors"
+                className="hidden text-gray-700 hover:text-brand-600 font-medium transition-colors sm:inline"
               >
                 Connexion
               </Link>
@@ -190,7 +184,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              Pourquoi choisir Lead Tracker ?
+              Pourquoi choisir Relansly ?
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
               Une solution conçue pour les équipes qui veulent exceller dans la gestion de leurs leads
@@ -223,7 +217,7 @@ export default function HomePage() {
             Prêt à transformer votre gestion de leads ?
           </h2>
           <p className="text-xl text-brand-100 mb-10 max-w-2xl mx-auto">
-            Rejoignez les équipes qui utilisent Lead Tracker pour optimiser leur pipeline commercial
+            Rejoignez les équipes qui utilisent Relansly pour optimiser leur pipeline commercial
             et augmenter leurs conversions.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -238,7 +232,7 @@ export default function HomePage() {
               onClick={() => router.push('/login')}
               size="lg"
               variant="outline"
-              className="border-2 border-white text-white hover:bg-white/10 px-8 py-6 text-lg font-semibold transition-all"
+              className="border-2 border-white bg-transparent text-white hover:bg-white/10 hover:text-white px-8 py-6 text-lg font-semibold transition-all"
             >
               Se connecter
             </Button>
@@ -250,14 +244,9 @@ export default function HomePage() {
       <footer className="bg-gray-900 text-gray-400 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row justify-between items-center">
-            <div className="flex items-center space-x-3 mb-4 md:mb-0">
-              <div className="w-8 h-8 bg-gradient-to-br from-brand-500 to-brand-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">LT</span>
-              </div>
-              <span className="text-lg font-semibold text-white">Lead Tracker</span>
-            </div>
+            <Logo className="mb-4 text-white md:mb-0" />
             <div className="text-sm">
-              © {new Date().getFullYear()} Lead Tracker. Tous droits réservés.
+              © {new Date().getFullYear()} Relansly. Tous droits réservés.
             </div>
           </div>
         </div>

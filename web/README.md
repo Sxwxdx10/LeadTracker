@@ -1,4 +1,4 @@
-# Lead Tracker - Frontend
+# Relansly - Frontend
 
 Interface utilisateur moderne pour la gestion de leads multi-tenant construite avec Next.js 14 et React 18.
 
@@ -216,4 +216,4 @@ Note : À implémenter
 
 ---
 
-Développé pour Lead Tracker
+Développé pour Relansly

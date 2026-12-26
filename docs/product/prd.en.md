@@ -218,4 +218,4 @@ Saved for this epic:
 | OQ-P11 | Application Insights in beta, or Serilog logs only | E02 | Before the VPS |
 | OQ-P12 | Should full-browser e2e on `main` get its own GitHub issue? | Owner | Before E01 |
 
-Risks: `deploy.yml` and ADR-008 still describe Azure; following them as-is would miss the OVH/GHCR target. `LanguageProvider` is not mounted in the app. Default currency display is still USD.
+Risks: `deploy.yml` and ADR-008 still describe Azure; following them as-is would miss the OVH/GHCR target. `LanguageProvider` is not mounted in the app.

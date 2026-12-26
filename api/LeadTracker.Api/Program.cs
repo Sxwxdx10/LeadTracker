@@ -72,12 +72,12 @@ try
     {
         c.SwaggerDoc("v1", new OpenApiInfo 
         { 
-            Title = "Lead Tracker API", 
+            Title = "Relansly API",
             Version = "v1",
             Description = "Multi-tenant Lead Management System API",
             Contact = new OpenApiContact
             {
-                Name = "Lead Tracker Team",
+                Name = "Relansly Team",
                 Email = "support@leadtracker.com"
             }
         });
@@ -384,7 +384,7 @@ try
         app.UseSwagger();
         app.UseSwaggerUI(c =>
         {
-            c.SwaggerEndpoint("/swagger/v1/swagger.json", "Lead Tracker API v1");
+            c.SwaggerEndpoint("/swagger/v1/swagger.json", "Relansly API v1");
             c.RoutePrefix = "swagger";
         });
     }
@@ -532,7 +532,7 @@ try
 
     if (!app.Environment.IsEnvironment("Testing"))
     {
-        Log.Information("Starting Lead Tracker API");
+        Log.Information("Starting Relansly API");
     }
     
     // Force listening on all interfaces
