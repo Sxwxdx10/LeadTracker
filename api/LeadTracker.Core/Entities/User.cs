@@ -31,9 +31,9 @@ public class User : TenantEntity
     public DateTime? LastLoginAt { get; set; }
 
     /// <summary>
-    /// When the last daily digest was created for this user
+    /// The day of the last daily digest created for this user, in the organization's time zone
     /// </summary>
-    public DateTime? DigestSentAt { get; set; }
+    public DateOnly? LastDigestDay { get; set; }
     
     /// <summary>
     /// Reference to AspNetCore Identity User ID

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/contexts/AuthContext';
+import { timeZoneChoices } from '@/lib/timeZones';
 import { usersApi } from '@/lib/users-api';
 import { User, UserInvitation, InviteUserDto, USER_ROLES, ROLE_DISPLAY_NAMES } from '@/types/user';
 import { Building2, Globe, Settings, Save, Upload, AlertCircle, Mail, Phone, MapPin, Users, UserPlus, X, RefreshCw, Copy, Clock } from 'lucide-react';
@@ -477,6 +478,31 @@ export default function OrganizationSettingsPage() {
                       <p className="text-gray-900">{organization?.description || ''}</p>
                     )}
                   </div>
+                </div>
+
+                {/* Fuseau horaire */}
+                <div>
+                  <label htmlFor="organizationTimeZone" className="block text-sm font-medium text-gray-700 mb-2">
+                    <Clock className="inline h-4 w-4 mr-1" />
+                    Fuseau horaire
+                  </label>
+                  {isEditing ? (
+                    <select
+                      id="organizationTimeZone"
+                      value={formData.timeZone}
+                      onChange={(e) => setFormData({ ...formData, timeZone: e.target.value })}
+                      className="flex w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+                    >
+                      {timeZoneChoices(formData.timeZone).map((timeZone) => (
+                        <option key={timeZone} value={timeZone}>{timeZone.replaceAll('_', ' ')}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <p className="text-gray-900">{(organization?.timeZone || 'UTC').replaceAll('_', ' ')}</p>
+                  )}
+                  <p className="mt-1 text-xs text-gray-500">
+                    Le résumé du jour part à 7 h à cette heure, et les rappels l&apos;utilisent.
+                  </p>
                 </div>
 
                 {/* Contact */}

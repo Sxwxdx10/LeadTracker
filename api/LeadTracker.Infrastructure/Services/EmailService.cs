@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Net;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -479,4 +481,106 @@ Vous recevez cet email car vous êtes assigné à cette tâche dans {reminder.Or
 
 © 2024 Lead Tracker. Tous droits réservés.";
     }
+
+    public async Task<bool> SendDailyDigestEmailAsync(DailyDigestEmail digest)
+    {
+        try
+        {
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(_fromName, _fromAddress));
+            message.To.Add(new MailboxAddress(digest.ToName, digest.ToEmail));
+            message.Subject = $"Vos tâches du {digest.Day.ToString("d MMMM", French)} - {digest.OrganizationName}";
+            message.Body = new BodyBuilder
+            {
+                HtmlBody = GenerateDailyDigestEmailHtml(digest),
+                TextBody = GenerateDailyDigestEmailText(digest)
+            }.ToMessageBody();
+
+            using var client = new SmtpClient();
+            await client.ConnectAsync(_smtpHost, _smtpPort, SmtpSecurity());
+            if (!string.IsNullOrEmpty(_smtpUser))
+            {
+                await client.AuthenticateAsync(_smtpUser, _smtpPassword);
+            }
+
+            await client.SendAsync(message);
+            await client.DisconnectAsync(true);
+
+            _logger.LogInformation("Daily digest email sent successfully to {Email}", digest.ToEmail);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to send daily digest email to {Email}", digest.ToEmail);
+            return false;
+        }
+    }
+
+    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-CA");
+
+    /// <summary>A task with no time is stored at the last minute of its day.</summary>
+    private static string TimeOf(DailyDigestTask task) =>
+        task.DueDate is { Hour: 23, Minute: 59 } ? "Dans la journée" : task.DueDate.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    private static string PriorityOf(DailyDigestTask task) => task.Priority switch
+    {
+        "Urgent" => "Urgente",
+        "High" => "Haute",
+        "Low" => "Basse",
+        _ => "Moyenne"
+    };
+
+    private static string GenerateDailyDigestEmailHtml(DailyDigestEmail digest)
+    {
+        static string Encode(string text) => WebUtility.HtmlEncode(text);
+
+        var tasks = string.Concat(digest.Tasks.Select(task => $@"
+                <tr>
+                    <td style='padding: 12px 8px; border-bottom: 1px solid #E5E7EB; white-space: nowrap;'>{TimeOf(task)}</td>
+                    <td style='padding: 12px 8px; border-bottom: 1px solid #E5E7EB;'><strong>{Encode(task.Title)}</strong>{(task.LeadTitle == null ? "" : $"<br>{Encode(task.LeadTitle)}")}</td>
+                    <td style='padding: 12px 8px; border-bottom: 1px solid #E5E7EB;'>{PriorityOf(task)}</td>
+                </tr>"));
+
+        return $@"
+<!DOCTYPE html>
+<html lang='fr'>
+<head>
+    <meta charset='utf-8'>
+    <title>Vos tâches du jour</title>
+</head>
+<body style='font-family: Arial, sans-serif; line-height: 1.6; color: #333;'>
+    <div style='max-width: 600px; margin: 0 auto; padding: 20px;'>
+        <h1 style='font-size: 22px;'>Vos tâches du {digest.Day.ToString("dddd d MMMM", French)}</h1>
+        <p>Bonjour {Encode(digest.ToName)}, vous avez {CountOf(digest)} à faire aujourd'hui.</p>
+        <table style='width: 100%; border-collapse: collapse; text-align: left;'>
+            <tbody>{tasks}
+            </tbody>
+        </table>
+        <p style='text-align: center;'>
+            <a href='{Encode(digest.TasksUrl)}' style='display: inline-block; background-color: #047857; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 20px 0;'>Voir ma journée</a>
+        </p>
+        <p style='color: #666; font-size: 14px;'>Vous recevez cet email car des tâches vous sont assignées dans {Encode(digest.OrganizationName)}.</p>
+    </div>
+</body>
+</html>";
+    }
+
+    private static string GenerateDailyDigestEmailText(DailyDigestEmail digest)
+    {
+        var tasks = string.Join("\n", digest.Tasks.Select(task =>
+            $"- {TimeOf(task)} : {task.Title}{(task.LeadTitle == null ? "" : $" ({task.LeadTitle})")}, priorité {PriorityOf(task).ToLowerInvariant()}"));
+
+        return $@"Vos tâches du {digest.Day.ToString("dddd d MMMM", French)}
+
+Bonjour {digest.ToName}, vous avez {CountOf(digest)} à faire aujourd'hui.
+
+{tasks}
+
+Voir ma journée : {digest.TasksUrl}
+
+---
+Vous recevez cet email car des tâches vous sont assignées dans {digest.OrganizationName}.";
+    }
+
+    private static string CountOf(DailyDigestEmail digest) => digest.Tasks.Count == 1 ? "1 tâche" : $"{digest.Tasks.Count} tâches";
 }

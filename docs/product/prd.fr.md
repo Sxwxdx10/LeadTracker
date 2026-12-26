@@ -46,7 +46,7 @@ Le propriétaire n’a fourni aucun objectif chiffré, aucune baseline, ni aucun
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OKR-1 — Chemin testeur | Un Admin inscrit termine le chemin [#38](https://github.com/Sxwxdx10/LeadTracker/issues/38) sans écran factice | Premier chemin livré (PR #50, #59) ; issues restantes ouvertes | Non fixé | Non fixé | Non fixé | Parcours manuel + e2e CI | E01, E04 |
 | OKR-2 — Porte bêta | Les critères « Done when » de [#47](https://github.com/Sxwxdx10/LeadTracker/issues/47) sont vrais | Partiel après PR #59 | Non fixé | Non fixé | Non fixé | Contrôles sécu, restore, déploiement | E02 |
-| OKR-3 — Relance | Rappel mono-tenant prouvé ; digest e-mail réel | Jobs planifiés ; digest in-app seulement ([#48](https://github.com/Sxwxdx10/LeadTracker/issues/48)) | Non fixé | Non fixé | Non fixé | Preuve live + réception SMTP | E03 |
+| OKR-3 — Relance | Rappel mono-tenant prouvé ; digest e-mail réel | Jobs planifiés ; digest dans l’app et par e-mail, sans preuve SMTP réelle ([#48](https://github.com/Sxwxdx10/LeadTracker/issues/48)) | Non fixé | Non fixé | Non fixé | Preuve live + réception SMTP | E03 |
 | OKR-4 — Capture revue | Un testeur enregistre lead + prochaine action depuis chaque source | Non livré ([#51](https://github.com/Sxwxdx10/LeadTracker/issues/51)–[#57](https://github.com/Sxwxdx10/LeadTracker/issues/57)) | Non fixé | Non fixé | Non fixé | Parcours testeur par source | E05 |
 
 Contre-métriques : aucune n’a été choisie. OQ-P2.
@@ -183,7 +183,7 @@ Saved for this epic:
 CAP-3. Preuve d’isolation des rappels ; digest e-mail réel. Terminé quand [#48](https://github.com/Sxwxdx10/LeadTracker/issues/48) est clos. OKR-3. Attend E02 pour SMTP/TLS e-mail de production.
 
 Saved for this epic:
-- Digest via Brevo, plan gratuit, SMTP, EmailService MailKit existant.
+- Digest via Brevo, plan gratuit, SMTP, EmailService MailKit existant. Il part à 7:00 dans le fuseau de l’organisation, repris du navigateur à l’inscription et modifiable dans les paramètres.
 - Même SMTP que invitations/reset.
 
 ### E04: Produit restant et marque Relansly
@@ -215,8 +215,7 @@ Saved for this epic:
 | OQ-P7 | Transcription vocale : où et quel service (#56) | E05 | Avant #56 |
 | OQ-P8 | Destination de la sauvegarde hors serveur | E02 | Avant la porte bêta |
 | OQ-P9 | Nom du proxy TLS (Nginx existe en local) | E02 | Avant le déploiement bêta |
-| OQ-P10 | Fuseau du digest hors heure normale de Toronto | E03 | Avec #48 |
 | OQ-P11 | Application Insights en bêta, ou journaux Serilog seulement | E02 | Avant le VPS |
 | OQ-P12 | Faut-il une issue GitHub pour l’e2e multi-navigateurs sur `main` ? | Propriétaire | Avant E01 |
 
-Risques : `deploy.yml` et ADR-008 décrivent encore Azure ; les suivre tels quels manquerait la cible OVH/GHCR. `LanguageProvider` n’est pas monté dans l’app. L’affichage monétaire par défaut est encore USD. Le digest est planifié à 11:00 UTC.
+Risques : `deploy.yml` et ADR-008 décrivent encore Azure ; les suivre tels quels manquerait la cible OVH/GHCR. `LanguageProvider` n’est pas monté dans l’app. L’affichage monétaire par défaut est encore USD.

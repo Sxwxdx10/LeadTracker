@@ -140,7 +140,6 @@ public class TaskReminderService : ITaskReminderService
             return;
         }
 
-        var baseUrl = (_configuration["Frontend:BaseUrl"] ?? "http://localhost:3000").TrimEnd('/');
         var lead = LeadOf(task);
         var sent = await _emailService.SendTaskReminderEmailAsync(new TaskReminderEmail
         {
@@ -153,7 +152,7 @@ public class TaskReminderService : ITaskReminderService
             TaskType = task.Type,
             LeadTitle = lead?.Title,
             OrganizationName = task.Organization.Name,
-            TaskUrl = lead != null ? $"{baseUrl}/leads/{lead.Id}" : $"{baseUrl}/tasks"
+            TaskUrl = lead != null ? $"{WebUrl}/leads/{lead.Id}" : $"{WebUrl}/tasks"
         });
         if (!sent)
         {
@@ -274,19 +273,32 @@ public class TaskReminderService : ITaskReminderService
     public async Task SendDailyDigestAsync()
     {
         var now = _clock.GetUtcNow().UtcDateTime;
-        var today = now.Date;
-        var tomorrow = today.AddDays(1);
-        var dueToday = FollowedTasks().Where(t => t.DueDate >= today && t.DueDate < tomorrow && t.Status != "Completed" && t.Status != "Cancelled");
+        var users = await _context.BusinessUsers
+            .IgnoreQueryFilters()
+            .Where(u => u.IsActive && u.Organization.IsActive)
+            .Select(u => new { u.Id, u.OrganizationId, u.CreatedAt, u.LastDigestDay, u.Organization.TimeZone })
+            .ToListAsync();
 
-        await RunForEachAsync(await dueToday.Select(t => t.AssignedUserId).Distinct().ToListAsync(), async userId =>
+        // Everyone is marked, even with nothing to do, so that a task added later in the day does not bring a digest.
+        var waiting = users.Where(u =>
         {
+            var today = DayOf(now, u.TimeZone);
+            return today.Seven <= now && u.CreatedAt < today.Seven && !(u.LastDigestDay >= DateOnly.FromDateTime(today.Date));
+        }).ToDictionary(u => u.Id);
+
+        await RunForEachAsync(waiting.Keys.ToList(), async userId =>
+        {
+            var user = waiting[userId];
+            var today = DayOf(now, user.TimeZone);
+            var day = DateOnly.FromDateTime(today.Date);
+
             // Two jobs can run at the same time: only the one that marks the digest of the day creates it.
             var marked = await _context.BusinessUsers
                 .IgnoreQueryFilters()
-                .Where(u => u.Id == userId && (u.DigestSentAt == null || u.DigestSentAt < today))
-                .ExecuteUpdateAsync(u => u.SetProperty(x => x.DigestSentAt, now));
-            var tasks = await dueToday.Where(t => t.AssignedUserId == userId).OrderBy(t => t.DueDate).Select(t => new { t.Title, t.OrganizationId }).ToListAsync();
-            if (marked == 0 || tasks.Count == 0)
+                .Where(u => u.Id == userId && (u.LastDigestDay == null || u.LastDigestDay < day))
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.LastDigestDay, day));
+            var titles = await TasksOfTheDay(userId, today).Select(t => t.Title).ToListAsync();
+            if (marked == 0 || titles.Count == 0)
             {
                 return;
             }
@@ -294,13 +306,68 @@ public class TaskReminderService : ITaskReminderService
             await _notificationService.CreateNotificationAsync(new CreateNotificationDto
             {
                 UserId = userId,
-                OrganizationId = tasks[0].OrganizationId,
+                OrganizationId = user.OrganizationId,
                 Type = "DailyDigest",
                 Title = "Résumé du jour",
-                Message = $"{tasks.Count} tâche(s) à faire aujourd'hui: {string.Join(", ", tasks.Select(t => t.Title))}"
+                Message = $"{titles.Count} tâche(s) à faire aujourd'hui: {string.Join(", ", titles)}"
             });
+            _backgroundJobs?.Schedule(() => SendDailyDigestEmailAsync(userId, today.Date), _clock.GetUtcNow().AddSeconds(10));
         });
     }
+
+    public async Task SendDailyDigestEmailAsync(Guid userId, DateTime day)
+    {
+        var user = await _context.BusinessUsers
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(u => u.Organization)
+            .FirstOrDefaultAsync(u => u.Id == userId);
+        var today = DayOf(_clock.GetUtcNow().UtcDateTime, user?.Organization.TimeZone);
+        var tasks = await TasksOfTheDay(userId, today).Include(t => t.Lead).AsNoTracking().ToListAsync();
+        if (user == null || today.Date != day.Date || tasks.Count == 0)
+        {
+            _logger.LogInformation("The digest of {Day:yyyy-MM-dd} is no longer useful to user {UserId}, its email is not sent", day, userId);
+            return;
+        }
+
+        var sent = await _emailService.SendDailyDigestEmailAsync(new DailyDigestEmail
+        {
+            ToEmail = user.Email,
+            ToName = user.FullName,
+            OrganizationName = user.Organization.Name,
+            Day = today.Date,
+            Tasks = tasks.Select(t => new DailyDigestTask
+            {
+                Title = t.Title,
+                DueDate = TimeZoneInfo.ConvertTimeFromUtc(t.DueDate, today.Zone),
+                Priority = t.Priority,
+                LeadTitle = LeadOf(t)?.Title
+            }).ToList(),
+            TasksUrl = $"{WebUrl}/my-day"
+        });
+        if (!sent)
+        {
+            throw new InvalidOperationException($"The digest email of user {userId} was not sent"); // Hangfire tries again
+        }
+    }
+
+    /// <summary>A day in a time zone: its date there, and its limits in UTC.</summary>
+    private sealed record LocalDay(TimeZoneInfo Zone, DateTime Date, DateTime Start, DateTime Seven, DateTime End);
+
+    private static LocalDay DayOf(DateTime now, string? timeZone)
+    {
+        var zone = DateTimeExtensions.FindTimeZone(timeZone) ?? TimeZoneInfo.Utc;
+        var date = TimeZoneInfo.ConvertTimeFromUtc(now, zone).Date;
+        return new LocalDay(zone, date, zone.ToUtc(date), zone.ToUtc(date.AddHours(7)), zone.ToUtc(date.AddDays(1)));
+    }
+
+    private IQueryable<Core.Entities.Task> TasksOfTheDay(Guid userId, LocalDay day) =>
+        FollowedTasks()
+            .Where(t => t.AssignedUserId == userId && t.DueDate >= day.Start && t.DueDate < day.End
+                && t.Status != "Completed" && t.Status != "Cancelled")
+            .OrderBy(t => t.DueDate).ThenBy(t => t.Id);
+
+    private string WebUrl => (_configuration["Frontend:BaseUrl"] ?? "http://localhost:3000").TrimEnd('/');
 
     /// <summary>
     /// The tasks of every organization that someone still follows. Nobody is signed in during a job, so nothing else keeps
@@ -351,24 +418,27 @@ public class TaskReminderService : ITaskReminderService
     /// <summary>The days of the coming week that have no instance yet. Days that already passed are left out.</summary>
     private static IEnumerable<DateTime> FindNextDueDates(Core.Entities.Task task, DateTime now)
     {
+        // Counted on the clocks of the organization: a task at 9:00 stays at 9:00 when they change.
+        var zone = TimeZoneOf(task);
         var interval = Math.Max(1, task.RecurrenceInterval ?? 1);
-        var start = task.RecurrenceStart ?? task.DueDate;
-        var createdUntil = task.RecurrenceCreatedUntil ?? start;
+        var start = TimeZoneInfo.ConvertTimeFromUtc(task.RecurrenceStart ?? task.DueDate, zone);
+        var createdUntil = task.RecurrenceCreatedUntil is { } last ? TimeZoneInfo.ConvertTimeFromUtc(last, zone) : start;
         for (var count = interval; ; count += interval)
         {
             // Always counted from the first one: the 31st stays the 31st after a shorter month.
-            var dueDate = task.RecurrencePattern switch
+            var localDueDate = task.RecurrencePattern switch
             {
                 "Weekly" => start.AddDays(7 * count),
                 "Monthly" => start.AddMonths(count),
                 _ => start.AddDays(count)
             };
+            var dueDate = zone.ToUtc(localDueDate);
             if (dueDate > now.AddDays(7) || dueDate > task.RecurrenceEndDate)
             {
                 yield break;
             }
 
-            if (dueDate >= now && dueDate.Date > createdUntil.Date)
+            if (dueDate >= now && localDueDate.Date > createdUntil.Date)
             {
                 yield return dueDate;
             }

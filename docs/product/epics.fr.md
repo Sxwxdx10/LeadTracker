@@ -111,11 +111,11 @@ Verify: une tâche due dans l’org A notifie A seulement, pas B.
 
 ### S-E03-2 — Issue #48 + décision — digest e-mail Brevo
 
-Aujourd’hui notification in-app. ADR-004 décrit un e-mail 7:00. Planification actuelle : `0 11 * * *` (7:00 Toronto seulement en heure normale).
+Notification dans l’app et e-mail à 7:00. Reste à vérifier l’envoi réel par Brevo une fois E02 en place.
 
-### S-E03-3 — Proposition — fuseau du digest
+### S-E03-3 — Issue #48 — fuseau du digest
 
-Lié à #48. Aucune décision propriétaire sur le fuseau hors EST. Question ouverte OQ-P10.
+Le digest suit le fuseau de l’organisation, repris du navigateur à l’inscription et modifiable dans les paramètres.
 
 ## E04 — Produit restant et marque Relansly
 
@@ -195,7 +195,6 @@ Enregistrement ou upload, transcription, revue. Service : OQ-P7. Après #52 et #
 | --- | --- | --- |
 | S-E01-1 | Ordre propriétaire sans issue dans la liste | E01 |
 | S-E02-4 | Décision GHCR sans issue dédiée | E02 |
-| S-E03-3 | Fuseau digest non tranché | E03 |
 | — | Pointer `_bmad/config.toml` vers `docs/product` | hors backlog produit ; suggestion PR seulement |
 
 ## Couverture des issues ouvertes
@@ -221,5 +220,5 @@ Enregistrement ou upload, transcription, revue. Service : OQ-P7. Après #52 et #
 
 Reprendre OQ-B*, OQ-P*, OQ-A* des autres documents. Pour le backlog :
 
-- OQ-E1 — Créer des issues GitHub pour S-E01-1, S-E02-4 et S-E03-3 ?
+- OQ-E1 — Créer des issues GitHub pour S-E01-1 et S-E02-4 ?
 - OQ-E2 — #38 reste-t-il l’umbrella jusqu’à la capture, ou se ferme-t-il à la porte bêta ?

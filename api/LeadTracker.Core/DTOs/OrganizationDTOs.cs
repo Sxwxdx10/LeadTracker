@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using LeadTracker.Core.Validators;
 
 namespace LeadTracker.Core.DTOs;
 
@@ -48,6 +49,7 @@ public class UpdateOrganizationDto
     public string? Description { get; set; }
     
     [MaxLength(50)]
+    [TimeZoneName]
     public string? TimeZone { get; set; }
     
     [MaxLength(5)]

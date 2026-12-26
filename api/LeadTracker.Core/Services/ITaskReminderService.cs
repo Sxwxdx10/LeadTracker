@@ -33,9 +33,16 @@ public interface ITaskReminderService
     Task ProcessRecurringTasksAsync();
 
     /// <summary>
-    /// Send the daily digest of due tasks for each organization
+    /// Send the digest of the day to everyone whose organization has reached 7:00 (in-app notification, then its email in
+    /// another job)
+    /// This is called by a recurring Hangfire job
     /// </summary>
     Task SendDailyDigestAsync();
+
+    /// <summary>
+    /// Send the email of the digest of this day. Fails if it can't be sent, so that the job is tried again.
+    /// </summary>
+    Task SendDailyDigestEmailAsync(Guid userId, DateTime day);
     
     /// <summary>
     /// Cancel a scheduled reminder for a task

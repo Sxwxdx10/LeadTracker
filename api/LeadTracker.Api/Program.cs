@@ -455,7 +455,7 @@ try
         RecurringJob.AddOrUpdate<ITaskReminderService>(
             "daily-digest",
             service => service.SendDailyDigestAsync(),
-            "0 11 * * *" // 7:00 America/Toronto while standard time is UTC-5
+            "*/15 * * * *" // Each organization gets it once, at 7:00 in its time zone
         );
 
         RecurringJob.AddOrUpdate<INotificationService>(

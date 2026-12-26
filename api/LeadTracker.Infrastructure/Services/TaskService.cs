@@ -403,9 +403,9 @@ public class TaskService : ITaskService
         var userId = _tenantContext.UserId.Value;
         var zone = await FindTimeZoneAsync(timeZone);
         var today = TimeZoneInfo.ConvertTime(_clock.GetUtcNow(), zone).Date;
-        var todayStart = zone.StartOfDay(today);
-        var todayEnd = zone.StartOfDay(today.AddDays(1));
-        var weekEnd = zone.StartOfDay(today.AddDays(7));
+        var todayStart = zone.ToUtc(today);
+        var todayEnd = zone.ToUtc(today.AddDays(1));
+        var weekEnd = zone.ToUtc(today.AddDays(7));
 
         var tasksQuery = _context.GetTasksForCurrentTenant()
             .Where(t => t.AssignedUserId == userId && t.Status != "Completed" && t.Status != "Cancelled")

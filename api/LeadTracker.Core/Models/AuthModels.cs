@@ -15,6 +15,9 @@ public class RegisterRequest
     public string OrganizationName { get; set; } = string.Empty;
     public string? OrganizationDescription { get; set; }
     public string? OrganizationDomain { get; set; }
+
+    /// <summary>The time zone of the browser, such as "America/Toronto". Decides when the daily digest is sent.</summary>
+    public string? TimeZone { get; set; }
 }
 
 /// <summary>

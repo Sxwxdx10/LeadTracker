@@ -35,6 +35,8 @@ public sealed class RecordingEmailService : IEmailService
 
     public Task<bool> SendTaskReminderEmailAsync(TaskReminderEmail reminder) => Record(reminder);
 
+    public Task<bool> SendDailyDigestEmailAsync(DailyDigestEmail digest) => Record(digest);
+
     public void Clear()
     {
         IsDown = false;

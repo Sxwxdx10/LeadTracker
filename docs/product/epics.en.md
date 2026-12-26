@@ -111,11 +111,11 @@ Verify: a due task in org A notifies A only, not B.
 
 ### S-E03-2 — Issue #48 + decision — Brevo digest email
 
-Today an in-app notification. ADR-004 describes a 7:00 email. Current schedule: `0 11 * * *` (7:00 Toronto only during standard time).
+In-app notification and email at 7:00. Real delivery through Brevo is still to be checked once E02 is in place.
 
-### S-E03-3 — Proposal — digest timezone
+### S-E03-3 — Issue #48 — digest timezone
 
-Tied to #48. No owner decision on timezone outside EST. Open question OQ-P10.
+The digest follows the organization's time zone, taken from the browser at sign-up and editable in the settings.
 
 ## E04 — Remaining product and Relansly brand
 
@@ -195,7 +195,6 @@ Record or upload, transcript, review. Service: OQ-P7. After #52 and #53.
 | --- | --- | --- |
 | S-E01-1 | Owner order with no issue in the list | E01 |
 | S-E02-4 | GHCR decision with no dedicated issue | E02 |
-| S-E03-3 | Digest timezone unset | E03 |
 | — | Point `_bmad/config.toml` at `docs/product` | outside the product backlog; PR suggestion only |
 
 ## Coverage of open issues
@@ -221,5 +220,5 @@ Record or upload, transcript, review. Service: OQ-P7. After #52 and #53.
 
 Carry OQ-B*, OQ-P*, OQ-A* from the other documents. For the backlog:
 
-- OQ-E1 — Create GitHub issues for S-E01-1, S-E02-4, and S-E03-3?
+- OQ-E1 — Create GitHub issues for S-E01-1 and S-E02-4?
 - OQ-E2 — Does #38 stay the umbrella through capture, or close at the beta gate?

@@ -5,7 +5,7 @@ Accepted
 
 ## Context
 Lead Tracker requires reliable background job processing for:
-- Daily email summaries at 7:00 AM per user timezone
+- Daily email summaries at 7:00 AM in the organization's time zone (changed on 2026-12-26 from "per user timezone": people have no time zone of their own, and the job runs every 15 minutes to reach 7:00 in each zone)
 - Email notifications for task reminders
 - CSV import/export processing for large datasets
 - Data cleanup and archiving tasks
@@ -25,12 +25,11 @@ We will use **Hangfire** with PostgreSQL storage for background job processing:
 
 #### 1. Recurring Jobs (Scheduled)
 ```csharp
-// Daily summary emails at 7:00 AM user timezone
-RecurringJob.AddOrUpdate<EmailService>(
-    "daily-summary", 
-    x => x.SendDailySummaryEmails(),
-    "0 7 * * *", // 7:00 AM daily
-    TimeZoneInfo.FindSystemTimeZoneById("UTC")
+// Daily summary emails, once at 7:00 AM in each organization's time zone
+RecurringJob.AddOrUpdate<ITaskReminderService>(
+    "daily-digest",
+    service => service.SendDailyDigestAsync(),
+    "*/15 * * * *"
 );
 
 // Weekly pipeline metrics calculation
