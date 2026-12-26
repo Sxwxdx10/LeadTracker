@@ -16,7 +16,7 @@ interface AttachmentSectionProps {
 }
 
 // The types the API accepts
-const ACCEPTED_FILES = '.pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
+const ACCEPTED_FILES = '.pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.webm,.m4a,.ogg,.mp3,.wav';
 
 // Function to format file size
 const formatFileSize = (bytes: number) => {

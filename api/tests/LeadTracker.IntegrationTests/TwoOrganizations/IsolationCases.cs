@@ -33,6 +33,7 @@ public static class IsolationCases
         ["ANY health/ready"] = "Reports only whether the service is up.",
         ["ANY health/live"] = "Reports only whether the service is up.",
         ["GET api/Monitoring/health"] = "Reports only whether the service is up.",
+        ["POST api/Leads/capture/transcript"] = "Turns the audio of the request into text: reads and stores nothing. VoiceNoteTests checks what leaves the server.",
         ["POST api/Auth/register"] = "Not signed in yet: creates a new organization.",
         ["POST api/Auth/register-with-invitation"] = "Not signed in yet: the secret invitation token decides the organization.",
         ["POST api/Auth/login"] = "Not signed in yet: the password and the organization are checked together.",

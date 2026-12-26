@@ -179,7 +179,7 @@ Done, on the existing CSV/Sheets import (`ImportReview`). The preview shows the 
 
 ### S-E05-4 — Issue #57 — capture isolation
 
-Done for the screenshot, the only captured file so far. It is an attachment of the lead: only members of the organization can open it, and it is deleted with the lead. The review says so, and a box leaves the image out. The text that was read is not stored. #55 and #56 store their email bodies, voice notes and transcripts the same way. Nothing is ever sent to the captured contact.
+Done for the screenshot and the voice note. Each is an attachment of the lead: only members of the organization can open it, and it is deleted with the lead. The review says so, and a box leaves the file out. The text read from an image is not stored. The body of an email and the text of a voice note are in the notes of the lead. Nothing is ever sent to the captured contact.
 
 ### S-E05-5 — Issue #55 — forwarded email
 
@@ -187,7 +187,7 @@ Paste: done. The review shows the sender, the subject, the contact and the messa
 
 ### S-E05-6 — Issue #56 — voice note
 
-Record or upload, transcript, review. Service: OQ-P7. After #52 and #53.
+Done. The user records up to 5 minutes in the browser, or chooses an audio file (10 MB). The API sends the audio to OVHcloud to become text, and stores nothing. The review shows the text, the lead and the next step that was said ("call her Thursday"). The text is kept in the notes of the lead, and the recording in its attachments unless the user leaves it out. When there is no text, the recording stays there to listen to, and the lead is typed by hand. Each user can send 30 notes an hour. To do before the beta: create the key (`Transcription__ApiKey`) and try real voices.
 
 ## Proposed stories (gaps)
 

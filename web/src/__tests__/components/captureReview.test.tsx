@@ -30,7 +30,7 @@ function show(extracted: CapturedLead, file?: File | null) {
   const props = { onSaved: jest.fn(), onSaving: jest.fn(), onCancel: jest.fn(), restart: { label: 'Autre image', onClick: jest.fn() } }
   const { unmount } = render(
     <ToastProvider>
-      <CaptureReview extracted={extracted} source="Note vocale" sourceText="Rappelle Ada demain" image={file} {...props} />
+      <CaptureReview extracted={extracted} source="Note vocale" sourceText="Rappelle Ada demain" file={file} {...props} />
     </ToastProvider>
   )
   return { ...props, unmount }

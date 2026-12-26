@@ -87,7 +87,9 @@ Rules already required by the issues, to hold if a model is added:
 - A failed extraction keeps the source visible and allows manual entry.
 - Relansly does not use captured content to contact the lead.
 
-The choice of a transcription service, server OCR, or an LLM is not made (OQ-P6, OQ-P7).
+Transcription: OVHcloud AI Endpoints (`whisper-large-v3-turbo`), hosted in the European Union, called by the API only (`TranscriptionService`, `Transcription__ApiKey`). The service gets the audio, and nothing about the user, the organization or the lead. The browser finds the lead and the next step in the text with rules, not a model. Another service with the OpenAI transcription API only needs other settings.
+
+The choice of server OCR or an LLM is not made (OQ-P6).
 
 ## Invariants and decisions
 
@@ -224,7 +226,7 @@ Directories: `api/`, `web/`, `docs/`, `docs/adr/`, `docs/product/`.
 | REST `/api/...` | live | base | controllers `api/LeadTracker.Api/Controllers/` |
 | SignalR `/kanbanhub` | live | base | `Program.cs` |
 | MailKit SMTP | live, local/dev SMTP | E02, E03 | `EmailService.cs` |
-| Capture review | live for the screenshot, a pasted email, and for CSV / Sheets rows; other sources not built | E05 | `POST /api/leads/capture`, `CaptureReview.tsx`, `ImportReview.tsx`; issues #53–#57 |
+| Capture review | live for the screenshot, a pasted email, a voice note, and for CSV / Sheets rows; forwarded email not built | E05 | `POST /api/leads/capture`, `CaptureReview.tsx`, `ImportReview.tsx`; issues #53–#57 |
 | OpenAPI payloads | deferred | arch-epic | Swagger `/swagger` in Development |
 
 ## Capability map
@@ -252,5 +254,5 @@ Directories: `api/`, `web/`, `docs/`, `docs/adr/`, `docs/product/`.
 - OQ-A2 — Nginx, Caddy, or another TLS proxy on the VPS? (E02)
 - OQ-A3 — GHCR visibility (private/public) and image names? (E01/E02)
 - OQ-A4 — Application Insights on the beta VPS? (E02)
-- OQ-A5 — Voice transcription service? (E05)
+- OQ-A5 — Voice transcription service: OVHcloud AI Endpoints, chosen by the owner on 26 December 2026. (E05)
 - OQ-A6 — Should an ADR-009 record GHCR + OVH, partly replacing ADR-008? (owner)

@@ -179,7 +179,7 @@ Fait, sur l’import CSV/Sheets existant (`ImportReview`). L’aperçu montre le
 
 ### S-E05-4 — Issue #57 — isolation des captures
 
-Fait pour la capture d’écran, seul fichier capturé à ce jour. C’est une pièce jointe du lead : seuls les membres de l’organisation peuvent l’ouvrir, et elle est supprimée avec le lead. La revue le dit, et une case permet de ne pas garder l’image. Le texte lu n’est pas enregistré. #55 et #56 enregistrent leurs corps d’e-mail, notes vocales et transcriptions de la même façon. Rien n’est jamais envoyé au contact capturé.
+Fait pour la capture d’écran et la note vocale. Chacune est une pièce jointe du lead : seuls les membres de l’organisation peuvent l’ouvrir, et elle est supprimée avec le lead. La revue le dit, et une case permet de ne pas garder le fichier. Le texte lu dans une image n’est pas enregistré. Le corps d’un courriel et le texte d’une note vocale sont dans les notes du lead. Rien n’est jamais envoyé au contact capturé.
 
 ### S-E05-5 — Issue #55 — e-mail transféré
 
@@ -187,7 +187,7 @@ Collage : fait. La revue montre l’expéditeur, l’objet, le contact et le mes
 
 ### S-E05-6 — Issue #56 — note vocale
 
-Enregistrement ou upload, transcription, revue. Service : OQ-P7. Après #52 et #53.
+Fait. L’utilisateur enregistre jusqu’à 5 minutes dans le navigateur, ou choisit un fichier audio (10 Mo). L’API envoie l’audio à OVHcloud pour en faire du texte, et n’enregistre rien. La revue montre le texte, le lead et la prochaine étape qui a été dite (« la rappeler jeudi »). Le texte est gardé dans les notes du lead, et l’enregistrement dans ses pièces jointes sauf si l’utilisateur le refuse. Sans texte, l’enregistrement reste là pour être écouté, et le lead est rempli à la main. Chaque utilisateur peut envoyer 30 notes par heure. À faire avant la bêta : créer la clé (`Transcription__ApiKey`) et essayer de vraies voix.
 
 ## Stories proposées (écarts)
 

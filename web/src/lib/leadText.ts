@@ -9,7 +9,7 @@ export const EMAIL = /[a-z0-9._%+-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}
 
 /** Without "www." or "https://", only usual endings count: "demain.je" is the end of a sentence, not a website. */
 const WEBSITE =
-  /(?:https?:\/\/|www\.)[^\s,;()<>]+|\b(?:[a-z0-9-]+\.)+(?:com|ca|quebec|net|org|fr|be|ch|io|co|app|dev|biz|info|shop|store|eu|uk|us)\b(?:\/[^\s,;()<>]*)?/gi;
+  /(?:https?:\/\/|www\.)[^\s,;()<>]+|\b(?:[a-z0-9-]{1,63}\.){1,8}(?:com|ca|quebec|net|org|fr|be|ch|io|co|app|dev|biz|info|shop|store|eu|uk|us)\b(?:\/[^\s,;()<>]*)?/gi;
 
 /** The site the screenshot was taken on, or a profile on it: not the website of the lead */
 const HOST_SITES = /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*(?:linkedin\.com|google\.[a-z.]+|goo\.gl|whatsapp\.com|wa\.me|facebook\.com|fb\.com|instagram\.com|tiktok\.com|youtube\.com|twitter\.com|x\.com)(?:\/|$)/i;
@@ -17,7 +17,7 @@ const HOST_SITES = /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*(?:linkedin\.com|google\.[
 const PHONE = /(?:\+|\b00)?\(?\d(?:[ ().\u2010-\u2015-]{0,3}\d){7,16}/g;
 const TIME = /\b\d{1,2}\s?[:h]\s?\d{2}\b/g;
 
-const NAME_WORD = "[A-ZÀ-ÖØ-Þ](?:['’][A-ZÀ-ÖØ-Þ])?[a-zà-öø-ÿ]+(?:[-'’]?[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+)*";
+export const NAME_WORD = "[A-ZÀ-ÖØ-Þ](?:['’][A-ZÀ-ÖØ-Þ])?[a-zà-öø-ÿ]+(?:[-'’]?[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+)*";
 const PARTICLE = "(?:de|du|des|la|le|van|von|der|den|di|da|dos|el|al|bin|ben|[A-Z]\\.)";
 const PERSON = `${NAME_WORD}(?:\\s+${PARTICLE})*(?:\\s+${NAME_WORD}(?:\\s+${PARTICLE})*){0,2}\\s+${NAME_WORD}`;
 const FULL_NAME = new RegExp(`^${PERSON}$`);
@@ -149,7 +149,7 @@ export const isBusiness = (line: string) => COMPANY_SUFFIX.test(line) || COMPANY
 /** "Ada Lovelace (She/Her) • 1st" is about Ada Lovelace */
 const withoutDetails = (line: string) => line.split(/\s*[(|•·,]|\s[-–—]\s|\s\d/)[0]!.trim();
 
-const isName = (words: string[]) =>
+export const isName = (words: string[]) =>
   words.every((word) => !NOT_NAMES.has(word.toLowerCase()) && (!/^\p{Lu}/u.test(word) || !LABELS.has(word.toLowerCase())));
 
 const toPerson = (name: string): CapturedLead => {

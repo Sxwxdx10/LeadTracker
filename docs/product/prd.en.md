@@ -212,7 +212,7 @@ Saved for this epic:
 | OQ-P4 | USPTO, similar CA marks, social handles | Owner | #49 comment |
 | OQ-P5 | Inbound email provider for #55 | E05 | Before #55 |
 | OQ-P6 | Server OCR if browser Tesseract fails (#53) | E05 | If the failure is observed |
-| OQ-P7 | Voice transcription: where and which service (#56) | E05 | Before #56 |
+| OQ-P7 | Voice transcription (#56): OVHcloud AI Endpoints, in the European Union | Owner | Decided 26 December 2026 |
 | OQ-P8 | Off-server backup destination | E02 | Before the beta gate |
 | OQ-P9 | TLS proxy name (Nginx exists locally) | E02 | Before beta deploy |
 | OQ-P11 | Application Insights in beta, or Serilog logs only | E02 | Before the VPS |

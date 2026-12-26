@@ -4,12 +4,13 @@ import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { UserPlusIcon, DocumentTextIcon, TableCellsIcon, CameraIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
+import { UserPlusIcon, DocumentTextIcon, TableCellsIcon, CameraIcon, EnvelopeIcon, MicrophoneIcon } from '@heroicons/react/24/outline';
 import { ManualCreateForm } from './ManualCreateForm';
 import { CsvImportForm } from './CsvImportForm';
 import { GoogleSheetsImportForm } from './GoogleSheetsImportForm';
 import { ScreenshotImportForm } from './ScreenshotImportForm';
 import { EmailCaptureForm } from './EmailCaptureForm';
+import { VoiceCaptureForm } from './VoiceCaptureForm';
 import { t } from '@/lib/i18nScreens';
 
 interface CreateLeadModalProps {
@@ -80,6 +81,12 @@ export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalP
             >
               {t('leads.courriel')}
             </TabsTrigger>
+            <TabsTrigger
+              value="voice"
+              icon={<MicrophoneIcon className="w-4 h-4" />}
+            >
+              {t('leads.noteVocale')}
+            </TabsTrigger>
           </TabsList>
 
           <div className="flex-1 overflow-y-auto px-6">
@@ -101,6 +108,10 @@ export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalP
 
             <TabsContent value="email" className="mt-0">
               <EmailCaptureForm onSuccess={handleSuccess} onSaving={setSaving} onCancel={onClose} />
+            </TabsContent>
+
+            <TabsContent value="voice" className="mt-0">
+              <VoiceCaptureForm onSuccess={handleSuccess} onSaving={setSaving} onCancel={onClose} />
             </TabsContent>
           </div>
         </Tabs>

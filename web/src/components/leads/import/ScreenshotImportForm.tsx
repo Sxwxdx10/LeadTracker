@@ -218,7 +218,7 @@ export function ScreenshotImportForm({ onSuccess, onSaving, onCancel }: Screensh
     <CaptureReview
       extracted={lead}
       sourceText={text}
-      image={image}
+      file={image}
       source={t('leads.screenshotOcr')}
       restart={{ label: t('leads.autreImage'), onClick: handleReset }}
       onSaved={handleSaved}

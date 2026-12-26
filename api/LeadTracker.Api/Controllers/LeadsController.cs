@@ -5,6 +5,8 @@ using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Services;
 using LeadTracker.Core.Entities;
 using LeadTracker.Infrastructure;
+using LeadTracker.Infrastructure.Services;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace LeadTracker.Api.Controllers;
@@ -175,6 +177,44 @@ public class LeadsController : ControllerBase
         {
             _logger.LogError(ex, "Error saving a captured lead");
             return StatusCode(500, new { message = "An error occurred while saving the captured lead" });
+        }
+    }
+
+    /// <summary>
+    /// Turn a voice note into text, to review it before anything is saved. The audio is not stored.
+    /// </summary>
+    /// <param name="file">The voice note</param>
+    /// <returns>What was said, empty when nobody speaks</returns>
+    [HttpPost("capture/transcript")]
+    [EnableRateLimiting("transcription")]
+    [RequestSizeLimit(AttachmentFileValidator.MaxFileSizeBytes + 1024 * 1024)]
+    [ProducesResponseType(typeof(TranscriptDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> TranscribeVoiceNote([FromForm] IFormFile file, [FromServices] ITranscriptionService transcription, CancellationToken cancellationToken)
+    {
+        if (file.Length is 0 or > AttachmentFileValidator.MaxFileSizeBytes)
+        {
+            return BadRequest(new { message = "The voice note is empty or over 10 MB" });
+        }
+
+        try
+        {
+            using var audio = new MemoryStream();
+            await file.CopyToAsync(audio, cancellationToken);
+            var text = await transcription.TranscribeAsync(audio.ToArray(), file.FileName, file.ContentType, cancellationToken);
+            return Ok(new TranscriptDto { Text = text });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (TranscriptionException ex)
+        {
+            _logger.LogError(ex, "A voice note could not be transcribed");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "The voice note could not be turned into text" });
         }
     }
 
