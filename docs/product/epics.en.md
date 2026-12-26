@@ -126,17 +126,17 @@ The digest follows the organization's time zone, taken from the browser at sign-
 
 **Outcome:** remaining UI talks to live APIs; the product is named Relansly in the interface, bilingual, CAD.
 
-**Done when:** remainders of #46 and #49.
+**Done when:** remainders of #49.
 
 Already done by PR #59 for #46: stages, comments, saved filters, inline stage change, tap-to-call, repeatable seed. For #49: temporary pipeline mark, favicon, share image, manifest; indexing off unless `NEXT_PUBLIC_ALLOW_INDEXING=true`.
 
 ### S-E04-1 — Issue #46 — search suggestions
 
-The UI does not call `GET /api/leads/search-suggestions`.
+Done. The search suggests names, emails, and companies, whatever the capitals.
 
 ### S-E04-2 — Issue #46 — activities and attachments on the lead page
 
-The lead page still hides activities and attachments.
+Done. The lead page shows activities, comments with replies, and attachments (API tests: #77).
 
 ### S-E04-3 — Issue #49 — Relansly UI branding
 

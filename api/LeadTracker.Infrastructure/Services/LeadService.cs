@@ -52,16 +52,14 @@ public class LeadService : ILeadService
         // Apply search filter
         if (!string.IsNullOrEmpty(query.SearchTerm))
         {
-            var searchTerm = query.SearchTerm.Trim();
-            
-            // Simple search with LIKE
-            leadsQuery = leadsQuery.Where(l => 
-                (l.Title != null && l.Title.Contains(searchTerm)) ||
-                (l.FirstName != null && l.FirstName.Contains(searchTerm)) ||
-                (l.LastName != null && l.LastName.Contains(searchTerm)) ||
-                (l.Email != null && l.Email.Contains(searchTerm)) ||
-                (l.Company != null && l.Company.Contains(searchTerm)) ||
-                (l.Notes != null && l.Notes.Contains(searchTerm))
+            // Whatever the capitals, in any field or across the first and last name
+            var searched = query.SearchTerm.Trim().ToLower();
+            leadsQuery = leadsQuery.Where(l =>
+                l.Title.ToLower().Contains(searched) ||
+                (l.FirstName + " " + l.LastName).ToLower().Contains(searched) ||
+                (l.Email != null && l.Email.ToLower().Contains(searched)) ||
+                (l.Company != null && l.Company.ToLower().Contains(searched)) ||
+                (l.Notes != null && l.Notes.ToLower().Contains(searched))
             );
         }
 
@@ -236,6 +234,10 @@ public class LeadService : ILeadService
                     updateDto.Status = matchingStatus;
                     statusChanged = true; // Mark as changed so we don't override it below
                 }
+                else if (string.IsNullOrEmpty(updateDto.Status) && lead.Status is ("Won" or "Lost"))
+                {
+                    updateDto.Status = "Open"; // It has left the won or lost stage
+                }
             }
         }
         
@@ -285,8 +287,8 @@ public class LeadService : ILeadService
             lead.JobTitle = updateDto.JobTitle;
         if (updateDto.EstimatedValue.HasValue)
             lead.EstimatedValue = updateDto.EstimatedValue;
-        if (updateDto.Probability >= 0)
-            lead.Probability = updateDto.Probability;
+        if (updateDto.Probability.HasValue)
+            lead.Probability = updateDto.Probability.Value;
         // Convert DateTime to UTC if it has a value
         if (updateDto.ExpectedCloseDate.HasValue)
             lead.ExpectedCloseDate = DateTime.SpecifyKind(updateDto.ExpectedCloseDate.Value, DateTimeKind.Utc);
@@ -466,71 +468,34 @@ public class LeadService : ILeadService
                 throw new InvalidOperationException("Organization context is not available");
             }
 
-            if (string.IsNullOrWhiteSpace(query) || query.Length < 2)
+            var searchTerm = query.Trim().ToLower();
+            if (searchTerm.Length < 2)
             {
                 return new List<SearchSuggestionDto>();
             }
 
-            var searchTerm = query.Trim();
+            var leads = _context.GetLeadsForCurrentTenant();
             var suggestions = new List<SearchSuggestionDto>();
+            await AddAsync("name", leads.Select(l => (l.FirstName + " " + l.LastName).Trim()));
+            await AddAsync("email", leads.Where(l => l.Email != null).Select(l => l.Email!));
+            await AddAsync("company", leads.Where(l => l.Company != null).Select(l => l.Company!));
 
-            // Get suggestions from different fields
-            var nameSuggestions = await _context.GetLeadsForCurrentTenant()
-                .Where(l => 
-                    (l.FirstName != null && l.FirstName.Contains(searchTerm)) ||
-                    (l.LastName != null && l.LastName.Contains(searchTerm))
-                )
-                .Select(l => new SearchSuggestionDto
-                {
-                    Text = $"{l.FirstName} {l.LastName}".Trim(),
-                    Type = "name",
-                    Count = 1
-                })
-                .Take(limit)
-                .ToListAsync();
-
-            var emailSuggestions = await _context.GetLeadsForCurrentTenant()
-                .Where(l => l.Email != null && l.Email.ToLower().Contains(searchTerm.ToLower()))
-                .Select(l => new SearchSuggestionDto
-                {
-                    Text = l.Email!,
-                    Type = "email",
-                    Count = 1
-                })
-                .Take(limit)
-                .ToListAsync();
-
-            var companySuggestions = await _context.GetLeadsForCurrentTenant()
-                .Where(l => l.Company != null && l.Company.ToLower().Contains(searchTerm.ToLower()))
-                .Select(l => new SearchSuggestionDto
-                {
-                    Text = l.Company!,
-                    Type = "company",
-                    Count = 1
-                })
-                .Take(limit)
-                .ToListAsync();
-
-            // Combine and deduplicate suggestions
-            suggestions.AddRange(nameSuggestions);
-            suggestions.AddRange(emailSuggestions);
-            suggestions.AddRange(companySuggestions);
-
-            // Group by text and sum counts
-            var groupedSuggestions = suggestions
-                .GroupBy(s => s.Text)
-                .Select(g => new SearchSuggestionDto
-                {
-                    Text = g.Key,
-                    Type = g.First().Type,
-                    Count = g.Sum(x => x.Count)
-                })
+            // The values with the most leads first
+            return suggestions
                 .OrderByDescending(s => s.Count)
                 .ThenBy(s => s.Text)
                 .Take(limit)
                 .ToList();
 
-            return groupedSuggestions;
+            async System.Threading.Tasks.Task AddAsync(string type, IQueryable<string> values) =>
+                suggestions.AddRange(await values
+                    .Where(value => value.ToLower().Contains(searchTerm))
+                    .GroupBy(value => value)
+                    .Select(group => new SearchSuggestionDto { Text = group.Key, Type = type, Count = group.Count() })
+                    .OrderByDescending(s => s.Count)
+                    .ThenBy(s => s.Text)
+                    .Take(limit)
+                    .ToListAsync());
         }
         catch (Exception ex)
         {

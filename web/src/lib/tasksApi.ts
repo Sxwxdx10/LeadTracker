@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { TaskQueryParams, CreateTaskDto, UpdateTaskDto, Task, PaginatedTasksResponse, ActivityTimeline, Comment, CreateCommentDto, UpdateCommentDto, Attachment, UploadAttachmentDto } from '@/types/task';
+import { TaskQueryParams, CreateTaskDto, UpdateTaskDto, Task, PaginatedTasksResponse, Activity, CreateActivityDto, CompleteActivityDto, Comment, CreateCommentDto, UpdateCommentDto, Attachment, UploadAttachmentDto } from '@/types/task';
 import { tokenUtils } from '@/lib/auth';
 
 // Configuration de l'API
@@ -119,9 +119,26 @@ export const tasksApi = {
   },
 
   // Récupérer les activités d'un lead
-  getActivities: async (leadId: string): Promise<ActivityTimeline> => {
+  getActivities: async (leadId: string): Promise<Activity[]> => {
     const response = await apiClient.get(`/api/activities/lead/${leadId}`);
     return response.data;
+  },
+
+  // Créer une activité
+  createActivity: async (data: CreateActivityDto): Promise<Activity> => {
+    const response = await apiClient.post('/api/activities', data);
+    return response.data;
+  },
+
+  // Marquer une activité comme terminée
+  completeActivity: async (id: string, data: CompleteActivityDto): Promise<Activity> => {
+    const response = await apiClient.post(`/api/activities/${id}/complete`, data);
+    return response.data;
+  },
+
+  // Supprimer une activité
+  deleteActivity: async (id: string): Promise<void> => {
+    await apiClient.delete(`/api/activities/${id}`);
   },
 
   // Récupérer les commentaires d'un lead
@@ -153,7 +170,7 @@ export const tasksApi = {
     return response.data;
   },
 
-  // Télécharger une pièce jointe
+  // Envoyer une pièce jointe
   uploadAttachment: async (data: UploadAttachmentDto): Promise<Attachment> => {
     const formData = new FormData();
     formData.append('file', data.file);
@@ -167,6 +184,12 @@ export const tasksApi = {
         'Content-Type': 'multipart/form-data',
       },
     });
+    return response.data;
+  },
+
+  // Récupérer le contenu d'une pièce jointe
+  downloadAttachment: async (id: string): Promise<Blob> => {
+    const response = await apiClient.get(`/api/attachments/${id}/download`, { responseType: 'blob' });
     return response.data;
   },
 

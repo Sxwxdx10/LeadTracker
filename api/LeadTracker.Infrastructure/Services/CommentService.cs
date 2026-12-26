@@ -35,7 +35,6 @@ public class CommentService : ICommentService
         var commentsQuery = _context.Comments
             .Where(c => c.OrganizationId == _tenantContext.OrganizationId)
             .Include(c => c.User)
-            .Include(c => c.ParentComment)
             .AsQueryable();
 
         // Apply filters
@@ -78,15 +77,8 @@ public class CommentService : ICommentService
             .Take(query.PageSize)
             .ToListAsync();
 
-        // Load replies for each comment
-        var commentIds = comments.Select(c => c.Id).ToList();
-        var replies = await _context.Comments
-            .Where(c => c.OrganizationId == _tenantContext.OrganizationId && c.ParentCommentId != null && commentIds.Contains(c.ParentCommentId.Value))
-            .Include(c => c.User)
-            .ToListAsync();
-
         // Map to DTOs
-        var commentDtos = comments.Select(c => MapToResponseDto(c, replies)).ToList();
+        var commentDtos = await WithRepliesAsync(comments);
 
         var totalPages = (int)Math.Ceiling((double)totalCount / query.PageSize);
 
@@ -107,9 +99,6 @@ public class CommentService : ICommentService
         var comment = await _context.Comments
             .Where(c => c.OrganizationId == _tenantContext.OrganizationId)
             .Include(c => c.User)
-            .Include(c => c.ParentComment)
-            .Include(c => c.Replies)
-                .ThenInclude(r => r.User)
             .FirstOrDefaultAsync(c => c.Id == id);
 
         if (comment == null)
@@ -117,7 +106,7 @@ public class CommentService : ICommentService
             return null;
         }
 
-        return MapToResponseDto(comment, comment.Replies.ToList());
+        return (await WithRepliesAsync(new[] { comment })).Single();
     }
 
     public async Task<CommentResponseDto> CreateCommentAsync(CreateCommentDto createDto)
@@ -137,13 +126,18 @@ public class CommentService : ICommentService
         await _context.EnsureInCurrentTenantAsync<Activity>(createDto.ActivityId);
         await _context.EnsureInCurrentTenantAsync<Comment>(createDto.ParentCommentId);
 
+        // A reply belongs to the same lead, task and activity as the comment it answers.
+        var parent = createDto.ParentCommentId.HasValue
+            ? await _context.Comments.SingleAsync(c => c.Id == createDto.ParentCommentId)
+            : null;
+
         var comment = new Comment
         {
             Id = Guid.NewGuid(),
             Content = createDto.Content,
-            LeadId = createDto.LeadId,
-            TaskId = createDto.TaskId,
-            ActivityId = createDto.ActivityId,
+            LeadId = parent == null ? createDto.LeadId : parent.LeadId,
+            TaskId = parent == null ? createDto.TaskId : parent.TaskId,
+            ActivityId = parent == null ? createDto.ActivityId : parent.ActivityId,
             ParentCommentId = createDto.ParentCommentId,
             UserId = _tenantContext.UserId.Value,
             OrganizationId = _tenantContext.OrganizationId.Value,
@@ -204,6 +198,11 @@ public class CommentService : ICommentService
             throw new UnauthorizedAccessException("You can only delete your own comments");
         }
 
+        if (await _context.Comments.AnyAsync(c => c.ParentCommentId == id))
+        {
+            throw new InvalidOperationException("A comment that has replies cannot be deleted");
+        }
+
         await _remover.RemoveAsync(comment);
 
         _logger.LogInformation("Comment {CommentId} deleted successfully", id);
@@ -216,12 +215,10 @@ public class CommentService : ICommentService
         var comments = await _context.Comments
             .Where(c => c.OrganizationId == _tenantContext.OrganizationId && c.LeadId == leadId && c.ParentCommentId == null)
             .Include(c => c.User)
-            .Include(c => c.Replies)
-                .ThenInclude(r => r.User)
             .OrderByDescending(c => c.CreatedAt)
             .ToListAsync();
 
-        return comments.Select(c => MapToResponseDto(c, c.Replies.ToList())).ToList();
+        return await WithRepliesAsync(comments);
     }
 
     public async Task<List<CommentResponseDto>> GetCommentsByTaskIdAsync(Guid taskId)
@@ -229,12 +226,10 @@ public class CommentService : ICommentService
         var comments = await _context.Comments
             .Where(c => c.OrganizationId == _tenantContext.OrganizationId && c.TaskId == taskId && c.ParentCommentId == null)
             .Include(c => c.User)
-            .Include(c => c.Replies)
-                .ThenInclude(r => r.User)
             .OrderByDescending(c => c.CreatedAt)
             .ToListAsync();
 
-        return comments.Select(c => MapToResponseDto(c, c.Replies.ToList())).ToList();
+        return await WithRepliesAsync(comments);
     }
 
     public async Task<List<CommentResponseDto>> GetCommentsByActivityIdAsync(Guid activityId)
@@ -242,37 +237,39 @@ public class CommentService : ICommentService
         var comments = await _context.Comments
             .Where(c => c.OrganizationId == _tenantContext.OrganizationId && c.ActivityId == activityId && c.ParentCommentId == null)
             .Include(c => c.User)
-            .Include(c => c.Replies)
-                .ThenInclude(r => r.User)
             .OrderByDescending(c => c.CreatedAt)
             .ToListAsync();
 
-        return comments.Select(c => MapToResponseDto(c, c.Replies.ToList())).ToList();
+        return await WithRepliesAsync(comments);
     }
 
-    private static CommentResponseDto MapToResponseDto(Comment comment, List<Comment> allReplies)
+    /// <summary>
+    /// The comments with their replies below them, and the replies to those, oldest first.
+    /// </summary>
+    private async Task<List<CommentResponseDto>> WithRepliesAsync(IEnumerable<Comment> comments)
     {
-        var replies = allReplies
-            .Where(r => r.ParentCommentId == comment.Id)
-            .Select(r => new CommentResponseDto
-            {
-                Id = r.Id,
-                Content = r.Content,
-                EditedAt = r.EditedAt,
-                LeadId = r.LeadId,
-                TaskId = r.TaskId,
-                ActivityId = r.ActivityId,
-                ParentCommentId = r.ParentCommentId,
-                UserId = r.UserId,
-                CreatedAt = r.CreatedAt,
-                UpdatedAt = r.UpdatedAt,
-                UserName = r.User?.FullName,
-                IsEdited = r.IsEdited,
-                IsReply = r.IsReply,
-                Replies = new List<CommentResponseDto>()
-            })
-            .ToList();
+        var result = comments.Select(MapToResponseDto).ToList();
+        for (var level = result; level.Count > 0;)
+        {
+            var parents = level.ToDictionary(comment => comment.Id);
+            var replies = await _context.Comments
+                .Where(c => c.OrganizationId == _tenantContext.OrganizationId && c.ParentCommentId != null && parents.Keys.Contains(c.ParentCommentId.Value))
+                .Include(c => c.User)
+                .OrderBy(c => c.CreatedAt)
+                .ToListAsync();
 
+            level = replies.Select(MapToResponseDto).ToList();
+            foreach (var reply in level)
+            {
+                parents[reply.ParentCommentId!.Value].Replies.Add(reply);
+            }
+        }
+
+        return result;
+    }
+
+    private static CommentResponseDto MapToResponseDto(Comment comment)
+    {
         return new CommentResponseDto
         {
             Id = comment.Id,
@@ -287,9 +284,7 @@ public class CommentService : ICommentService
             UpdatedAt = comment.UpdatedAt,
             UserName = comment.User?.FullName,
             IsEdited = comment.IsEdited,
-            IsReply = comment.IsReply,
-            Replies = replies
+            IsReply = comment.IsReply
         };
     }
 }
-

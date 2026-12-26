@@ -14,7 +14,7 @@ import { DeleteLeadDialog } from '@/components/leads/DeleteLeadDialog';
 import { LeadStats } from '@/components/leads/LeadStats';
 import { LeadFiltersPanel } from '@/components/leads/LeadFiltersPanel';
 import { ActiveFiltersDisplay } from '@/components/leads/ActiveFiltersDisplay';
-import { SearchBar } from '@/components/ui/SearchBar';
+import { LeadSearch } from '@/components/leads/LeadSearch';
 import { useSignalR } from '@/hooks/useSignalR';
 import { useFilterPanel } from '@/hooks/useFilterPanel';
 import { useSavedFilters } from '@/hooks/useSavedFilters';
@@ -70,6 +70,11 @@ function LeadsPageContent() {
   
   // Récupérer les stages pour la logique Kanban
   const { data: stagesData } = useStages();
+
+  // What is found starts on the first page
+  useEffect(() => {
+    setQueryParams(prev => ({ ...prev, page: 1 }));
+  }, [filterPanel.filters]);
 
   // Load saved filters on mount
   useEffect(() => {
@@ -229,10 +234,9 @@ function LeadsPageContent() {
 
           {/* Barre de recherche principale */}
           <div className="mb-2">
-            <SearchBar
+            <LeadSearch
               value={filterPanel.filters.searchTerm}
               onChange={(value) => filterPanel.updateFilter('searchTerm', value)}
-              placeholder="Rechercher des leads par nom, email, société, notes..."
               className="max-w-4xl"
             />
           </div>

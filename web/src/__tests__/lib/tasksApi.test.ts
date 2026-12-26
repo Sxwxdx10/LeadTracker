@@ -76,6 +76,7 @@ const comment: Comment = {
   userName: 'Test User',
   createdAt: '2024-01-01T00:00:00Z',
   updatedAt: '2024-01-01T00:00:00Z',
+  replies: [],
 }
 
 describe('tasksApi', () => {
@@ -256,13 +257,13 @@ describe('tasksApi', () => {
 
   it('loads activities and comments, then mutates comments', async () => {
     mockAxiosInstance.get
-      .mockResolvedValueOnce({ data: { activities: [], totalCount: 0 } })
+      .mockResolvedValueOnce({ data: [{ id: 'act-1' }] })
       .mockResolvedValueOnce({ data: [comment] })
     mockAxiosInstance.post.mockResolvedValue({ data: comment })
     mockAxiosInstance.put.mockResolvedValue({ data: { ...comment, content: 'Updated' } })
     mockAxiosInstance.delete.mockResolvedValue({})
 
-    await expect(tasksApi.getActivities('lead-1')).resolves.toEqual({ activities: [], totalCount: 0 })
+    await expect(tasksApi.getActivities('lead-1')).resolves.toEqual([{ id: 'act-1' }])
     await expect(tasksApi.getComments('lead-1')).resolves.toEqual([comment])
     await expect(tasksApi.createComment({ content: 'Called the lead', leadId: 'lead-1' })).resolves.toEqual(comment)
     await expect(tasksApi.updateComment('c-1', { content: 'Updated' })).resolves.toMatchObject({
@@ -280,17 +281,36 @@ describe('tasksApi', () => {
     expect(mockAxiosInstance.delete).toHaveBeenCalledWith('/api/comments/c-1')
   })
 
+  it('creates, completes and deletes activities', async () => {
+    mockAxiosInstance.post.mockResolvedValue({ data: { id: 'act-1' } })
+    mockAxiosInstance.delete.mockResolvedValue({})
+    const activity = { title: 'Call Ada', type: 'Call' as const, leadId: 'lead-1' }
+
+    await expect(tasksApi.createActivity(activity)).resolves.toEqual({ id: 'act-1' })
+    await expect(tasksApi.completeActivity('act-1', { outcome: 'Signed', durationMinutes: 5 })).resolves.toEqual({ id: 'act-1' })
+    await tasksApi.deleteActivity('act-1')
+
+    expect(mockAxiosInstance.post).toHaveBeenNthCalledWith(1, '/api/activities', activity)
+    expect(mockAxiosInstance.post).toHaveBeenNthCalledWith(2, '/api/activities/act-1/complete', { outcome: 'Signed', durationMinutes: 5 })
+    expect(mockAxiosInstance.delete).toHaveBeenCalledWith('/api/activities/act-1')
+  })
+
+  it('downloads the content of an attachment', async () => {
+    const content = new Blob(['hello'])
+    mockAxiosInstance.get.mockResolvedValue({ data: content })
+
+    await expect(tasksApi.downloadAttachment('att-1')).resolves.toBe(content)
+
+    expect(mockAxiosInstance.get).toHaveBeenCalledWith('/api/attachments/att-1/download', { responseType: 'blob' })
+  })
+
   it('uploads and deletes attachments', async () => {
     const file = new File(['hello'], 'note.txt', { type: 'text/plain' })
     const attachment = {
       id: 'att-1',
-      fileName: 'note.txt',
       originalFileName: 'note.txt',
       fileSize: 5,
-      mimeType: 'text/plain',
-      filePath: '/files/note.txt',
-      leadId: 'lead-1',
-      uploadedBy: '1',
+      contentType: 'text/plain',
       uploadedByUserName: 'Test User',
       createdAt: '2024-01-01T00:00:00Z',
     }

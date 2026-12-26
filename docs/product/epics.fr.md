@@ -126,17 +126,17 @@ Le digest suit le fuseau de l’organisation, repris du navigateur à l’inscri
 
 **Outcome :** l’UI restante parle aux API live ; le produit s’appelle Relansly dans l’interface, bilingue, CAD.
 
-**Done when :** restes #46 et #49.
+**Done when :** restes #49.
 
 Déjà fait par PR #59 pour #46 : étapes, commentaires, filtres enregistrés, changement d’étape, tap-to-call, seed répétable. Pour #49 : marque pipeline temporaire, favicon, image de partage, manifeste ; indexation off sauf `NEXT_PUBLIC_ALLOW_INDEXING=true`.
 
 ### S-E04-1 — Issue #46 — suggestions de recherche
 
-L’UI n’appelle pas `GET /api/leads/search-suggestions`.
+Fait. La recherche propose des noms, emails et sociétés, sans tenir compte des majuscules.
 
 ### S-E04-2 — Issue #46 — activités et pièces jointes sur la fiche lead
 
-La fiche masque encore activités et pièces jointes.
+Fait. La fiche affiche activités, commentaires avec réponses et pièces jointes (tests API : #77).
 
 ### S-E04-3 — Issue #49 — marque UI Relansly
 

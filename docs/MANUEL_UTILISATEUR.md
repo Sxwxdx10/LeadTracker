@@ -105,9 +105,10 @@ Voir la section [Import et export](#import-et-export)
 1. Dans la liste des leads ou le tableau Kanban, cliquez sur un lead
 2. La page de détail s'ouvre avec :
    - **Onglet Détails** : Toutes les informations du lead
-   - **Onglet Notes** : Notes et commentaires
    - **Onglet Tâches** : Tâches associées au lead
-   - **Onglet Activités** : Historique des modifications
+   - **Onglet Activités** : Appels, emails, réunions et notes. Cliquez sur **"Terminer"** pour noter le résultat et la durée
+   - **Onglet Commentaires** : Commentaires et réponses. Vous pouvez modifier ou supprimer les vôtres ; un commentaire qui a des réponses ne peut pas être supprimé
+   - **Onglet Pièces jointes** : PDF, images, texte, CSV, Word, Excel ou PowerPoint, 10 Mo au maximum par fichier
 
 ### Modifier un lead
 
@@ -233,11 +234,12 @@ Dans la page **Tâches**, vous pouvez filtrer par :
 ### Recherche simple
 
 1. Dans la barre de recherche (en haut de la liste des leads), tapez :
-   - Un nom de lead
+   - Un nom ou un titre de lead
    - Un email
    - Un nom d'entreprise
-   - Un numéro de téléphone
-2. Les résultats s'affichent en temps réel
+   - Un mot des notes
+2. Les résultats s'affichent en temps réel, avec ou sans majuscules
+3. Dès deux caractères, des noms, emails et entreprises vous sont proposés : cliquez dessus, ou choisissez avec les flèches et **Entrée**
 
 ### Filtres avancés
 

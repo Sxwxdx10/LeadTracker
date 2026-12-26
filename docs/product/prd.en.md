@@ -70,7 +70,7 @@ Counter-metrics: none were chosen. OQ-P2.
 | Surface | Stays | Changes | Added | Must not change |
 | --- | --- | --- | --- | --- |
 | Auth | JWT, HttpOnly refresh cookie, access token in memory | Invitation and reset email via Brevo SMTP | — | `org_id` isolation from the JWT |
-| UI | Leads / Kanban / tasks paths | Relansly name, bilingual FR first, CAD | Search suggestions, activities, attachments ([#46](https://github.com/Sxwxdx10/LeadTracker/issues/46)) | FR/EN copy kept in sync once i18n is wired |
+| UI | Leads / Kanban / tasks paths, search suggestions, activities, attachments | Relansly name, bilingual FR first, CAD | — | FR/EN copy kept in sync once i18n is wired |
 | Ops | Local Compose, GitHub Actions CI | GHCR images; Canada OVHcloud VPS beta | Nightly off-server Postgres backup | Secrets stay out of the repo |
 | Capture | Basic CSV / Sheets import; browser screenshot OCR | Review before save | Forwarded email, voice note | Captured files stay in the tenant |
 

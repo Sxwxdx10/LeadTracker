@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Services;
@@ -260,7 +261,10 @@ public class ActivitiesController : ControllerBase
 /// </summary>
 public class CompleteActivityRequest
 {
+    [MaxLength(2000)]
     public string? Outcome { get; set; }
+
+    [Range(0, int.MaxValue)]
     public int? DurationMinutes { get; set; }
 }
 
