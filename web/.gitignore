@@ -4,5 +4,8 @@ test-results/
 playwright-report/
 playwright/.cache/
 
+# Copied from the packages by scripts/copy-ocr-files.js
+public/ocr/
+
 # pnpm
 pnpm-debug.log*

@@ -5,8 +5,8 @@
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "scripts": {
-    "dev": "next dev --turbopack -p 3000",
-    "build": "next build",
+    "dev": "node scripts/copy-ocr-files.js && next dev --turbopack -p 3000",
+    "build": "node scripts/copy-ocr-files.js && next build",
     "start": "next start",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
@@ -18,7 +18,7 @@
     "test:e2e:ui": "playwright test --ui",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "analyze": "cross-env ANALYZE=true next build",
+    "analyze": "cross-env ANALYZE=true pnpm run build",
     "analyze:report": "node scripts/analyze-bundle.js",
     "analyze:full": "pnpm run analyze:report && pnpm run analyze"
   },
@@ -37,6 +37,8 @@
     "@tanstack/react-query": "^5.8.4",
     "@tanstack/react-query-devtools": "^5.8.4",
     "@tanstack/react-virtual": "^3.13.12",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/fra": "1.0.0",
     "autoprefixer": "^10.4.16",
     "axios": "1.22.0",
     "chart.js": "^4.4.0",

@@ -553,7 +553,6 @@
     "valeurEstimee": "Estimated value ($)",
     "exLinkedinConferenceSiteWeb": "E.g. LinkedIn, conference, website...",
     "informationsSupplementaires": "More information...",
-    "erreurLorsExtractionTexte": "The text could not be extracted",
     "imageCollee": "Image pasted",
     "imageEteColleeDepuisPresse": "The image was pasted from the clipboard",
     "screenshotOcr": "Screenshot OCR",
@@ -575,10 +574,9 @@
     "formatsSupportesPngJpgJpeg": "• Supported formats: PNG, JPG, JPEG, GIF, WEBP",
     "tailleMaximaleRecommandee5Mb": "• Recommended maximum size: 5 MB",
     "preview": "Preview",
-    "confianceGlobale": "Overall confidence",
-    "confianceFaibleVeuillezVerifierAttentivement": "Low confidence. Please check the extracted data carefully.",
+    "confianceGlobale": "Reading quality: {{percent}}%",
+    "confianceFaibleVeuillezVerifierAttentivement": "The image was hard to read. Compare each field with the image.",
     "donneesExtraitesVerifiezCorrigezSi": "Extracted data - Check and correct if needed",
-    "confiance": "Confidence: {{percent}}%",
     "texteBrutExtrait": "Raw extracted text",
     "autreImage": "Another image",
     "leadCree": "lead created",
@@ -611,7 +609,9 @@
     "nomOuEntrepriseRequis": "No name and no company. Enter a name or a company to save.",
     "typeProchaineEtape": "Type",
     "captureIncertaine": "We can't tell whether the lead was saved. Check the leads list before you try again.",
-    "champTropLong": "{{field}}: {{max}} characters at most."
+    "champTropLong": "{{field}}: {{max}} characters at most.",
+    "imageNonLue": "The image could not be read. Fill in the fields yourself, or try another image.",
+    "aucuneCoordonneeTrouvee": "No contact details found in the image. Fill in the fields yourself, or try another image."
   },
   "myDay": {
     "echecChargementTaches": "The tasks could not be loaded",

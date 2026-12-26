@@ -1,4 +1,4 @@
-import Tesseract from 'tesseract.js'
+import { createWorker } from 'tesseract.js'
 import {
   autoDetectColumnMapping,
   convertRowsToLeads,
@@ -9,19 +9,17 @@ import {
 } from '@/lib/googleSheetsService'
 import {
   extractLeadFromImage,
-  extractTextFromImage,
-  normalizePhoneNumber,
   validateCapturedLead,
 } from '@/lib/ocrService'
+import { normalizePhoneNumber } from '@/lib/leadText'
 
 jest.mock('tesseract.js', () => ({
   __esModule: true,
-  default: {
-    recognize: jest.fn(),
-  },
+  OEM: { LSTM_ONLY: 1 },
+  createWorker: jest.fn(),
 }))
 
-const mockedRecognize = Tesseract.recognize as jest.Mock
+const mockedCreateWorker = createWorker as jest.Mock
 
 describe('ocrService', () => {
   beforeEach(() => {
@@ -49,129 +47,65 @@ describe('ocrService', () => {
     expect(normalizePhoneNumber('+1 (438) 526-2602')).toBe('+14385262602')
   })
 
-  it('extracts text from an image and reports recognition progress', async () => {
-    const file = new File(['img'], 'card.png', { type: 'image/png' })
+  const image = new File(['img'], 'card.png', { type: 'image/png' })
+
+  it('reads an image in French and English, with its progress and how sure the reader is', async () => {
     const onProgress = jest.fn()
-    mockedRecognize.mockImplementation(
-      async (
-        _file: File,
-        _langs: string,
-        options: { logger: (message: { status: string; progress: number }) => void }
-      ) => {
-        options.logger({ status: 'loading tesseract core', progress: 0.1 })
+    const terminate = jest.fn()
+    const recognize = jest.fn()
+    mockedCreateWorker.mockImplementation(async (_languages, _engine, options) => {
+      options.logger({ status: 'loading tesseract core', progress: 0.1 })
+      recognize.mockImplementation(async () => {
         options.logger({ status: 'recognizing text', progress: 0.42 })
-        return { data: { text: 'Ada Lovelace' } }
-      }
-    )
-
-    await expect(extractTextFromImage(file, onProgress)).resolves.toBe('Ada Lovelace')
-    expect(mockedRecognize).toHaveBeenCalledWith(file, 'eng+fra', expect.any(Object))
-    expect(onProgress).toHaveBeenCalledTimes(1)
-    expect(onProgress).toHaveBeenCalledWith(0.42)
-  })
-
-  it('extracts a full lead from OCR text', async () => {
-    const file = new File(['img'], 'card.png', { type: 'image/png' })
-    mockedRecognize.mockResolvedValue({
-      data: {
-        text: [
-          'Ada Lovelace',
-          'CTO',
-          'Analytical Engines Inc.',
-          'ada@example.com',
-          '(514) 555-1212',
-          'www.analytical.example',
-        ].join('\n'),
-      },
+        return { data: { text: 'Ada Lovelace\nCTO\nAnalytical Engines Inc.\nada@example.com\n(514) 555-1212\nwww.analytical.example\n', confidence: 88 } }
+      })
+      return { recognize, terminate }
     })
 
-    const lead = await extractLeadFromImage(file)
-
-    expect(lead.firstName).toBe('Ada')
-    expect(lead.lastName).toBe('Lovelace')
-    expect(lead.email).toBe('ada@example.com')
-    expect(lead.phoneNumber).toBe('+15145551212')
-    expect(lead.company).toBe('Analytical Engines Inc.')
-    expect(lead.jobTitle).toBe('CTO')
-    expect(lead.website).toBe('https://example.com')
-    expect(lead.rawText).toContain('Ada Lovelace')
-    expect(lead.fieldConfidence.email).toBe(0.9)
-    expect(lead.confidence).toBeGreaterThan(0.7)
-  })
-
-  it('extracts a three-part person name and an all-caps company from Maps-style text', async () => {
-    mockedRecognize.mockResolvedValue({
-      data: {
-        text: ['ACME AUTO WASH', 'Jean Luc Picard', '5143883819'].join('\n'),
+    await expect(extractLeadFromImage(image, onProgress)).resolves.toEqual({
+      lead: {
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        jobTitle: 'CTO',
+        company: 'Analytical Engines Inc.',
+        email: 'ada@example.com',
+        phoneNumber: '+15145551212',
+        website: 'https://www.analytical.example',
       },
+      text: 'Ada Lovelace\nCTO\nAnalytical Engines Inc.\nada@example.com\n(514) 555-1212\nwww.analytical.example',
+      confidence: 0.88,
     })
-
-    const lead = await extractLeadFromImage(new File(['img'], 'maps.png', { type: 'image/png' }))
-
-    expect(lead.company).toBe('ACME AUTO WASH')
-    expect(lead.firstName).toBe('Jean')
-    expect(lead.lastName).toBe('Luc Picard')
-    expect(lead.phoneNumber).toBe('+15143883819')
+    expect(mockedCreateWorker).toHaveBeenCalledWith('eng+fra', 1, expect.objectContaining({ langPath: '/ocr', corePath: '/ocr' }))
+    expect(recognize).toHaveBeenCalledWith(image)
+    expect(onProgress.mock.calls).toEqual([[0.42]])
+    expect(terminate).toHaveBeenCalledTimes(1)
   })
 
-  it('uses a mixed-case business keyword line as the company', async () => {
-    mockedRecognize.mockResolvedValue({
-      data: {
-        text: 'Downtown Consultant Service Shop\nCall 514-388-3819',
-      },
+  it('finds nothing in an image without text', async () => {
+    mockedCreateWorker.mockResolvedValue({ recognize: async () => ({ data: { text: '\n\n', confidence: 95 } }), terminate: jest.fn() })
+    await expect(extractLeadFromImage(image)).resolves.toEqual({ lead: {}, text: '', confidence: 0 })
+  })
+
+  it('fails when the reader crashes, cannot load a language, or stops', async () => {
+    mockedCreateWorker.mockRejectedValue(new Error('worker crashed'))
+    await expect(extractLeadFromImage(image)).rejects.toThrow('worker crashed')
+
+    // Tesseract only calls its errorHandler then: its own promise never settles
+    mockedCreateWorker.mockImplementation((_languages, _engine, options) => {
+      options.errorHandler('no language')
+      return new Promise(() => {})
     })
+    await expect(extractLeadFromImage(image)).rejects.toBe('no language')
 
-    const lead = await extractLeadFromImage(new File(['img'], 'shop.png', { type: 'image/png' }))
-
-    expect(lead.company).toBe('Downtown Consultant Service Shop')
-  })
-
-  it('skips phone, email, URL, and numeric lines when looking for a name', async () => {
-    mockedRecognize.mockResolvedValue({
-      data: {
-        text: [
-          '514-388-3819',
-          'info@shop.example',
-          'https://shop.example',
-          '123 456',
-          'Marie Curie',
-        ].join('\n'),
-      },
-    })
-
-    const lead = await extractLeadFromImage(new File(['img'], 'skip.png', { type: 'image/png' }))
-
-    expect(lead.firstName).toBe('Marie')
-    expect(lead.lastName).toBe('Curie')
-    expect(lead.email).toBe('info@shop.example')
-  })
-
-  it('returns empty extracted fields when OCR text has no contact data', async () => {
-    mockedRecognize.mockResolvedValue({ data: { text: '\n\n' } })
-
-    const lead = await extractLeadFromImage(new File(['img'], 'blank.png', { type: 'image/png' }))
-
-    expect(lead.email).toBeUndefined()
-    expect(lead.phoneNumber).toBeUndefined()
-    expect(lead.firstName).toBeUndefined()
-    expect(lead.company).toBeUndefined()
-    expect(lead.confidence).toBe(0)
-  })
-
-  it('wraps OCR failures with a readable error', async () => {
-    mockedRecognize.mockRejectedValue(new Error('worker crashed'))
-
-    await expect(
-      extractLeadFromImage(new File(['img'], 'bad.png', { type: 'image/png' }))
-    ).rejects.toThrow('Failed to extract text from image: worker crashed')
-  })
-
-  it('wraps non-Error OCR failures', async () => {
-    mockedRecognize.mockRejectedValue('boom')
-
-    await expect(
-      extractLeadFromImage(new File(['img'], 'bad.png', { type: 'image/png' }))
-    ).rejects.toThrow('Failed to extract text from image: Unknown error')
+    jest.useFakeTimers()
+    try {
+      mockedCreateWorker.mockReturnValue(new Promise(() => {}))
+      const reading = expect(extractLeadFromImage(image)).rejects.toThrow('no progress')
+      await jest.advanceTimersByTimeAsync(60_000)
+      await reading
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('needs a name or a company to save a captured lead, and a valid email and phone when there are any', () => {

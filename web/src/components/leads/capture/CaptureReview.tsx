@@ -13,13 +13,11 @@ import { leadsApi } from '@/lib/api';
 import { isRefusal } from '@/lib/requestErrors';
 import { nextWorkingDay, toDueDate } from '@/lib/dueDate';
 import { t } from '@/lib/i18nScreens';
-import { normalizePhoneNumber, normalizeWebsite, validateCapturedLead } from '@/lib/ocrService';
+import { normalizePhoneNumber, normalizeWebsite } from '@/lib/leadText';
+import { validateCapturedLead } from '@/lib/ocrService';
 import { usersApi, type SimpleUser } from '@/lib/usersApi';
+import type { CapturedField, CapturedLead } from '@/types/lead';
 import type { TaskType } from '@/types/task';
-
-export const CAPTURED_FIELDS = ['firstName', 'lastName', 'company', 'jobTitle', 'email', 'phoneNumber', 'website'] as const;
-export type CapturedField = (typeof CAPTURED_FIELDS)[number];
-export type CapturedLead = Partial<Record<CapturedField, string>>;
 
 const FIELDS: { name: CapturedField; type: string; maxLength: number; readonly label: string }[] = [
   { name: 'firstName', type: 'text', maxLength: 100, get label() { return t('common.prenom2'); } },
@@ -34,9 +32,9 @@ const FIELDS: { name: CapturedField; type: string; maxLength: number; readonly l
 /** The filled fields, as they are saved */
 function fieldsToSave(lead: CapturedLead): CapturedLead {
   const fields: CapturedLead = {};
-  for (const field of CAPTURED_FIELDS) {
-    const value = lead[field]?.trim();
-    if (value) fields[field] = value;
+  for (const { name } of FIELDS) {
+    const value = lead[name]?.trim();
+    if (value) fields[name] = value;
   }
   if (fields.phoneNumber) fields.phoneNumber = normalizePhoneNumber(fields.phoneNumber) ?? fields.phoneNumber;
   if (fields.website) fields.website = normalizeWebsite(fields.website);
@@ -58,12 +56,11 @@ const SELECT_CLASS =
 interface CaptureReviewProps {
   /** What was read from the source. The user can change all of it. */
   extracted: CapturedLead;
-  fieldConfidence?: Partial<Record<string, number>> | undefined;
   /** The text or the transcript the fields come from */
   sourceText?: string | undefined;
   /** Where the lead comes from, as saved on the lead */
   source: string;
-  /** The source itself, such as the image, shown above the fields */
+  /** The source itself, such as the image, shown beside the fields, or above them on a phone */
   children?: React.ReactNode;
   /** Goes back to the choice of a source */
   restart: { label: string; onClick: () => void };
@@ -75,7 +72,7 @@ interface CaptureReviewProps {
  * The last step of every capture: the fields, the source they come from, and the next step.
  * Nothing is saved before the user confirms; then the lead and its task are saved together.
  */
-export function CaptureReview({ extracted, fieldConfidence, sourceText, source, children, restart, onSaved, onCancel }: CaptureReviewProps) {
+export function CaptureReview({ extracted, sourceText, source, children, restart, onSaved, onCancel }: CaptureReviewProps) {
   const id = useId();
   const toast = useToast();
   const { user } = useAuth();
@@ -143,30 +140,24 @@ export function CaptureReview({ extracted, fieldConfidence, sourceText, source, 
   };
 
   return (
-    <form onSubmit={handleConfirm} noValidate className="space-y-6">
-      {children}
-
+    <form onSubmit={handleConfirm} noValidate className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="space-y-3 lg:sticky lg:top-0 lg:self-start">{children}</div>
+      <div className="space-y-6">
       <fieldset disabled={saving} className="space-y-4">
         <legend className="font-medium text-gray-900">{t('leads.donneesExtraitesVerifiezCorrigezSi')}</legend>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {FIELDS.map((field) => {
-            const confidence = fieldConfidence?.[field.name];
-            return (
-              <div key={field.name}>
-                <Label htmlFor={`${id}-${field.name}`}>{field.label}</Label>
-                <Input
-                  id={`${id}-${field.name}`}
-                  type={field.type}
-                  maxLength={field.maxLength}
-                  value={lead[field.name] ?? ''}
-                  onChange={(event) => setLead((current) => ({ ...current, [field.name]: event.target.value }))}
-                />
-                {!!confidence && (
-                  <p className="mt-1 text-xs text-gray-500">{t('leads.confiance', { percent: Math.round(confidence * 100) })}</p>
-                )}
-              </div>
-            );
-          })}
+          {FIELDS.map((field) => (
+            <div key={field.name}>
+              <Label htmlFor={`${id}-${field.name}`}>{field.label}</Label>
+              <Input
+                id={`${id}-${field.name}`}
+                type={field.type}
+                maxLength={field.maxLength}
+                value={lead[field.name] ?? ''}
+                onChange={(event) => setLead((current) => ({ ...current, [field.name]: event.target.value }))}
+              />
+            </div>
+          ))}
         </div>
         {sourceText && (
           <div>
@@ -222,6 +213,7 @@ export function CaptureReview({ extracted, fieldConfidence, sourceText, source, 
             {t('leads.confirmerEnregistrer')}
           </Button>
         </div>
+      </div>
       </div>
     </form>
   );

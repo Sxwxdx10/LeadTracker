@@ -32,7 +32,7 @@ export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalP
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+      <DialogContent className="w-[min(56rem,90vw)] max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>{t('leads.creerLeads')}</DialogTitle>
           <p className="text-sm text-gray-500 mt-1">

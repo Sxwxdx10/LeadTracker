@@ -22,6 +22,7 @@ const eslintConfig = [
       'playwright-report/**',
       'test-results/**',
       'next-env.d.ts',
+      'public/ocr/**',
     ],
   },
   ...compat.extends('next/core-web-vitals', 'plugin:@typescript-eslint/recommended'),
