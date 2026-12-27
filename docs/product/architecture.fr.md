@@ -170,13 +170,13 @@ Versions lues dans le dépôt le 2026-12-23, pas une recommandation de mise à j
 
 | Name | Version |
 | --- | --- |
-| .NET | net8.0 |
-| EF Core / Npgsql | 8.0.0 |
+| .NET | net10.0 |
+| EF Core / Npgsql | 10.0.16 / 10.0.4 |
 | PostgreSQL (Compose / CI) | 15 |
-| Hangfire.AspNetCore | 1.8.6 |
-| Hangfire.PostgreSql | 1.20.6 |
-| Serilog.AspNetCore | 8.0.0 |
-| StackExchange.Redis | 2.7.10 |
+| Hangfire.AspNetCore | 1.8.25 |
+| Hangfire.PostgreSql | 1.21.1 |
+| Serilog.AspNetCore | 10.0.0 |
+| StackExchange.Redis | 2.7.33 |
 | Next.js | 15.5.31 |
 | React | 19.3.1 |
 | Node (web engines) | >=20.19.0 |

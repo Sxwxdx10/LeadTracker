@@ -17,7 +17,7 @@ using Serilog;
 using Serilog.Events;
 using Hangfire;
 using Hangfire.PostgreSql;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using System.Reflection;
 using FluentValidation;
 using MediatR;
@@ -93,19 +93,9 @@ try
             Scheme = "Bearer"
         });
         
-        c.AddSecurityRequirement(new OpenApiSecurityRequirement
+        c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
         {
-            {
-                new OpenApiSecurityScheme
-                {
-                    Reference = new OpenApiReference
-                    {
-                        Type = ReferenceType.SecurityScheme,
-                        Id = "Bearer"
-                    }
-                },
-                Array.Empty<string>()
-            }
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = new List<string>()
         });
         
         // Include XML comments
@@ -244,7 +234,7 @@ try
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
         options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-        options.KnownNetworks.Clear();
+        options.KnownIPNetworks.Clear();
         options.KnownProxies.Clear();
         var knownProxy = builder.Configuration["ForwardedHeaders:KnownProxy"];
         if (!string.IsNullOrWhiteSpace(knownProxy) && System.Net.IPAddress.TryParse(knownProxy, out var proxyAddress))
@@ -520,6 +510,7 @@ try
             if (!app.Environment.IsEnvironment("Testing"))
             {
                 logger.LogInformation("Applying database migrations...");
+                context.Database.SetCommandTimeout(TimeSpan.FromMinutes(5)); // It waits for a backup that is running
                 await context.Database.MigrateAsync();
                 logger.LogInformation("Database migrations applied successfully.");
                 

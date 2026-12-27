@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  DOTNET_VERSION: '8.0.x'
+  DOTNET_VERSION: '10.0.x'
   NODE_VERSION: '24.x'
   # In a called workflow, github.event_name is the caller's event.
   ALL_BROWSERS: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}

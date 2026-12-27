@@ -93,7 +93,7 @@ public class AttachmentsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> UploadAttachment(
-        [FromForm] IFormFile file,
+        IFormFile file,
         [FromForm, MaxLength(500)] string? description = null,
         [FromForm] Guid? leadId = null,
         [FromForm] Guid? taskId = null,

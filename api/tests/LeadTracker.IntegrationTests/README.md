@@ -79,7 +79,7 @@ une pièce jointe : un nouveau champ doit y être ajouté volontairement.
 
 - Docker Desktop en cours d'exécution
 - Docker Compose installé
-- .NET 8 SDK
+- .NET 10 SDK
 
 ### Scripts Disponibles
 

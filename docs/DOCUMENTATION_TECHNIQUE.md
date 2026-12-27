@@ -69,7 +69,7 @@ Relansly est une application web de gestion de leads (prospects) conçue pour le
 └──────────────────┬──────────────────────────────┘
                    │
 ┌──────────────────▼──────────────────────────────┐
-│      Backend API (ASP.NET Core 8)                │
+│      Backend API (ASP.NET Core 10)               │
 │  Controllers → Services → Repositories → DB      │
 └──────┬──────────────────────┬────────────────────┘
        │                      │
@@ -98,9 +98,9 @@ Relansly est une application web de gestion de leads (prospects) conçue pour le
 
 | Technologie | Version | Usage |
 |------------|---------|-------|
-| .NET | 8.0 | Framework principal |
-| ASP.NET Core | 8.0 | API REST |
-| Entity Framework Core | 8.0 | ORM |
+| .NET | 10.0 | Framework principal |
+| ASP.NET Core | 10.0 | API REST |
+| Entity Framework Core | 10.0 | ORM |
 | PostgreSQL | 15 | Base de données |
 | Hangfire | 1.8+ | Jobs en arrière-plan |
 | Serilog | 3.1+ | Logging structuré |
@@ -452,9 +452,9 @@ Dashboard Hangfire accessible à `/hangfire` (admin uniquement) :
 
 ```dockerfile
 # API
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 # ... build ...
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 # ... runtime ...
 
 # Web
