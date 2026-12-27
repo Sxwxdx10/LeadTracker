@@ -227,6 +227,12 @@ try
             var allowedOrigins = builder.Configuration.GetSection("CORS:AllowedOrigins").Get<string[]>() 
                 ?? new[] { "http://localhost:3000", "https://localhost:3000", "http://localhost:3001", "https://localhost:3001" };
             
+            // The developers' own addresses are in appsettings.json: a deployed API must not trust them
+            if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing") && !builder.Environment.IsEnvironment("Test"))
+            {
+                allowedOrigins = allowedOrigins.Where(origin => !new Uri(origin).IsLoopback).ToArray();
+            }
+
             // Always use WithOrigins to allow credentials (required for SignalR)
             policy.WithOrigins(allowedOrigins)
                   .AllowAnyMethod()
@@ -460,25 +466,29 @@ try
             });
         }
 
-        RecurringJob.AddOrUpdate<ITaskReminderService>(
+        // From the services: the static RecurringJob has no storage until the dashboard is mapped,
+        // so without the dashboard the API would stop here
+        var recurringJobs = app.Services.GetRequiredService<IRecurringJobManager>();
+
+        recurringJobs.AddOrUpdate<ITaskReminderService>(
             "check-overdue-tasks",
             service => service.CheckOverdueTasksAsync(),
             "*/15 * * * *" // Every 15 minutes
         );
 
-        RecurringJob.AddOrUpdate<ITaskReminderService>(
+        recurringJobs.AddOrUpdate<ITaskReminderService>(
             "process-recurring-tasks",
             service => service.ProcessRecurringTasksAsync(),
             "0 0 * * *" // Daily at midnight UTC
         );
 
-        RecurringJob.AddOrUpdate<ITaskReminderService>(
+        recurringJobs.AddOrUpdate<ITaskReminderService>(
             "daily-digest",
             service => service.SendDailyDigestAsync(),
             "*/15 * * * *" // Each organization gets it once, at 7:00 in its time zone
         );
 
-        RecurringJob.AddOrUpdate<INotificationService>(
+        recurringJobs.AddOrUpdate<INotificationService>(
             "cleanup-old-notifications",
             service => service.DeleteOldReadNotificationsAsync(30),
             "0 2 * * *" // Daily at 2:00 AM UTC

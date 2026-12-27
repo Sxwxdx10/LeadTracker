@@ -1,0 +1,17 @@
+{$DOMAIN} {
+	encode zstd gzip
+	header >Strict-Transport-Security "max-age=31536000"
+
+	# A 10 MB file plus the rest of its form
+	request_body {
+		max_size 11MB
+	}
+
+	@api path /api/* /kanbanhub /kanbanhub/* /health
+	handle @api {
+		reverse_proxy api:8080
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

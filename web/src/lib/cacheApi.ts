@@ -2,6 +2,7 @@
 
 import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { cacheUtils, CacheOptions } from '@/hooks/useCache';
+import { API_BASE_URL } from '@/lib/apiUrl';
 
 // Configuration des tags de cache
 export const CACHE_TAGS = {
@@ -43,7 +44,7 @@ class CachedApiClient {
   private baseURL: string;
   private defaultHeaders: Record<string, string>;
 
-  constructor(baseURL: string = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080') {
+  constructor(baseURL: string = API_BASE_URL) {
     this.baseURL = baseURL;
     this.defaultHeaders = {
       'Content-Type': 'application/json',

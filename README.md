@@ -479,6 +479,10 @@ pnpm install
 - **Proxy**: Nginx
 - **Email**: MailHog (développement)
 
+## Mise en ligne
+
+Le serveur, le https, les mises à jour, les sauvegardes et la restauration sont décrits dans [`deploy/README.md`](deploy/README.md).
+
 ## Documentation
 
 - [Issues détaillées](docs/issues/detailed-backlog.md) - Backlog complet avec critères d'acceptation

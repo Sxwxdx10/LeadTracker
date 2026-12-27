@@ -1,9 +1,7 @@
 import axios from 'axios';
 import { TaskQueryParams, CreateTaskDto, UpdateTaskDto, Task, PaginatedTasksResponse, Activity, CreateActivityDto, CompleteActivityDto, Comment, CreateCommentDto, UpdateCommentDto, Attachment, UploadAttachmentDto } from '@/types/task';
 import { tokenUtils } from '@/lib/auth';
-
-// Configuration de l'API
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+import { API_BASE_URL } from '@/lib/apiUrl';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,

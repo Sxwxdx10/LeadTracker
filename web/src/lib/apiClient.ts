@@ -1,8 +1,7 @@
 import { authApi, tokenUtils } from '@/lib/auth';
+import { API_BASE_URL } from '@/lib/apiUrl';
 
 // Simple API client wrapper for fetch requests
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
-
 export async function apiRequest<T>(
   endpoint: string,
   options?: RequestInit

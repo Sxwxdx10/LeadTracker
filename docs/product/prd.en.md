@@ -214,7 +214,7 @@ Saved for this epic:
 | OQ-P6 | Server OCR if browser Tesseract fails (#53) | E05 | If the failure is observed |
 | OQ-P7 | Voice transcription (#56): OVHcloud AI Endpoints, in the European Union | Owner | Decided 26 December 2026 |
 | OQ-P8 | Off-server backup destination | E02 | Before the beta gate |
-| OQ-P9 | TLS proxy name (Nginx exists locally) | E02 | Before beta deploy |
+| OQ-P9 | TLS proxy: `deploy/` uses Caddy, to be confirmed | E02 | Before beta deploy |
 | OQ-P11 | Application Insights in beta, or Serilog logs only | E02 | Before the VPS |
 | OQ-P12 | Should full-browser e2e on `main` get its own GitHub issue? | Owner | Before E01 |
 

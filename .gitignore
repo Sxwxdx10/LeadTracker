@@ -27,6 +27,7 @@ obj/
 .env
 .env.local
 .env.*.local
+deploy/backup.env
 
 # Local-only docs
 INTERVIEW_PREPARATION.md

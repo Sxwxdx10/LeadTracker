@@ -38,8 +38,9 @@ USER appuser
 # Copy published application
 COPY --from=publish /app/publish .
 
-# Create directories for logs and uploads
-RUN mkdir -p logs uploads
+# Create the directories a deployment keeps in volumes: a new volume takes their owner. The keys sign
+# the password reset links, which would stop working at every update without them.
+RUN mkdir -p logs uploads /home/appuser/.aspnet/DataProtection-Keys
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

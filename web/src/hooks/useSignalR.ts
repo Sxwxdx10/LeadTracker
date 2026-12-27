@@ -8,6 +8,7 @@ import { KanbanLead, KanbanColumn, KanbanMetrics } from '@/types/kanban';
 import toast from 'react-hot-toast';
 import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
 import { t } from '@/lib/i18nScreens';
+import { API_BASE_URL } from '@/lib/apiUrl';
 
 export const useSignalR = () => {
   const connectionRef = useRef<HubConnection | null>(null);
@@ -24,7 +25,7 @@ export const useSignalR = () => {
     const startConnection = async () => {
       try {
         const connection = new HubConnectionBuilder()
-          .withUrl(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/kanbanhub`, {
+          .withUrl(`${API_BASE_URL}/kanbanhub`, {
             accessTokenFactory: () => {
               return tokenUtils.getAccessToken() || '';
             },
