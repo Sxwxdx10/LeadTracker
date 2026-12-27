@@ -96,11 +96,8 @@ export const usersApi = {
   },
 
   // Activer/désactiver un utilisateur
-  toggleUserStatus: async (id: string, isActive: boolean): Promise<User> => {
-    const response: AxiosResponse<User> = await apiClient.patch(`/api/users/${id}/status`, {
-      isActive,
-    });
-    return response.data;
+  toggleUserStatus: async (id: string, isActive: boolean): Promise<void> => {
+    await apiClient.put(`/api/users/${id}/status`, { isActive });
   },
 
   // Supprimer un utilisateur
@@ -133,13 +130,14 @@ export const usersApi = {
   },
 
   // Mettre à jour les rôles d'un utilisateur
-  updateUserRoles: async (id: string, roles: string[]): Promise<User> => {
-    const response: AxiosResponse<User> = await apiClient.patch(`/api/users/${id}/roles`, {
-      roles,
-    });
-    return response.data;
+  updateUserRoles: async (id: string, roles: string[]): Promise<void> => {
+    await apiClient.put(`/api/users/${id}/roles`, { roles });
   },
 
+  // Supprimer définitivement son propre compte, et l'organisation si l'utilisateur a accepté de la supprimer aussi
+  deleteCurrentUser: async (password: string, deleteOrganization: boolean): Promise<void> => {
+    await apiClient.delete('/api/users/me', { data: { password, deleteOrganization } });
+  },
 };
 
 export default usersApi;

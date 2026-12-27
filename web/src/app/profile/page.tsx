@@ -11,6 +11,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
 import { usersApi } from '@/lib/users-api';
 import { useToast } from '@/hooks/useToast';
+import { DeleteAccountSection } from '@/components/users/DeleteAccountSection';
 import { t } from '@/lib/i18nScreens';
 
 interface ProfileFormData {
@@ -429,6 +430,8 @@ export default function ProfilePage() {
                   </div>
                 )}
               </div>
+
+              <DeleteAccountSection target="account" organizationName={organization?.name} />
             </TabsContent>
 
             {/* Onglet Mot de passe */}

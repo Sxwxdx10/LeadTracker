@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using LeadTracker.Core.Entities;
+using LeadTracker.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,6 +36,7 @@ public class DeactivatedUserTests : TwoOrganizationsTest
     [Fact]
     public async Task DeactivatedAdmin_CannotReactivateItself()
     {
+        (await SetRolesAsync(First.Member, "Admin")).StatusCode.Should().Be(HttpStatusCode.OK, "another admin has to remain");
         (await SetActiveAsync(First.Admin, First.Admin, false)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         var answer = await SetActiveAsync(First.Admin, First.Admin, true);
@@ -43,6 +45,58 @@ public class DeactivatedUserTests : TwoOrganizationsTest
         await using var context = Fixture.CreateUnfilteredContext();
         (await context.Users.SingleAsync(user => user.Id == First.Admin.Account.Id)).IsActive.Should().BeFalse();
         (await context.BusinessUsers.SingleAsync(user => user.Id == First.Admin.BusinessUser.Id)).IsActive.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TheLastActiveAdmin_CanNeitherBeDeactivatedNorDemoted()
+    {
+        await SetRolesAsync(First.Member, "Admin");
+        (await SetActiveAsync(First.Admin, First.Member, false)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await SetActiveAsync(First.Admin, First.Admin, false)).StatusCode.Should().Be(HttpStatusCode.Conflict, "the other admin is deactivated");
+        var demoted = await SetRolesAsync(First.Admin, "User");
+        demoted.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await demoted.Content.ReadAsStringAsync()).Should().Contain("lastAdmin");
+
+        await using var context = Fixture.CreateUnfilteredContext();
+        (await context.ActiveAdmins(First.Id).Select(admin => admin.Id).ToListAsync()).Should().Equal(First.Admin.BusinessUser.Id);
+    }
+
+    [Fact]
+    public async Task AnUnknownRole_LeavesTheRolesAsTheyWere()
+    {
+        (await SetRolesAsync(First.Member, "Nothing")).IsSuccessStatusCode.Should().BeFalse();
+
+        await using var context = Fixture.CreateUnfilteredContext();
+        (await context.UserRoles.CountAsync(role => role.UserId == First.Member.Account.Id)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task WorkCannotBeGivenToADeactivatedUser()
+    {
+        using var client = Fixture.CreateClient(First.Admin);
+        object Lead(string title) => new
+        {
+            title, company = "Company", status = "Open", stageId = First.Stage.Id, assignedUserId = First.Member.BusinessUser.Id, currency = "CAD", probability = 50
+        };
+        object Work(string title) => new
+        {
+            title, type = "Call", priority = "Medium", dueDate = DateTime.UtcNow.AddDays(1), assignedUserId = First.Member.BusinessUser.Id
+        };
+        (await client.PostAsJsonAsync("/api/leads", Lead("Before"))).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await client.PostAsJsonAsync("/api/tasks", Work("Before"))).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        await SetActiveAsync(First.Admin, First.Member, false);
+
+        (await client.PostAsJsonAsync("/api/leads", Lead("After"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await client.PostAsJsonAsync("/api/tasks", Work("After"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await client.PutAsJsonAsync($"/api/leads/{First.Lead.Id}", Lead("Renamed"))).StatusCode.Should().Be(HttpStatusCode.OK, "it was already theirs");
+    }
+
+    private async Task<HttpResponseMessage> SetRolesAsync(SeededUser user, string role)
+    {
+        using var client = Fixture.CreateClient(First.Admin);
+        return await client.PutAsJsonAsync($"/api/users/{user.BusinessUser.Id}/roles", new { roles = new[] { role } });
     }
 
     private async Task SetPasswordAsync(SeededUser user)

@@ -90,7 +90,7 @@ Same Brevo SMTP as the digest. MailKit EmailService already exists. MailHog loca
 
 ### S-E02-6 — Issue #47 — user account deletion
 
-A user still cannot delete their own account. Organization delete deactivates the tenant.
+Done: a user deletes their own account from their profile, and an administrator deletes the organization from its settings, with all its data and files. Both ask for the password.
 
 ## E03 — Reminders and digest
 

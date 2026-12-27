@@ -96,7 +96,7 @@ public class LeadImportService : ILeadImportService
     private async Task<ImportResultDto> ImportFileAsync(Stream fileStream, string fileName, ImportSource source, CsvMappingDto mapping)
     {
         await _context.EnsureInCurrentTenantAsync<Stage>(mapping.DefaultStageId);
-        await _context.EnsureInCurrentTenantAsync<User>(mapping.NextStep?.AssignedUserId);
+        await _context.EnsureCanBeAssignedAsync(mapping.NextStep?.AssignedUserId);
 
         var history = NewHistory(fileName, source);
         var timeZone = await FindTimeZoneAsync(mapping.NextStep?.TimeZone);
@@ -442,7 +442,7 @@ public class LeadImportService : ILeadImportService
         }
         foreach (var userId in leads.Select(lead => lead.AssignedUserId).Distinct())
         {
-            await _context.EnsureInCurrentTenantAsync<User>(userId);
+            await _context.EnsureCanBeAssignedAsync(userId);
         }
 
         var lines = leads.Select((lead, index) => new ImportLine(index + 1, lead, null, new Dictionary<string, string>

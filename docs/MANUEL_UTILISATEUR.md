@@ -379,7 +379,6 @@ Dans **Paramètres** > **Utilisateurs**, vous pouvez :
 - Voir la liste de tous les utilisateurs
 - Modifier le rôle d'un utilisateur
 - Désactiver un utilisateur (il ne pourra plus se connecter)
-- Supprimer un utilisateur (⚠️ action irréversible)
 
 ### Rôles et permissions
 
@@ -392,7 +391,7 @@ Dans **Paramètres** > **Utilisateurs**, vous pouvez :
 
 #### Administrateur
 - Toutes les permissions utilisateur
-- Gérer les utilisateurs (inviter, modifier, supprimer)
+- Gérer les utilisateurs (inviter, modifier, désactiver)
 - Modifier les paramètres de l'organisation
 - Personnaliser le pipeline
 - Accéder aux paramètres avancés
@@ -411,6 +410,18 @@ Dans **Paramètres** > **Utilisateurs**, vous pouvez :
    - Mot de passe
    - Photo de profil
 4. Cliquez sur **"Enregistrer"**
+
+### Supprimer son compte
+
+1. Ouvrez votre **Profil**, cliquez sur **"Options du compte"**, puis sur **"Supprimer mon compte"**
+2. Entrez votre mot de passe
+
+Votre nom, votre email et vos notifications sont effacés pour toujours. Ce que vous avez ajouté reste à l'organisation, sous le nom « Compte supprimé ». Vos leads en cours, vos activités prévues et vos tâches à faire passent à un administrateur.
+
+- Si vous êtes le seul administrateur, nommez-en d'abord un autre dans **Paramètres** > **Organisation** > **Membres**.
+- Si vous êtes la dernière personne, l'organisation est supprimée avec votre compte, après une deuxième confirmation, avec votre mot de passe.
+
+Un administrateur peut aussi supprimer toute l'organisation, avec ses données et ses comptes, dans **Paramètres** > **Organisation** > **"Options de l'organisation"**.
 
 ### Paramètres de l'organisation
 

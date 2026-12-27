@@ -30,7 +30,7 @@ public class MonitoringService : IMonitoringService
         try
         {
             var totalLeads = await _context.Leads.CountAsync();
-            var totalUsers = await _context.BusinessUsers.CountAsync();
+            var totalUsers = await _context.BusinessUsers.CountAsync(u => u.IdentityUserId != null);
             var tenantId = _context.BusinessUsers.Select(u => (Guid?)u.OrganizationId).FirstOrDefault();
             var totalOrganizations = tenantId == null
                 ? 0

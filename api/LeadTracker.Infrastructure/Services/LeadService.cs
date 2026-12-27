@@ -163,7 +163,7 @@ public class LeadService : ILeadService
     {
         var assignedUserId = request.NextStep.AssignedUserId ?? _tenantContext.UserId
             ?? throw new InvalidOperationException("User context is not available");
-        await _context.EnsureInCurrentTenantAsync<User>(assignedUserId);
+        await _context.EnsureCanBeAssignedAsync(assignedUserId);
         var lead = await BuildLeadAsync(request.Lead);
 
         var nextStep = await _taskService.CreateTaskWithLeadAsync(new CreateTaskDto
@@ -186,7 +186,7 @@ public class LeadService : ILeadService
 
         var stage = await _context.GetStagesForCurrentTenant().FirstOrDefaultAsync(s => s.Id == createDto.StageId)
             ?? throw new RecordNotFoundException(nameof(Stage), createDto.StageId);
-        await _context.EnsureInCurrentTenantAsync<User>(createDto.AssignedUserId);
+        await _context.EnsureCanBeAssignedAsync(createDto.AssignedUserId);
 
         return new Lead
         {
@@ -232,7 +232,10 @@ public class LeadService : ILeadService
         {
             await _context.EnsureInCurrentTenantAsync<Stage>(updateDto.StageId);
         }
-        await _context.EnsureInCurrentTenantAsync<User>(updateDto.AssignedUserId);
+        if (updateDto.AssignedUserId != lead.AssignedUserId)
+        {
+            await _context.EnsureCanBeAssignedAsync(updateDto.AssignedUserId);
+        }
 
         // Get all stages for the organization to enable status-stage synchronization
         var organizationId = _tenantContext.OrganizationId;
@@ -966,7 +969,7 @@ public class LeadService : ILeadService
     private async Task<List<AutocompleteSuggestion>> GetOwnerSuggestions(string query, int limit)
     {
         return await _context.BusinessUsers
-            .Where(u => u.OrganizationId == _tenantContext.OrganizationId)
+            .Where(u => u.OrganizationId == _tenantContext.OrganizationId && (u.IsActive || u.IdentityUserId != null))
             .Where(u => u.FirstName.ToLower().Contains(query) || 
                        u.LastName.ToLower().Contains(query) || 
                        u.Email.ToLower().Contains(query))

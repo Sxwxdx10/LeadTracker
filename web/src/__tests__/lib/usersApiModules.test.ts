@@ -224,12 +224,12 @@ describe('users-api', () => {
       })
     mockedApi.delete.mockResolvedValue({ data: { message: 'Invitation cancelled' } })
     mockedApi.post.mockResolvedValue({ data: { message: 'Invitation resent' } })
-    mockedApi.put.mockResolvedValue({
-      data: { id: 'user-1', firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', fullName: 'Ada Lovelace', roles: ['admin'] },
-    })
-    mockedApi.patch
-      .mockResolvedValueOnce({ data: { ...user, isActive: false } })
+    mockedApi.put
+      .mockResolvedValueOnce({
+        data: { id: 'user-1', firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', fullName: 'Ada Lovelace', roles: ['admin'] },
+      })
       .mockResolvedValueOnce({ data: { ...user, roles: ['viewer'] } })
+    mockedApi.patch.mockResolvedValueOnce({ data: { ...user, isActive: false } })
 
     await expect(usersApi.getPendingInvitations()).resolves.toEqual([
       { id: 'inv-1', email: 'grace@example.com' },
@@ -239,7 +239,7 @@ describe('users-api', () => {
     await expect(usersApi.updateCurrentUser({ firstName: 'Ada' })).resolves.toMatchObject({
       firstName: 'Ada',
     })
-    await expect(usersApi.toggleUserStatus('user-1', false)).resolves.toMatchObject({ isActive: false })
+    await usersApi.toggleUserStatus('user-1', false)
     await expect(usersApi.getUserStats()).resolves.toEqual({
       totalUsers: 4,
       activeUsers: 3,
@@ -250,16 +250,14 @@ describe('users-api', () => {
       { id: 'Admin', name: 'Admin', displayName: 'Administrateur', permissions: [] },
       { id: 'User', name: 'User', displayName: 'Utilisateur', permissions: [] },
     ])
-    await expect(usersApi.updateUserRoles('user-1', ['viewer'])).resolves.toMatchObject({
-      roles: ['viewer'],
-    })
+    await usersApi.updateUserRoles('user-1', ['viewer'])
 
     expect(mockedApi.get).toHaveBeenCalledWith('/api/users/invitations')
     expect(mockedApi.delete).toHaveBeenCalledWith('/api/users/invitations/inv-1')
     expect(mockedApi.post).toHaveBeenCalledWith('/api/users/invitations/inv-1/resend')
     expect(mockedApi.put).toHaveBeenCalledWith('/api/users/me', { firstName: 'Ada' })
-    expect(mockedApi.patch).toHaveBeenCalledWith('/api/users/user-1/status', { isActive: false })
-    expect(mockedApi.patch).toHaveBeenCalledWith('/api/users/user-1/roles', { roles: ['viewer'] })
+    expect(mockedApi.put).toHaveBeenCalledWith('/api/users/user-1/status', { isActive: false })
+    expect(mockedApi.put).toHaveBeenCalledWith('/api/users/user-1/roles', { roles: ['viewer'] })
   })
 
   it('falls back to default stats and roles when those endpoints fail', async () => {

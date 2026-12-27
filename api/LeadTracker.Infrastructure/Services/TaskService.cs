@@ -563,7 +563,7 @@ public class TaskService : ITaskService
         }
 
         var user = await _context.GetUsersForCurrentTenant()
-            .FirstOrDefaultAsync(u => u.Id == userId);
+            .FirstOrDefaultAsync(u => u.Id == userId && u.IsActive);
 
         return user != null;
     }

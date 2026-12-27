@@ -562,7 +562,7 @@ public class LeadsController : ControllerBase
 
             // Get existing users for assignment
             var users = await _context.BusinessUsers
-                .Where(u => u.OrganizationId == organizationId)
+                .Where(u => u.OrganizationId == organizationId && u.IsActive)
                 .ToListAsync();
 
             // Generate test leads

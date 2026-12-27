@@ -42,7 +42,7 @@ public class LeadSeederService : ILeadSeederService
 
         // Get existing users for assignment
         var users = await _context.BusinessUsers
-            .Where(u => u.OrganizationId == organizationId)
+            .Where(u => u.OrganizationId == organizationId && u.IsActive)
             .ToListAsync();
 
         var leads = GenerateTestLeads(organizationId, count, stages, users);

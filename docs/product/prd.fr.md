@@ -88,8 +88,8 @@ Contre-métriques : aucune n’a été choisie. OQ-P2.
 
 | Nom | Sens | États majeurs | Enregistrement |
 | --- | --- | --- | --- |
-| Organisation | Tenant | active, désactivée | PostgreSQL `Organizations` |
-| Utilisateur | Membre Identity | actif, désactivé, invitation | PostgreSQL + Identity |
+| Organisation | Tenant | active ; supprimée avec toutes ses données | PostgreSQL `Organizations` |
+| Utilisateur | Membre Identity | actif, désactivé, supprimé, invitation | PostgreSQL + Identity |
 | Lead | Prospect | étape Kanban, assigné | PostgreSQL `Leads` |
 | Étape | Colonne de pipeline | ordre dans l’org | PostgreSQL `Stages` |
 | Tâche | Prochaine action | à faire, due, faite | PostgreSQL `Tasks` |

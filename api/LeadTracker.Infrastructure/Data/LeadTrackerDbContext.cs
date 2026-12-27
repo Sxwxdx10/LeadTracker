@@ -713,4 +713,16 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
             throw new RecordNotFoundException(typeof(T).Name, id.Value);
         }
     }
+
+    /// <summary>
+    /// Work can't be given to someone who can no longer sign in.
+    /// </summary>
+    public async System.Threading.Tasks.Task EnsureCanBeAssignedAsync(Guid? userId)
+    {
+        await EnsureInCurrentTenantAsync<User>(userId);
+        if (userId != null && !await BusinessUsers.AnyAsync(user => user.Id == userId && user.IsActive))
+        {
+            throw new RecordNotFoundException(nameof(User), userId.Value);
+        }
+    }
 }
