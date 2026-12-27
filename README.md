@@ -186,8 +186,8 @@ Si vous préférez développer sans Docker, vous pouvez installer et exécuter t
 
 Installez les outils suivants sur votre machine :
 
-1. **[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)**
-   - Vérifiez l'installation : `dotnet --version` (doit afficher 8.x.x)
+1. **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)**
+   - Vérifiez l'installation : `dotnet --version` (doit afficher 10.x.x)
 
 2. **[Node.js 20.19+](https://nodejs.org/)** et **pnpm 12+**
    - Vérifiez l'installation : `node --version` et `pnpm --version`
@@ -472,7 +472,7 @@ pnpm install
 
 ## Architecture
 
-- **Backend**: .NET 8 + EF Core + PostgreSQL
+- **Backend**: .NET 10 + EF Core + PostgreSQL
 - **Frontend**: Next.js 14 + TypeScript + Tailwind CSS
 - **Cache**: Redis
 - **Jobs**: Hangfire

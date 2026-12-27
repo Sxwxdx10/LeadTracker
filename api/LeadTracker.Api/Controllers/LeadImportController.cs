@@ -46,7 +46,7 @@ public class LeadImportController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> PreviewCsvImport(
-        [FromForm] IFormFile file,
+        IFormFile file,
         [FromForm] string? delimiter = null,
         [FromForm] bool skipFirstRow = true,
         [FromForm] string? mappingJson = null)
@@ -90,7 +90,7 @@ public class LeadImportController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> ImportFromCsv(
-        [FromForm] IFormFile file,
+        IFormFile file,
         [FromForm] string? mappingJson = null)
     {
         try
@@ -214,7 +214,7 @@ public class LeadImportController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status501NotImplemented)]
-    public async Task<IActionResult> ExtractFromScreenshot([FromForm] IFormFile file)
+    public async Task<IActionResult> ExtractFromScreenshot(IFormFile file)
     {
         try
         {

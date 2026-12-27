@@ -193,7 +193,7 @@ public class LeadsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    public async Task<IActionResult> TranscribeVoiceNote([FromForm] IFormFile file, [FromServices] ITranscriptionService transcription, CancellationToken cancellationToken)
+    public async Task<IActionResult> TranscribeVoiceNote(IFormFile file, [FromServices] ITranscriptionService transcription, CancellationToken cancellationToken)
     {
         if (file.Length is 0 or > AttachmentFileValidator.MaxFileSizeBytes)
         {

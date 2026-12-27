@@ -2,7 +2,7 @@
 
 # Relansly (repo: LeadTracker)
 
-Multi-tenant lead management app: .NET 8 API in `api/` and Next.js 15.5 App Router UI with React 19 in `web/` (pnpm). The product name is Relansly; the repository, folders, .NET projects and namespaces, and Docker images still use LeadTracker identifiers. Live code wins over docs when they disagree. Architecture decisions live in `docs/adr/`; product and ops prose live in `docs/DOCUMENTATION_TECHNIQUE.md` and `docs/MANUEL_UTILISATEUR.md`.
+Multi-tenant lead management app: .NET 10 API in `api/` and Next.js 15.5 App Router UI with React 19 in `web/` (pnpm). The product name is Relansly; the repository, folders, .NET projects and namespaces, and Docker images still use LeadTracker identifiers. Live code wins over docs when they disagree. Architecture decisions live in `docs/adr/`; product and ops prose live in `docs/DOCUMENTATION_TECHNIQUE.md` and `docs/MANUEL_UTILISATEUR.md`.
 
 ## Policy
 
@@ -26,7 +26,7 @@ Multi-tenant lead management app: .NET 8 API in `api/` and Next.js 15.5 App Rout
 
 ## Running and verifying
 
-Required runtimes from repo declarations: .NET 8 (`net8.0`), Node `>=20.19.0` for `web/` (`web/package.json` engines; CI uses Node 24). `web/` pins Next.js `15.5.31` and React `19.3.1`. Jest loads `parse5@8.1.1` through jsdom, and that ESM package cannot be `require()`d before Node 20.19. BMad setup needs Node 22+, `uv`, and Git.
+Required runtimes from repo declarations: .NET 10 (`net10.0`), Node `>=20.19.0` for `web/` (`web/package.json` engines; CI uses Node 24). `web/` pins Next.js `15.5.31` and React `19.3.1`. Jest loads `parse5@8.1.1` through jsdom, and that ESM package cannot be `require()`d before Node 20.19. BMad setup needs Node 22+, `uv`, and Git.
 
 API (from repo root unless noted):
 
