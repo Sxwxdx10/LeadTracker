@@ -70,15 +70,15 @@ Already done by PR #59 (do not reopen): scoped metrics, refresh token out of JSO
 
 ### S-E02-1 — Issue #47 — uploaded file persistence
 
-Today `./uploads`. Must survive a deploy and stay readable only by the org.
+Done in `deploy/`: a volume keeps the files across updates, and only the API, which checks the organization, serves them.
 
 ### S-E02-2 — Issue #47 — Postgres backup and restore
 
-No automation today. Decision: nightly off-server backup. Destination: OQ-A1.
+Built in `deploy/`: nightly encrypted archive of the database and the files, sent off the server, and a restore that CI runs on every change. Left: choose the destination (OQ-A1) and restore once from it.
 
 ### S-E02-3 — Issue #47 + decision — TLS beta deploy
 
-`deploy.yml` targets Azure. Target: OVHcloud VPS in Canada, docker-compose, TLS proxy.
+Built in `deploy/`: docker-compose with Caddy for TLS, and the GHCR images. Left: the OVHcloud VPS in Canada, the domain, and the first real deploy. `deploy.yml` still targets Azure.
 
 ### S-E02-4 — Proposal — publish images to GHCR
 

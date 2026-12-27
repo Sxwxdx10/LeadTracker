@@ -17,6 +17,7 @@ Multi-tenant lead management app: .NET 8 API in `api/` and Next.js 15.5 App Rout
 - Changing auth, tenancy, jobs, import/export, observability, or CI: read the matching ADR in `docs/adr/` (`001` auth, `002` tenant isolation, `004` Hangfire, `006` import/export, `007` Serilog, `008` CI/CD).
 - Configuring local environment variables: see `.env.example`.
 - Running the full stack: `docker-compose.yml` (Postgres host port `5434`, API `8080`, web `3000`).
+- Production on one server, with backups and restore: `deploy/` (`deploy/test.sh` proves it with local images; CI runs it).
 - API entry: `api/LeadTracker.Api/Program.cs`. Solution: `api/LeadTracker.sln`.
 - Web scripts: `web/package.json`. Playwright: `web/playwright.config.ts` and `web/e2e/`.
 - CI gates: `.github/workflows/ci.yml`, which calls `.github/workflows/e2e.yml` for the browser tests.

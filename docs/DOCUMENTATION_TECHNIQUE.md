@@ -470,8 +470,7 @@ FROM node:18-alpine AS runner
 
 **Environnements** :
 - **Development** : Docker Compose local
-- **Staging** : Azure App Service (branche `develop`)
-- **Production** : Azure App Service (branche `main`)
+- **Production** : un serveur avec Docker Compose, voir [`deploy/README.md`](../deploy/README.md)
 
 **Migrations** : Automatiques au démarrage de l'API
 
@@ -588,7 +587,7 @@ _logger.LogInformation("Lead created: {LeadId} by {UserId} in {OrgId}",
 ```bash
 ASPNETCORE_ENVIRONMENT=Production
 ConnectionStrings__DefaultConnection=Host=...;Database=...;...
-Redis__ConnectionString=...
+ConnectionStrings__Redis=...
 JWT__SecretKey=...
 Email__SmtpHost=...
 Transcription__ApiKey=...   # notes vocales, OVHcloud AI Endpoints
@@ -597,7 +596,7 @@ Transcription__ApiKey=...   # notes vocales, OVHcloud AI Endpoints
 **Web** :
 ```bash
 NODE_ENV=production
-NEXT_PUBLIC_API_URL=https://api.leadtracker.com
+NEXT_PUBLIC_API_URL=   # au build ; vide = la même adresse que l'application
 NEXTAUTH_URL=https://leadtracker.com
 NEXTAUTH_SECRET=...
 ```

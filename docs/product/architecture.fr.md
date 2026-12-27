@@ -192,16 +192,16 @@ Versions lues dans le dépôt le 2026-12-23, pas une recommandation de mise à j
 - CI : `.github/workflows/ci.yml` — tests API/web, e2e Chromium en PR et à chaque push, matrice complète chaque nuit et avant une version (`e2e.yml`), scan, build des images en PR, push d’images vers GHCR sur `main`/`develop`.
 - Deploy : `.github/workflows/deploy.yml` — Azure, déclenchement manuel seulement. À migrer.
 
-**Cible bêta (décision 2026-12-23, non encore dans le code)**
+**Cible bêta (décision 2026-12-23, construite dans `deploy/`, pas encore sur un serveur)**
 
 - Un VPS OVHcloud au Canada.
 - docker-compose.
-- Proxy inverse TLS.
+- Proxy inverse TLS : Caddy. Le web et l’API partagent un seul domaine.
 - Images GHCR.
-- Sauvegarde Postgres nocturne hors serveur.
+- Sauvegarde nocturne hors serveur de Postgres et des fichiers envoyés, chiffrée avec une clé que le serveur ne peut pas relire.
 - SMTP Brevo.
 
-Enveloppe de coût, taille du VPS, rétention des sauvegardes : non fournies.
+Enveloppe de coût et taille du VPS : non fournies. Les sauvegardes sont gardées 30 jours, sauf si `BACKUP_KEEP_DAYS` dit autre chose.
 
 ```mermaid
 erDiagram
@@ -250,8 +250,8 @@ Répertoires : `api/`, `web/`, `docs/`, `docs/adr/`, `docs/product/`.
 
 ## Questions ouvertes
 
-- OQ-A1 — Destination et rétention de la sauvegarde hors serveur ? (E02)
-- OQ-A2 — Nginx, Caddy, ou autre proxy TLS sur le VPS ? (E02)
+- OQ-A1 — Destination de la sauvegarde hors serveur ? Tout stockage avec l’API S3 convient. Les 30 jours par défaut conviennent-ils ? (E02)
+- OQ-A2 — Proxy TLS sur le VPS : `deploy/` utilise Caddy, qui obtient et renouvelle ses certificats tout seul. À confirmer par le propriétaire. (E02)
 - OQ-A3 — Visibilité GHCR (privé/public) et nom des images ? (E01/E02)
 - OQ-A4 — Application Insights sur le VPS bêta ? (E02)
 - OQ-A5 — Service de transcription vocale : OVHcloud AI Endpoints, choisi par le propriétaire le 26 décembre 2026. (E05)

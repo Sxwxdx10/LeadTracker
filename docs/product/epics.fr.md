@@ -70,15 +70,15 @@ Déjà fait par PR #59 (ne pas rouvrir) : métriques scopées, refresh hors JSON
 
 ### S-E02-1 — Issue #47 — persistance des fichiers uploadés
 
-Aujourd’hui `./uploads`. Doit survivre à un déploiement et rester lisible seulement par l’org.
+Fait dans `deploy/` : un volume garde les fichiers d’une mise à jour à l’autre, et seule l’API, qui vérifie l’organisation, les sert.
 
 ### S-E02-2 — Issue #47 — sauvegarde et restauration Postgres
 
-Aucune automatisation aujourd’hui. Décision : sauvegarde nocturne hors serveur. Destination : OQ-A1.
+Construit dans `deploy/` : chaque nuit, une archive chiffrée de la base et des fichiers part hors du serveur, et la CI rejoue la restauration à chaque changement. Reste : choisir la destination (OQ-A1) et restaurer une fois depuis celle-ci.
 
 ### S-E02-3 — Issue #47 + décision — déploiement bêta TLS
 
-`deploy.yml` cible Azure. Cible : VPS OVHcloud Canada, docker-compose, proxy TLS.
+Construit dans `deploy/` : docker-compose avec Caddy pour le TLS, et les images GHCR. Reste : le VPS OVHcloud au Canada, le domaine et le premier vrai déploiement. `deploy.yml` cible encore Azure.
 
 ### S-E02-4 — Proposition — publier les images sur GHCR
 

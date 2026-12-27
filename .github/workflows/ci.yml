@@ -282,6 +282,11 @@ jobs:
         context: web
         file: web/Dockerfile
         load: true
+        # An empty API address means the address of the app: the same image works on any domain
+        build-args: |
+          NEXT_PUBLIC_API_URL=
+          NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_ALLOW_INDEXING=${{ vars.NEXT_PUBLIC_ALLOW_INDEXING }}
         tags: |
           leadtracker-web:scan
           ${{ steps.meta-web.outputs.tags }}
@@ -299,21 +304,31 @@ jobs:
         exit-code: '1'
         version: ${{ env.TRIVY_VERSION }}
 
-    - name: Push Web image
-      if: github.event_name != 'pull_request'
-      run: docker push --all-tags "${REGISTRY}/${WEB_IMAGE_NAME,,}"
-
-    - name: Build and push API image
+    - name: Build API image
       uses: docker/build-push-action@v5
       with:
         context: api
         file: api/Dockerfile
-        push: ${{ github.event_name != 'pull_request' }}
-        tags: ${{ steps.meta-api.outputs.tags }}
+        load: true
+        tags: |
+          leadtracker-api:scan
+          ${{ steps.meta-api.outputs.tags }}
         labels: ${{ steps.meta-api.outputs.labels }}
         cache-from: type=gha
         cache-to: type=gha,mode=max
         platforms: linux/amd64
+
+    - name: Deploy both images, update them, lose the server, and restore its backup
+      run: deploy/test.sh
+      env:
+        API_IMAGE: leadtracker-api:scan
+        WEB_IMAGE: leadtracker-web:scan
+
+    - name: Push both images
+      if: github.event_name != 'pull_request'
+      run: |
+        docker push --all-tags "${REGISTRY}/${WEB_IMAGE_NAME,,}"
+        docker push --all-tags "${REGISTRY}/${API_IMAGE_NAME,,}"
 
   quality-gate:
     runs-on: ubuntu-latest

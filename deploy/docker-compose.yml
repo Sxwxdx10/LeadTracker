@@ -1,0 +1,130 @@
+# One server: https proxy, web, API, database and nightly backups. See README.md in this folder.
+name: ${COMPOSE_PROJECT_NAME:-relansly}
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
+services:
+  # Gets and renews the certificate by itself. The only service open to the internet.
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    networks:
+      default:
+        ipv4_address: ${NETWORK_PREFIX:-172.30.47}.2
+    logging: *logging
+
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/sxwxdx10/leadtracker-web:${IMAGE_TAG:-latest}}
+    restart: unless-stopped
+    logging: *logging
+
+  api:
+    image: ${API_IMAGE:-ghcr.io/sxwxdx10/leadtracker-api:${IMAGE_TAG:-latest}}
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=relansly;Username=relansly;Password=${POSTGRES_PASSWORD:?}
+      ConnectionStrings__Redis: ""
+      JWT__SecretKey: ${JWT_SECRET_KEY:?}
+      JWT__Issuer: https://${DOMAIN:?}
+      JWT__Audience: https://${DOMAIN:?}
+      Frontend__BaseUrl: https://${DOMAIN:?}
+      # The visitor's address, for the limits on sign-in attempts, is only believed when the proxy gives it
+      ForwardedHeaders__KnownProxy: ${NETWORK_PREFIX:-172.30.47}.2
+      Email__SmtpHost: ${SMTP_HOST:?}
+      Email__SmtpPort: ${SMTP_PORT:-587}
+      Email__SmtpUser: ${SMTP_USER:-}
+      Email__SmtpPassword: ${SMTP_PASSWORD:-}
+      Email__FromAddress: ${EMAIL_FROM:?}
+      Email__FromName: Relansly
+      Transcription__ApiKey: ${TRANSCRIPTION_API_KEY:-}
+      FileStorage__LocalPath: /app/uploads
+    volumes:
+      - uploads:/app/uploads
+      - keys:/home/appuser/.aspnet/DataProtection-Keys
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s # Migrations run at the start
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: relansly
+      POSTGRES_USER: relansly
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "relansly", "-d", "relansly"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging: *logging
+
+  # Unhealthy when the last backup is more than 28 hours old
+  backup:
+    build: ./backup
+    init: true
+    restart: unless-stopped
+    env_file:
+      - path: backup.env
+        required: false
+    environment:
+      DOMAIN: ${DOMAIN:?}
+      PGHOST: postgres
+      PGUSER: relansly
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      TZ: ${BACKUP_TIME_ZONE:-America/Toronto}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_PUBLIC_KEY: ${BACKUP_PUBLIC_KEY:?}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:?}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      BACKUP_KEEP_DAYS_HERE: ${BACKUP_KEEP_DAYS_HERE:-7}
+    healthcheck:
+      test: ["CMD-SHELL", "last=/backups/last-success; [ -e $$last ] || last=/backups/nothing-yet; [ -n \"$$(find $$last -mmin -1680)\" ]"]
+      interval: 5m
+      timeout: 5s
+      retries: 1
+      start_period: 2m
+      start_interval: 3s
+    volumes:
+      - uploads:/uploads
+      - backups:/backups
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+
+volumes:
+  certificates:
+  database:
+  uploads:
+  keys:
+  backups:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${NETWORK_PREFIX:-172.30.47}.0/24
+          # The other services take their address here, so that none takes the one of the proxy
+          ip_range: ${NETWORK_PREFIX:-172.30.47}.128/25

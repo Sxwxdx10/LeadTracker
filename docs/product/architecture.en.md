@@ -192,16 +192,16 @@ Versions read from the repository on 2026-12-23, not an upgrade recommendation.
 - CI: `.github/workflows/ci.yml` — API/web tests, Chromium e2e on PRs and pushes, full matrix nightly and before a release (`e2e.yml`), scan, image build on PRs, image push to GHCR on `main`/`develop`.
 - Deploy: `.github/workflows/deploy.yml` — Azure, manual trigger only. To be migrated.
 
-**Beta target (decision 2026-12-23, not yet in code)**
+**Beta target (decision 2026-12-23, built in `deploy/`, not yet on a server)**
 
 - One OVHcloud VPS in Canada.
 - docker-compose.
-- TLS reverse proxy.
+- TLS reverse proxy: Caddy. Web and API share one domain.
 - GHCR images.
-- Nightly off-server Postgres backup.
+- Nightly off-server backup of Postgres and the uploaded files, encrypted with a key the server can't read back.
 - Brevo SMTP.
 
-Cost envelope, VPS size, backup retention: not provided.
+Cost envelope and VPS size: not provided. Backups are kept 30 days unless `BACKUP_KEEP_DAYS` says otherwise.
 
 ```mermaid
 erDiagram
@@ -250,8 +250,8 @@ Directories: `api/`, `web/`, `docs/`, `docs/adr/`, `docs/product/`.
 
 ## Open questions
 
-- OQ-A1 — Off-server backup destination and retention? (E02)
-- OQ-A2 — Nginx, Caddy, or another TLS proxy on the VPS? (E02)
+- OQ-A1 — Off-server backup destination? Any storage with the S3 API works. Is the default of 30 days right? (E02)
+- OQ-A2 — TLS proxy on the VPS: `deploy/` uses Caddy, which gets and renews its certificates by itself. To be confirmed by the owner. (E02)
 - OQ-A3 — GHCR visibility (private/public) and image names? (E01/E02)
 - OQ-A4 — Application Insights on the beta VPS? (E02)
 - OQ-A5 — Voice transcription service: OVHcloud AI Endpoints, chosen by the owner on 26 December 2026. (E05)
