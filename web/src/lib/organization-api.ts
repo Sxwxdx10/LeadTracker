@@ -31,6 +31,11 @@ const mapOrganizationAddress = (org: Organization): Organization['address'] => {
 
 // Services API pour la gestion de l'organisation
 export const organizationApi = {
+  // Supprimer définitivement l'organisation, avec ses données et ses comptes
+  deleteOrganization: async (password: string): Promise<void> => {
+    await apiClient.delete('/api/organization', { data: { password } });
+  },
+
   // Récupérer les informations de l'organisation
   getOrganization: async (): Promise<Organization> => {
     const response: AxiosResponse<Organization> = await apiClient.get('/api/organization');

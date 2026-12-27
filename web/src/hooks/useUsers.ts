@@ -134,16 +134,16 @@ export function useUsers(initialParams?: UserQueryParams): UseUsersResult {
   // Activer/désactiver un utilisateur
   const toggleUserStatus = useCallback(async (id: string, isActive: boolean): Promise<void> => {
     try {
-      const updatedUser = await usersApi.toggleUserStatus(id, isActive);
+      await usersApi.toggleUserStatus(id, isActive);
       
       // Mettre à jour la liste locale
       setUsers(prev => prev.map(user => 
-        user.id === id ? updatedUser : user
+        user.id === id ? { ...user, isActive } : user
       ));
       
       await fetchStats(); // Rafraîchir les stats
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || t('users.erreurLorsChangementStatut');
+      const errorMessage = err.response?.data?.code === 'lastAdmin' ? t('users.lastAdmin') : t('users.erreurLorsChangementStatut');
       setError(errorMessage);
       throw new Error(errorMessage);
     }
@@ -152,11 +152,11 @@ export function useUsers(initialParams?: UserQueryParams): UseUsersResult {
   // Mettre à jour les rôles d'un utilisateur
   const updateUserRoles = useCallback(async (id: string, userRoles: string[]): Promise<void> => {
     try {
-      const updatedUser = await usersApi.updateUserRoles(id, userRoles);
+      await usersApi.updateUserRoles(id, userRoles);
       
       // Mettre à jour la liste locale
       setUsers(prev => prev.map(user => 
-        user.id === id ? updatedUser : user
+        user.id === id ? { ...user, roles: userRoles } : user
       ));
     } catch (err: any) {
       const errorMessage = err.response?.data?.message || t('users.erreurLorsMiseJourRoles');

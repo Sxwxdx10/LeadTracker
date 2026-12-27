@@ -20,6 +20,7 @@ public class AdminActionTests : TwoOrganizationsTest
     {
         "GET api/Users/simple",
         "PUT api/Users/me",
+        "DELETE api/Users/me",
         "GET api/Organization",
         "GET api/Organization/logo",
         "GET api/Stages",

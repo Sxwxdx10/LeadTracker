@@ -7,14 +7,17 @@ using Hangfire;
 using Hangfire.States;
 using Hangfire.Storage;
 using LeadTracker.Core.DTOs;
+using LeadTracker.Core.Entities;
 using LeadTracker.Core.Services;
 using LeadTracker.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Task = System.Threading.Tasks.Task;
 
 namespace LeadTracker.IntegrationTests.TwoOrganizations;
 
@@ -75,6 +78,16 @@ public sealed class TwoOrganizationsFixture : IAsyncLifetime
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", user.AccessToken);
         return client;
+    }
+
+    /// <summary>Gives a password to a seeded account, which has none.</summary>
+    public async Task<string> SetPasswordAsync(SeededUser user)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var password = $"Aa1!{Guid.NewGuid():N}";
+        (await users.AddPasswordAsync((await users.FindByIdAsync(user.Account.Id.ToString()))!, password)).Succeeded.Should().BeTrue();
+        return password;
     }
 
     /// <summary>The in-memory way into the API, for clients other than <see cref="HttpClient"/>.</summary>

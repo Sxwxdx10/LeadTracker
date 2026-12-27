@@ -381,12 +381,14 @@ try
     // Kanban services
     builder.Services.AddScoped<IKanbanService, LeadTracker.Infrastructure.Services.KanbanService>();
     builder.Services.AddScoped<IKanbanNotificationService, LeadTracker.Api.Services.KanbanNotificationService>();
+    builder.Services.AddSingleton<LeadTracker.Api.Hubs.KanbanConnections>();
     
     // Activity, Comment, Attachment, and Task services
     builder.Services.AddScoped<IActivityService, ActivityService>();
     builder.Services.AddScoped<ICommentService, CommentService>();
     builder.Services.AddSingleton<UploadStorage>();
     builder.Services.AddScoped<RecordRemover>();
+    builder.Services.AddScoped<AccountRemover>();
     builder.Services.AddScoped<IAttachmentService, AttachmentService>();
     builder.Services.AddScoped<ITaskService, TaskService>();
     builder.Services.AddScoped<INotificationService, NotificationService>();

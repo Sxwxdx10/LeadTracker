@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Http;
 using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Services;
 using LeadTracker.Api.Attributes;
+using LeadTracker.Api.Security;
+using Microsoft.AspNetCore.RateLimiting;
 using LeadTracker.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -169,38 +171,29 @@ public class OrganizationController : ControllerBase
             .Select(l => new { l.Id, l.Title, l.Email, l.PhoneNumber, l.Company, l.Status, l.StageId })
             .ToListAsync();
         var users = await _context.BusinessUsers
-            .Where(u => u.OrganizationId == organizationId)
+            .Where(u => u.OrganizationId == organizationId && u.IdentityUserId != null)
             .Select(u => new { u.Id, u.Email, u.FirstName, u.LastName, u.IsActive })
             .ToListAsync();
         return Ok(new { organizationId, leads, users });
     }
 
+    /// <summary>
+    /// Delete the organization, with all its data, files and accounts
+    /// </summary>
     [HttpDelete]
     [RequireAdmin]
-    public async Task<IActionResult> DeleteOrganization()
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> DeleteOrganization(
+        [FromBody] DeleteAccountRequest request, [FromServices] AccountRemover remover, [FromServices] IHostEnvironment environment)
     {
-        var organizationId = _tenantContext.OrganizationId;
-        if (organizationId == null) return BadRequest(new { message = "Organization not found" });
-
-        var organization = await _context.Organizations.FirstOrDefaultAsync(o => o.Id == organizationId);
-        if (organization == null) return NotFound();
-
-        organization.IsActive = false;
-        organization.UpdatedAt = DateTime.UtcNow;
-        var users = await _context.BusinessUsers.Where(u => u.OrganizationId == organizationId).ToListAsync();
-        foreach (var user in users)
+        if (_tenantContext.OrganizationId is not { } organizationId || _tenantContext.UserId is not { } userId)
         {
-            user.IsActive = false;
-            if (user.IdentityUserId.HasValue)
-            {
-                var tokens = await _context.RefreshTokens
-                    .Where(t => t.UserId == user.IdentityUserId.Value && t.RevokedAt == null)
-                    .ToListAsync();
-                foreach (var token in tokens) token.RevokedAt = DateTime.UtcNow;
-            }
+            return Unauthorized();
         }
-        await _context.SaveChangesAsync();
-        return Ok(new { message = "Organization deactivated and sessions revoked" });
+
+        var removal = await remover.RemoveOrganizationAsync(organizationId, userId, request.Password);
+        return AccountRemovalAnswer.From(removal, Response, environment);
     }
 }
-

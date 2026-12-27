@@ -90,7 +90,7 @@ Même SMTP Brevo que le digest. EmailService MailKit déjà présent. MailHog en
 
 ### S-E02-6 — Issue #47 — suppression de compte utilisateur
 
-Un utilisateur ne peut pas encore supprimer son propre compte. La suppression d’org désactive le tenant.
+Fait : un utilisateur supprime son compte depuis son profil, et un administrateur supprime l’organisation depuis ses paramètres, avec toutes ses données et tous ses fichiers. Les deux demandent le mot de passe.
 
 ## E03 — Rappels et digest
 

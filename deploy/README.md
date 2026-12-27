@@ -71,6 +71,8 @@ Sur ce serveur, ou sur un nouveau après les étapes 2 et 3 :
 ./restore.sh /chemin/relansly-private.key NOM_DU_FICHIER  # une autre, parmi celles affichées
 ```
 
+Une restauration ramène aussi les comptes et les organisations supprimés après la sauvegarde : supprimez-les de nouveau.
+
 Effacez ensuite la clé privée du serveur. L'application est arrêtée pendant la restauration. Rien n'est remplacé avant que l'archive soit lue au complet ; si la lecture échoue, les données actuelles restent en place. Les données remplacées restent sur le serveur, sous les noms affichés à la fin. Quand vous êtes certain de ne plus en avoir besoin, libérez la place avec ces noms :
 
 ```bash

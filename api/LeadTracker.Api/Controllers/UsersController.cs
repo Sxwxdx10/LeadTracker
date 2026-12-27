@@ -8,6 +8,10 @@ using LeadTracker.Core.Services;
 using LeadTracker.Core.Models;
 using LeadTracker.Infrastructure;
 using LeadTracker.Api.Attributes;
+using LeadTracker.Api.Hubs;
+using LeadTracker.Api.Security;
+using LeadTracker.Infrastructure.Services;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace LeadTracker.Api.Controllers;
@@ -200,6 +204,32 @@ public class UsersController : ControllerBase
     }
 
     /// <summary>
+    /// Delete the account of the person who asks
+    /// </summary>
+    [HttpDelete("me")]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteCurrentUser(
+        [FromBody] DeleteAccountRequest request, [FromServices] AccountRemover remover, [FromServices] KanbanConnections connections,
+        [FromServices] IHostEnvironment environment)
+    {
+        if (_tenantContext.OrganizationId is not { } organizationId || _currentUserService.GetCurrentUserId() is not { } userId)
+        {
+            return Unauthorized();
+        }
+
+        var removal = await remover.RemoveUserAsync(organizationId, userId, request.Password, request.DeleteOrganization);
+        if (removal == AccountRemoval.Done && Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+        {
+            connections.Close(accountId);
+        }
+        return AccountRemovalAnswer.From(removal, Response, environment);
+    }
+
+    /// <summary>
     /// Get simple list of users for task assignment (all authenticated users)
     /// </summary>
     /// <returns>Simple list of users for selection</returns>
@@ -259,7 +289,7 @@ public class UsersController : ControllerBase
             }
 
             var query = _context.BusinessUsers
-                .Where(u => u.OrganizationId == organizationId)
+                .Where(u => u.OrganizationId == organizationId && (u.IsActive || u.IdentityUserId != null)) // Not the deleted accounts
                 .Include(u => u.Organization);
 
             var totalCount = await query.CountAsync();
@@ -326,7 +356,7 @@ public class UsersController : ControllerBase
             }
 
             var user = await _context.BusinessUsers
-                .Where(u => u.Id == id && u.OrganizationId == organizationId)
+                .Where(u => u.Id == id && u.OrganizationId == organizationId && (u.IsActive || u.IdentityUserId != null))
                 .Include(u => u.Organization)
                 .Select(u => new UserManagementInfo
                 {
@@ -478,6 +508,7 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateUserRoles(Guid id, [FromBody] UpdateUserRolesRequest request)
     {
         try
@@ -493,8 +524,10 @@ public class UsersController : ControllerBase
                 return BadRequest(new { message = "Organization not found" });
             }
 
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            await _context.LockOrganizationAsync(organizationId.Value);
             var user = await _context.BusinessUsers
-                .FirstOrDefaultAsync(u => u.Id == id && u.OrganizationId == organizationId);
+                .FirstOrDefaultAsync(u => u.Id == id && u.OrganizationId == organizationId && u.IdentityUserId != null);
 
             if (user == null)
             {
@@ -505,6 +538,11 @@ public class UsersController : ControllerBase
             if (applicationUser == null)
             {
                 return NotFound();
+            }
+
+            if (!request.Roles.Contains("Admin", StringComparer.OrdinalIgnoreCase) && await _context.IsLastAdminAsync(organizationId.Value, id))
+            {
+                return LastAdmin();
             }
 
             // Remove all existing roles
@@ -518,6 +556,7 @@ public class UsersController : ControllerBase
                 return BadRequest(new { message = "Failed to update user roles", errors = result.Errors });
             }
 
+            await transaction.CommitAsync();
             _logger.LogInformation("User {UserId} roles updated to {Roles}", id, string.Join(", ", request.Roles));
             return Ok(new { message = "User roles updated successfully" });
         }
@@ -527,6 +566,9 @@ public class UsersController : ControllerBase
             return StatusCode(500, new { message = "An error occurred while updating user roles" });
         }
     }
+
+    private ConflictObjectResult LastAdmin() =>
+        Conflict(new { code = "lastAdmin", message = "The organization needs an active administrator" });
 
     /// <summary>
     /// Update user status (active/inactive)
@@ -541,7 +583,9 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> UpdateUserStatus(Guid id, [FromBody] UpdateUserStatusRequest request)
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateUserStatus(
+        Guid id, [FromBody] UpdateUserStatusRequest request, [FromServices] KanbanConnections connections)
     {
         try
         {
@@ -556,8 +600,10 @@ public class UsersController : ControllerBase
                 return BadRequest(new { message = "Organization not found" });
             }
 
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            await _context.LockOrganizationAsync(organizationId.Value);
             var user = await _context.BusinessUsers
-                .FirstOrDefaultAsync(u => u.Id == id && u.OrganizationId == organizationId);
+                .FirstOrDefaultAsync(u => u.Id == id && u.OrganizationId == organizationId && u.IdentityUserId != null);
 
             if (user == null)
             {
@@ -568,6 +614,11 @@ public class UsersController : ControllerBase
             if (applicationUser == null)
             {
                 return NotFound();
+            }
+
+            if (!request.IsActive && await _context.IsLastAdminAsync(organizationId.Value, id))
+            {
+                return LastAdmin();
             }
 
             // Update both domain user and application user
@@ -588,6 +639,12 @@ public class UsersController : ControllerBase
             _context.BusinessUsers.Update(user);
             await _userManager.UpdateAsync(applicationUser);
             await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+            if (!request.IsActive)
+            {
+                connections.Close(applicationUser.Id);
+            }
 
             _logger.LogInformation("User {UserId} status updated to {Status}", id, request.IsActive ? "Active" : "Inactive");
             return Ok(new { message = "User status updated successfully" });
@@ -628,7 +685,7 @@ public class UsersController : ControllerBase
             }
 
             var user = await _context.BusinessUsers
-                .FirstOrDefaultAsync(u => u.Id == id && u.OrganizationId == organizationId);
+                .FirstOrDefaultAsync(u => u.Id == id && u.OrganizationId == organizationId && u.IdentityUserId != null);
 
             if (user == null)
             {

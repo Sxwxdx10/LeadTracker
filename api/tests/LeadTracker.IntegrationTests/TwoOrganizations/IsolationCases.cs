@@ -269,14 +269,16 @@ public static class IsolationCases
         ["GET api/Organization/logo"] = LogoDownload,
         ["DELETE api/Organization"] = async p =>
         {
-            await p.ExpectSuccessAsync(null, null);
+            await p.ExpectSuccessAsync(null, new { password = await p.Fixture.SetPasswordAsync(p.First.Admin) });
             await using var context = p.Fixture.CreateUnfilteredContext();
-            (await context.Organizations.SingleAsync(organization => organization.Id == p.First.Id)).IsActive.Should().BeFalse();
+            (await context.Organizations.AnyAsync(organization => organization.Id == p.First.Id)).Should().BeFalse();
         },
 
         // Users
         ["GET api/Auth/me"] = p => p.ShowsOnlyOwnData(p.First.Admin.BusinessUser.Id),
         ["PUT api/Users/me"] = p => p.ShowsOnlyOwnData(p.First.Admin.BusinessUser.Id, body: new { id = p.Second.Admin.BusinessUser.Id, firstName = "Edited" }),
+        ["DELETE api/Users/me"] = async p =>
+            await p.AsMember().ExpectSuccessAsync(null, new { password = await p.Fixture.SetPasswordAsync(p.First.Member) }),
         ["GET api/Users/simple"] = async p =>
             (await p.ShowsOnlyOwnData(p.First.Member.BusinessUser.Id)).AsArray().Should().HaveCount(2),
         ["GET api/Users"] = async p =>

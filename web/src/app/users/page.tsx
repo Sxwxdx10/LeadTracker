@@ -42,7 +42,7 @@ export default function UsersPage() {
           <UsersTable
             users={users}
             isLoading={isLoading}
-            onToggleStatus={(user) => toggleUserStatus(user.id, !user.isActive)}
+            onToggleStatus={(user) => toggleUserStatus(user.id, !user.isActive).catch(() => undefined)} // Le hook affiche l'erreur
           />
         </div>
       </div>

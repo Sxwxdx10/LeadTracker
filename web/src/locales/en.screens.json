@@ -921,7 +921,11 @@
     "erreurLorsChargementWebhooks": "The webhooks could not be loaded",
     "erreurLorsCreationWebhook": "The webhook could not be created",
     "erreurLorsSuppressionWebhook": "The webhook could not be deleted",
-    "miseJourOrganisationEchouee": "The organization could not be updated"
+    "miseJourOrganisationEchouee": "The organization could not be updated",
+    "makeAdmin": "Make administrator",
+    "makeAdminQuestion": "Make {{name}} an administrator? They will be able to manage everything, and to delete the organization.",
+    "makeAdminDone": "{{name}} is now an administrator.",
+    "makeAdminFailure": "The role could not be changed."
   },
   "stages": {
     "impossibleChargerEtapes": "The stages could not be loaded.",
@@ -1116,6 +1120,7 @@
     "actif": "Active",
     "erreurLorsChargementUtilisateurs": "The users could not be loaded",
     "erreurLorsCreationUtilisateur": "The user could not be created",
+    "lastAdmin": "The organization must keep an active administrator.",
     "erreurLorsChangementStatut": "The status could not be changed",
     "erreurLorsMiseJourRoles": "The roles could not be updated",
     "erreurLorsSuppression": "The deletion failed",
@@ -1219,5 +1224,29 @@
     "hours_ago_plural": "{{count}} hours ago",
     "days_ago": "{{count}} day ago",
     "days_ago_plural": "{{count}} days ago"
+  },
+  "deletion": {
+    "accountOptions": "Account options",
+    "organizationOptions": "Organization options",
+    "accountTitle": "Delete my account",
+    "accountSummary": "Erases your account and your personal information for good.",
+    "organizationTitle": "Delete the organization",
+    "organizationSummary": "Erases the organization, all its data and all its accounts for good.",
+    "accountRemoved": "Your name, email, password and notifications are erased.",
+    "accountKept": "The leads, comments and files you added stay with the organization, without your name.",
+    "accountHandedOver": "Your leads in progress, your planned activities and your tasks to do go to an administrator.",
+    "lastPerson": "You are the last person in the organization.",
+    "organizationWarning": "All the leads, tasks, files and accounts of {{name}} will be erased. First export what you want to keep.",
+    "irreversible": "This can't be undone. Backup copies are erased later, at the end of the time they are kept.",
+    "password": "Your password",
+    "confirmAccount": "Delete my account for good",
+    "confirmOrganization": "Delete the organization for good",
+    "wrongPassword": "This password is wrong.",
+    "lockedOut": "Too many attempts. Try again in a few minutes.",
+    "hasNoAdmin": "Your organization has no administrator left to take over your work.",
+    "needsAnotherAdmin": "You are the only administrator. First make someone else an administrator in Settings > Organization > Members.",
+    "failure": "The deletion did not go through. Try again in a minute.",
+    "accountDone": "Your account is deleted.",
+    "organizationDone": "The organization and all its accounts are deleted."
   }
 }

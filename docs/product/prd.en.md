@@ -88,8 +88,8 @@ Counter-metrics: none were chosen. OQ-P2.
 
 | Noun | Meaning | Major states | Record |
 | --- | --- | --- | --- |
-| Organization | Tenant | active, deactivated | PostgreSQL `Organizations` |
-| User | Identity member | active, deactivated, invitation | PostgreSQL + Identity |
+| Organization | Tenant | active; deleted with all its data | PostgreSQL `Organizations` |
+| User | Identity member | active, deactivated, deleted, invitation | PostgreSQL + Identity |
 | Lead | Prospect | Kanban stage, assignee | PostgreSQL `Leads` |
 | Stage | Pipeline column | order inside the org | PostgreSQL `Stages` |
 | Task | Next action | open, due, done | PostgreSQL `Tasks` |

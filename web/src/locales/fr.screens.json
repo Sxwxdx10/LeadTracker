@@ -921,7 +921,11 @@
     "erreurLorsChargementWebhooks": "Erreur lors du chargement des webhooks",
     "erreurLorsCreationWebhook": "Erreur lors de la création du webhook",
     "erreurLorsSuppressionWebhook": "Erreur lors de la suppression du webhook",
-    "miseJourOrganisationEchouee": "Erreur lors de la mise à jour de l'organisation"
+    "miseJourOrganisationEchouee": "Erreur lors de la mise à jour de l'organisation",
+    "makeAdmin": "Nommer administrateur",
+    "makeAdminQuestion": "Nommer {{name}} administrateur ? Cette personne pourra tout gérer, y compris supprimer l'organisation.",
+    "makeAdminDone": "{{name}} a maintenant le rôle d'administrateur.",
+    "makeAdminFailure": "Le rôle n'a pas pu être changé."
   },
   "stages": {
     "impossibleChargerEtapes": "Impossible de charger les étapes.",
@@ -1116,6 +1120,7 @@
     "actif": "Actif",
     "erreurLorsChargementUtilisateurs": "Erreur lors du chargement des utilisateurs",
     "erreurLorsCreationUtilisateur": "Erreur lors de la création de l'utilisateur",
+    "lastAdmin": "L'organisation doit garder un administrateur actif.",
     "erreurLorsChangementStatut": "Erreur lors du changement de statut",
     "erreurLorsMiseJourRoles": "Erreur lors de la mise à jour des rôles",
     "erreurLorsSuppression": "Erreur lors de la suppression",
@@ -1219,5 +1224,29 @@
     "hours_ago_plural": "il y a {{count}} heures",
     "days_ago": "il y a {{count}} jour",
     "days_ago_plural": "il y a {{count}} jours"
+  },
+  "deletion": {
+    "accountOptions": "Options du compte",
+    "organizationOptions": "Options de l'organisation",
+    "accountTitle": "Supprimer mon compte",
+    "accountSummary": "Efface votre compte et vos informations personnelles pour toujours.",
+    "organizationTitle": "Supprimer l'organisation",
+    "organizationSummary": "Efface l'organisation, toutes ses données et tous ses comptes pour toujours.",
+    "accountRemoved": "Votre nom, votre email, votre mot de passe et vos notifications sont effacés.",
+    "accountKept": "Les leads, les commentaires et les fichiers que vous avez ajoutés restent à l'organisation, sans votre nom.",
+    "accountHandedOver": "Vos leads en cours, vos activités prévues et vos tâches à faire passent à un administrateur.",
+    "lastPerson": "Vous êtes la dernière personne de l'organisation.",
+    "organizationWarning": "Tous les leads, les tâches, les fichiers et les comptes de {{name}} seront effacés. Exportez d'abord ce que vous voulez garder.",
+    "irreversible": "Cette action est définitive. Les copies de sécurité sont effacées plus tard, à la fin de leur durée de conservation.",
+    "password": "Votre mot de passe",
+    "confirmAccount": "Supprimer définitivement mon compte",
+    "confirmOrganization": "Supprimer définitivement l'organisation",
+    "wrongPassword": "Ce mot de passe n'est pas le bon.",
+    "lockedOut": "Trop d'essais. Réessayez dans quelques minutes.",
+    "hasNoAdmin": "Votre organisation n'a plus d'administrateur pour reprendre votre travail.",
+    "needsAnotherAdmin": "Vous êtes le seul administrateur. Nommez d'abord un autre administrateur dans Paramètres > Organisation > Membres.",
+    "failure": "La suppression n'a pas pu se faire. Réessayez dans une minute.",
+    "accountDone": "Votre compte est supprimé.",
+    "organizationDone": "L'organisation et tous ses comptes sont supprimés."
   }
 }

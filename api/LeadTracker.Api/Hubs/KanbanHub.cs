@@ -19,9 +19,11 @@ public interface IKanbanClient
 public class KanbanHub : Hub<IKanbanClient>
 {
     private readonly ILogger<KanbanHub> _logger;
+    private readonly KanbanConnections _connections;
 
-    public KanbanHub(ILogger<KanbanHub> logger)
+    public KanbanHub(ILogger<KanbanHub> logger, KanbanConnections connections)
     {
+        _connections = connections;
         _logger = logger;
     }
 
@@ -57,6 +59,7 @@ public class KanbanHub : Hub<IKanbanClient>
 
     public override async Task OnConnectedAsync()
     {
+        _connections.Add(Context);
         var orgId = GetAuthenticatedOrganizationId();
         if (orgId != null)
         {
@@ -69,6 +72,7 @@ public class KanbanHub : Hub<IKanbanClient>
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
+        _connections.Remove(Context);
         _logger.LogInformation("User {UserId} disconnected from Kanban hub", Context.UserIdentifier);
         await base.OnDisconnectedAsync(exception);
     }

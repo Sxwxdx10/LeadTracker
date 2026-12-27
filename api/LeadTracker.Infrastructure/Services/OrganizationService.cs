@@ -160,12 +160,18 @@ public class OrganizationService : IOrganizationService
 
         var oldLogoPath = organization.LogoPath;
         var relativePath = $"{UploadStorage.UrlPrefix}organizations/{organizationId.Value}/logo{fileExtension}";
-        await _storage.SaveAsync(relativePath, logoStream);
-
-        // Update organization
-        organization.LogoPath = relativePath;
-        organization.UpdatedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _storage.SaveAsync(relativePath, logoStream);
+            organization.LogoPath = relativePath;
+            organization.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+        }
+        catch when (oldLogoPath != relativePath)
+        {
+            _storage.Delete(relativePath); // No file without its organization
+            throw;
+        }
 
         if (!string.IsNullOrEmpty(oldLogoPath) && oldLogoPath != relativePath)
         {

@@ -11,6 +11,7 @@ import { Building2, Globe, Settings, Save, Upload, AlertCircle, Mail, Phone, Map
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { DeleteAccountSection } from '@/components/users/DeleteAccountSection';
 import { getLocale, t } from '@/lib/i18nScreens';
 
 export default function OrganizationSettingsPage() {
@@ -89,6 +90,20 @@ export default function OrganizationSettingsPage() {
       toast.error(err.message || t('organization.erreurLorsChargementMembres'));
     } finally {
       setIsLoadingMembers(false);
+    }
+  };
+
+  const handleMakeAdmin = async (member: User) => {
+    const name = `${member.firstName} ${member.lastName}`;
+    if (!window.confirm(t('organization.makeAdminQuestion', { name }))) {
+      return;
+    }
+    try {
+      await usersApi.updateUserRoles(member.id, ['Admin']);
+      toast.success(t('organization.makeAdminDone', { name }));
+      await loadMembers();
+    } catch {
+      toast.error(t('organization.makeAdminFailure'));
     }
   };
 
@@ -899,6 +914,11 @@ export default function OrganizationSettingsPage() {
                             </div>
                           </div>
                           <div className="flex items-center space-x-2">
+                            {member.isActive && !member.roles.some((role) => role.toLowerCase() === 'admin') && (
+                              <Button variant="outline" size="sm" onClick={() => handleMakeAdmin(member)}>
+                                {t('organization.makeAdmin')}
+                              </Button>
+                            )}
                             {member.roles.length > 0 && (
                               <div className="flex flex-wrap gap-1">
                                 {member.roles.map((role: string) => (
@@ -922,6 +942,10 @@ export default function OrganizationSettingsPage() {
             )}
           </div>
         </div>
+
+        {activeTab === 'info' && isAdmin && organization && (
+          <DeleteAccountSection target="organization" organizationName={organization.name} />
+        )}
       </div>
     </div>
   );
