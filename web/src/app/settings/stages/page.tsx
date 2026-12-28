@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { Page } from '@/components/layout/Page';
@@ -24,16 +24,19 @@ export default function StagesManagementPage() {
   const [stageToDelete, setStageToDelete] = useState<Stage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const lastLoad = useRef(0);
 
   const loadStages = async () => {
+    const load = ++lastLoad.current;
     try {
       setLoading(true);
       setError(null);
-      setStages(await stagesApi.getStages());
+      const loaded = await stagesApi.getStages();
+      if (load === lastLoad.current) setStages(loaded); // An older answer can come last, without the newest changes
     } catch {
-      setError(t('stages.impossibleChargerEtapes'));
+      if (load === lastLoad.current) setError(t('stages.impossibleChargerEtapes'));
     } finally {
-      setLoading(false);
+      if (load === lastLoad.current) setLoading(false);
     }
   };
 
@@ -107,8 +110,9 @@ export default function StagesManagementPage() {
             </ol>
           )}
 
+          {/* Closed until the list is there: before that, the text would be lost and the list would push the button away */}
           <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void createStage(); }}>
-            <Input value={name} onChange={(event) => setName(event.target.value)} aria-label={t('stages.nouvelleEtape')} placeholder={t('stages.nouvelleEtape')} />
+            <Input disabled={loading && stages.length === 0} value={name} onChange={(event) => setName(event.target.value)} aria-label={t('stages.nouvelleEtape')} placeholder={t('stages.nouvelleEtape')} />
             <Button type="submit" variant="outline" disabled={!name.trim()}>{t('common.add')}</Button>
           </form>
         </div>

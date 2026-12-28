@@ -9,7 +9,15 @@ import { cn } from '@/lib/utils';
 /** The four settings pages side by side. Only administrators have more than one. */
 export function SettingsNav() {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
+  // Keeps the place of the links until the session is known, so that the page does not move under a click
+  if (!user && isLoading) {
+    return (
+      <div data-testid="settings-nav-placeholder" aria-hidden="true" className="border-b border-gray-200 bg-white">
+        <div className="border-b-2 border-transparent py-3 text-sm">&nbsp;</div>
+      </div>
+    );
+  }
   if (!user?.roles?.some((role) => role.toLowerCase() === 'admin')) return null;
 
   const sections = [

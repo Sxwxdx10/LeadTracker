@@ -1,9 +1,9 @@
 name: E2E Tests
 
 # ci.yml calls this workflow on pull requests and pushes, which run Chromium only.
-# The nightly run and manual runs cover every browser. The nightly run skips a commit
-# that already passed. Before a release, start a run from the Actions tab on the branch
-# to release.
+# The nightly run and manual runs cover every browser, each in its own job. The nightly run
+# skips a commit that already passed. Before a release, start a run from the Actions tab
+# on the branch to release.
 on:
   workflow_call:
   schedule:
@@ -16,8 +16,6 @@ permissions:
 env:
   DOTNET_VERSION: '10.0.x'
   NODE_VERSION: '24.x'
-  # In a called workflow, github.event_name is the caller's event.
-  ALL_BROWSERS: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
 
 jobs:
   nightly-check:
@@ -44,8 +42,14 @@ jobs:
     # The check only runs at night. If it fails, the tests still run.
     needs: nightly-check
     if: ${{ !cancelled() && needs.nightly-check.outputs.already-passed != 'true' }}
+    name: e2e-tests (${{ matrix.project }})
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 45 || 25 }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # In a called workflow, github.event_name is the caller's event.
+        project: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["chromium", "firefox", "webkit", "Mobile Chrome", "Mobile Safari"]' || '["chromium"]') }}
 
     services:
       postgres:
@@ -96,13 +100,8 @@ jobs:
       run: pnpm install --frozen-lockfile
       working-directory: web
       
-    - name: Install Playwright browsers
-      run: |
-        if [ "$ALL_BROWSERS" = "true" ]; then
-          pnpm exec playwright install --with-deps
-        else
-          pnpm exec playwright install --with-deps chromium
-        fi
+    - name: Install Playwright browser
+      run: pnpm exec playwright install --with-deps ${{ matrix.project == 'firefox' && 'firefox' || contains(fromJSON('["webkit", "Mobile Safari"]'), matrix.project) && 'webkit' || 'chromium' }}
       working-directory: web
       
     - name: Build and start API
@@ -164,25 +163,20 @@ jobs:
         NEXTAUTH_URL: http://localhost:3000
         
     - name: Run E2E tests
-      timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 35 || 18 }}
-      run: |
-        if [ "$ALL_BROWSERS" = "true" ]; then
-          pnpm exec playwright test
-        else
-          pnpm exec playwright test --project=chromium
-        fi
+      timeout-minutes: 18
+      run: pnpm exec playwright test --project="${{ matrix.project }}"
       working-directory: web
       env:
         CI: true
         NEXT_PUBLIC_API_URL: http://localhost:5000
         PLAYWRIGHT_BASE_URL: http://localhost:3000
-        PLAYWRIGHT_GLOBAL_TIMEOUT_MS: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 2100000 || 1080000 }}
+        PLAYWRIGHT_GLOBAL_TIMEOUT_MS: 1080000
       
     - name: Upload E2E test results
       uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: e2e-test-results
+        name: e2e-test-results-${{ matrix.project }}
         path: |
           web/test-results/
           web/playwright-report/
