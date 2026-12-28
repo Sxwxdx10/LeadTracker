@@ -56,9 +56,9 @@ const getFileTypeColor = (mimeType: string) => {
   } else if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) {
     return 'bg-green-100 text-green-700';
   } else if (mimeType.includes('powerpoint') || mimeType.includes('presentation')) {
-    return 'bg-orange-100 text-orange-700';
+    return 'bg-gold-100 text-gold-700';
   } else if (mimeType.includes('zip') || mimeType.includes('rar')) {
-    return 'bg-purple-100 text-purple-700';
+    return 'bg-brand-100 text-brand-700';
   } else {
     return 'bg-gray-100 text-gray-700';
   }

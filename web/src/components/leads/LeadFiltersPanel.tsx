@@ -183,7 +183,7 @@ export function LeadFiltersPanel({
                           label={filter.name}
                           variant="secondary"
                           size="sm"
-                          icon={filter.isFavorite ? <StarIcon className="h-3 w-3 text-yellow-500" /> : undefined}
+                          icon={filter.isFavorite ? <StarIcon className="h-3 w-3 text-gold-500" /> : undefined}
                           onClick={() => onLoadSavedFilter?.(filter)}
                           className="cursor-pointer"
                         />

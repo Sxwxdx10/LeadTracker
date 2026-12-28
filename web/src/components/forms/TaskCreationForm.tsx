@@ -64,7 +64,7 @@ const taskTypeOptions = [
 const priorityOptions = [
   { value: 'Low' as const, get label() { return t('tasks.faible'); }, color: 'bg-gray-100 text-gray-800', get description() { return t('tasks.peutEtreFaitPlusTard'); } },
   { value: 'Medium' as const, get label() { return t('common.moyenne'); }, color: 'bg-brand-100 text-brand-800', get description() { return t('tasks.prioriteNormale'); } },
-  { value: 'High' as const, get label() { return t('common.elevee'); }, color: 'bg-orange-100 text-orange-800', get description() { return t('tasks.importantFaireRapidement'); } },
+  { value: 'High' as const, get label() { return t('common.elevee'); }, color: 'bg-gold-100 text-gold-800', get description() { return t('tasks.importantFaireRapidement'); } },
   { value: 'Urgent' as const, get label() { return t('common.urgente'); }, color: 'bg-red-100 text-red-800', get description() { return t('tasks.tresUrgentFaireImmediatement'); } },
 ];
 

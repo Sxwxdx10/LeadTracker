@@ -51,14 +51,14 @@ export function LeadStats() {
       name: t('common.valeurTotale'),
       value: stats.totalValue ?? 0,
       icon: CurrencyDollarIcon,
-      color: 'bg-purple-500',
+      color: 'bg-brand-500',
       format: formatCurrency,
     },
     {
       name: t('common.tauxConversion'),
       value: stats.conversionRate ?? 0,
       icon: ChartBarIcon,
-      color: 'bg-orange-500',
+      color: 'bg-gold-500',
       format: formatPercentage,
     },
   ];

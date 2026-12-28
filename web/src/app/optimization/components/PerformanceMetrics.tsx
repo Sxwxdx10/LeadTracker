@@ -72,7 +72,7 @@ export default function PerformanceMetrics() {
                   variant="outline" 
                   className={`text-xs ${
                     metric.status === 'good' ? 'text-green-600 border-green-200' :
-                    metric.status === 'needs-improvement' ? 'text-yellow-600 border-yellow-200' :
+                    metric.status === 'needs-improvement' ? 'text-gold-600 border-gold-200' :
                     'text-red-600 border-red-200'
                   }`}
                 >

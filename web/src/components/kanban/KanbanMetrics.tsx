@@ -31,22 +31,22 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
       title: t('kanban.valeurPotentielle'),
       value: formatCurrency(metrics.potentialValue),
       icon: ArrowTrendingUpIcon,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-100',
+      color: 'text-brand-600',
+      bgColor: 'bg-brand-100',
     },
     {
       title: t('common.tauxConversion'),
       value: formatPercentage(metrics.overallConversionRate),
       icon: ChartBarIcon,
-      color: 'text-orange-600',
-      bgColor: 'bg-orange-100',
+      color: 'text-gold-600',
+      bgColor: 'bg-gold-100',
     },
     {
       title: t('kanban.dealMoyen'),
       value: formatCurrency(metrics.averageDealSize),
       icon: CurrencyDollarIcon,
-      color: 'text-indigo-600',
-      bgColor: 'bg-indigo-100',
+      color: 'text-brand-600',
+      bgColor: 'bg-brand-100',
     },
     // Not shown when it is not known
     ...(metrics.averageSalesCycle === undefined ? [] : [{

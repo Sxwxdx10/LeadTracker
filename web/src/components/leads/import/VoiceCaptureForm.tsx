@@ -31,8 +31,8 @@ const duration = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seco
 
 function Warning({ children }: { children: React.ReactNode }) {
   return (
-    <div role="alert" className="flex items-start gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
-      <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-yellow-500" aria-hidden="true" />
+    <div role="alert" className="flex items-start gap-2 rounded-lg border border-gold-200 bg-gold-50 p-3 text-sm text-gold-800">
+      <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-gold-500" aria-hidden="true" />
       <p>{children}</p>
     </div>
   );

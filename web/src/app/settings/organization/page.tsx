@@ -413,8 +413,8 @@ export default function OrganizationSettingsPage() {
                 </div>
 
                 {!canEditOrganization && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-md p-4">
-                    <p className="text-sm text-amber-800">
+                  <div className="bg-gold-50 border border-gold-200 rounded-md p-4">
+                    <p className="text-sm text-gold-800">
                       {t('organization.pouvezConsulterInformationsMaisSeules')}
                     </p>
                   </div>

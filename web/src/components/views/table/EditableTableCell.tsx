@@ -80,7 +80,7 @@ export function EditableTableCell({
       case 'status':
         const statusColors: Record<string, string> = {
           'Open': 'bg-brand-100 text-brand-800',
-          'InProgress': 'bg-yellow-100 text-yellow-800',
+          'InProgress': 'bg-gold-100 text-gold-800',
           'Qualified': 'bg-green-100 text-green-800',
           'Won': 'bg-green-200 text-green-900',
           'Lost': 'bg-red-100 text-red-800'

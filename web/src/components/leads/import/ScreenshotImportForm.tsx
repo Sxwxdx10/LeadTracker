@@ -183,11 +183,11 @@ export function ScreenshotImportForm({ onSuccess, onSaving, onCancel }: Screensh
           </ol>
         </div>
 
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-          <h4 className="font-medium text-yellow-900 mb-2">
+        <div className="bg-gold-50 border border-gold-200 rounded-lg p-4">
+          <h4 className="font-medium text-gold-900 mb-2">
             {t('leads.recommandations')}
           </h4>
-          <ul className="text-sm text-yellow-800 space-y-1">
+          <ul className="text-sm text-gold-800 space-y-1">
             <li>{t('leads.utilisezImagesClairesBienEclairees')}</li>
             <li>{t('leads.texteDoitEtreLisibleBien')}</li>
             <li>{t('leads.formatsSupportesPngJpgJpeg')}</li>
@@ -232,8 +232,8 @@ export function ScreenshotImportForm({ onSuccess, onSaving, onCancel }: Screensh
       />
       {text && <p className="text-sm text-gray-600">{t('leads.confianceGlobale', { percent: Math.round(confidence * 100) })}</p>}
       {warning && (
-        <div role="status" className="flex items-start gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
-          <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-yellow-500" aria-hidden="true" />
+        <div role="status" className="flex items-start gap-2 rounded-lg border border-gold-200 bg-gold-50 p-3 text-sm text-gold-800">
+          <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-gold-500" aria-hidden="true" />
           <p>{warning}</p>
         </div>
       )}

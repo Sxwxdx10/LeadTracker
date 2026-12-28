@@ -38,7 +38,7 @@ function SimpleToastItem({ toast, onRemove }: SimpleToastItemProps) {
       case 'error':
         return <XCircleIcon className={cn(iconClass, "text-red-500")} />;
       case 'warning':
-        return <ExclamationTriangleIcon className={cn(iconClass, "text-yellow-500")} />;
+        return <ExclamationTriangleIcon className={cn(iconClass, "text-gold-500")} />;
       case 'info':
         return <InformationCircleIcon className={cn(iconClass, "text-brand-500")} />;
       default: {
@@ -55,7 +55,7 @@ function SimpleToastItem({ toast, onRemove }: SimpleToastItemProps) {
       case 'error':
         return 'bg-red-50 border-red-200';
       case 'warning':
-        return 'bg-yellow-50 border-yellow-200';
+        return 'bg-gold-50 border-gold-200';
       case 'info':
         return 'bg-brand-50 border-brand-200';
       default: {
@@ -72,7 +72,7 @@ function SimpleToastItem({ toast, onRemove }: SimpleToastItemProps) {
       case 'error':
         return 'text-red-800';
       case 'warning':
-        return 'text-yellow-800';
+        return 'text-gold-800';
       case 'info':
         return 'text-brand-800';
       default: {

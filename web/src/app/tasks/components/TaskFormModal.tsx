@@ -320,8 +320,8 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
               <span className="text-sm text-gray-500">{t('tasks.chargementLeads')}</span>
             </div>
           ) : leadsOptions.length === 0 ? (
-            <div className="flex items-center justify-center h-10 border border-gray-300 rounded-md bg-yellow-50">
-              <span className="text-sm text-yellow-700">{t('tasks.aucunLeadDisponible')}</span>
+            <div className="flex items-center justify-center h-10 border border-gray-300 rounded-md bg-gold-50">
+              <span className="text-sm text-gold-700">{t('tasks.aucunLeadDisponible')}</span>
             </div>
           ) : (
             <div className="space-y-2">

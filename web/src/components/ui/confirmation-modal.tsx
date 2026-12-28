@@ -39,8 +39,8 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
         };
       case 'warning':
         return {
-          iconColor: 'text-yellow-600',
-          bgColor: 'bg-yellow-50',
+          iconColor: 'text-gold-600',
+          bgColor: 'bg-gold-50',
           buttonVariant: 'outline' as const
         };
       default:

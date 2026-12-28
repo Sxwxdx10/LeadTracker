@@ -99,7 +99,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
                 }}
                 className={cn(
                   "flex w-full items-center px-3 py-2 text-sm hover:bg-gray-100",
-                  user.isActive ? "text-orange-600" : "text-green-600"
+                  user.isActive ? "text-gold-600" : "text-green-600"
                 )}
               >
                 {user.isActive ? (

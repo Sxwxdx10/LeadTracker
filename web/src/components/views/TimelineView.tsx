@@ -132,8 +132,8 @@ export function TimelineView({ leads, onLeadClick }: TimelineViewProps) {
           <div className="space-y-2">
             {bars.map(({ lead, days, startDate: _startDate, endDate: _endDate }) => {
               const statusColors = {
-                Open: 'bg-blue-500',
-                InProgress: 'bg-yellow-500',
+                Open: 'bg-brand-500',
+                InProgress: 'bg-gold-500',
                 Qualified: 'bg-green-500',
                 Won: 'bg-green-600',
                 Lost: 'bg-red-500'
@@ -185,11 +185,11 @@ export function TimelineView({ leads, onLeadClick }: TimelineViewProps) {
         <div className="flex items-center space-x-6 text-xs">
           <span className="font-medium text-gray-700">{t('views.legende')}</span>
           <div className="flex items-center space-x-2">
-            <div className="h-3 w-3 rounded bg-blue-500"></div>
+            <div className="h-3 w-3 rounded bg-brand-500"></div>
             <span>{t('common.ouvert')}</span>
           </div>
           <div className="flex items-center space-x-2">
-            <div className="h-3 w-3 rounded bg-yellow-500"></div>
+            <div className="h-3 w-3 rounded bg-gold-500"></div>
             <span>{t('common.cours')}</span>
           </div>
           <div className="flex items-center space-x-2">

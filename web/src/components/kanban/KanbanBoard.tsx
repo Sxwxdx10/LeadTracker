@@ -417,8 +417,8 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
               {t('kanban.tempsReel')}
             </span>
           ) : (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-              <span className="w-2 h-2 bg-yellow-400 rounded-full mr-1.5"></span>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gold-100 text-gold-800">
+              <span className="w-2 h-2 bg-gold-400 rounded-full mr-1.5"></span>
               {t('kanban.horsLigne')}
             </span>
           )}

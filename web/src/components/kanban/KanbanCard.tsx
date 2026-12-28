@@ -292,7 +292,7 @@ export function KanbanCard({
               {lead.tags.slice(0, 3).map((tag, idx) => (
                 <span 
                   key={idx}
-                  className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800"
+                  className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-brand-100 text-brand-800"
                 >
                   <HashtagIcon className="h-3 w-3 mr-0.5" />
                   {tag}

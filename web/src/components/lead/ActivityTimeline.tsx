@@ -20,9 +20,9 @@ interface ActivityTimelineProps {
 const TYPES: Record<ActivityType, { label: string; icon: typeof PhoneIcon; color: string }> = {
   Call: { get label() { return t('common.appel'); }, icon: PhoneIcon, color: 'bg-green-100 border-green-200 text-green-600' },
   Email: { get label() { return t('common.email2'); }, icon: EnvelopeIcon, color: 'bg-brand-100 border-brand-200 text-brand-600' },
-  Meeting: { get label() { return t('common.reunion'); }, icon: CalendarIcon, color: 'bg-indigo-100 border-indigo-200 text-indigo-500' },
+  Meeting: { get label() { return t('common.reunion'); }, icon: CalendarIcon, color: 'bg-brand-100 border-brand-200 text-brand-500' },
   Note: { get label() { return t('common.note'); }, icon: DocumentTextIcon, color: 'bg-gray-100 border-gray-200 text-gray-500' },
-  Task: { get label() { return t('leads.tache'); }, icon: ClipboardDocumentCheckIcon, color: 'bg-orange-100 border-orange-200 text-orange-500' },
+  Task: { get label() { return t('leads.tache'); }, icon: ClipboardDocumentCheckIcon, color: 'bg-gold-100 border-gold-200 text-gold-500' },
 };
 
 const NEW_TYPES: ActivityType[] = ['Call', 'Email', 'Meeting', 'Note'];

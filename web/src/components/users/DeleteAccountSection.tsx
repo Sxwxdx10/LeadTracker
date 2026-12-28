@@ -119,7 +119,7 @@ export function DeleteAccountSection({ target, organizationName = '' }: DeleteAc
               </p>
             )}
             {deletesOrganization ? (
-              <p role="alert" className="flex items-start gap-2 rounded-md border border-yellow-200 bg-yellow-50 p-3 text-yellow-800">
+              <p role="alert" className="flex items-start gap-2 rounded-md border border-gold-200 bg-gold-50 p-3 text-gold-800">
                 <AlertTriangle className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
                 <span>
                   {takesOrganization && `${t('deletion.lastPerson')} `}

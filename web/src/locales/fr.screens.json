@@ -177,9 +177,10 @@
     "menuUtilisateur": "Menu utilisateur",
     "monProfil": "Mon profil",
     "seDeconnecter": "Se déconnecter",
-    "analytics": "Analytics",
+    "analytics": "Statistiques",
     "utilisateurs": "Utilisateurs",
-    "menu": "Menu"
+    "menu": "Menu",
+    "principale": "Navigation principale"
   },
   "analytics": {
     "exportImplementeAnalyticsExportesFormat": "✅ Export {{toUpperCase}} implémenté !\n\n📊 Analytics exportés en format {{toUpperCase2}}\n📄 Données de la période sélectionnée\n💾 Téléchargement simulé",
@@ -726,10 +727,14 @@
     "aucunLeadAssocie": "Aucun lead associé",
     "semaine": "Cette semaine",
     "tachesRetard": "Tâches en retard ({{totalOverdueCount}})",
-    "aujourdHui": "Aujourd'hui ({{totalTodayCount}})",
-    "semaine2": "Cette semaine ({{totalThisWeekCount}})",
+    "aujourdHui": "Aujourd'hui ({{count}})",
+    "semaine2": "Cette semaine ({{count}})",
     "aucuneTacheMoment": "Aucune tâche pour le moment",
-    "etesJourProfitezJournee": "Vous êtes à jour ! Profitez de votre journée."
+    "etesJourProfitezJournee": "Vous êtes à jour ! Profitez de votre journée.",
+    "retard": "En retard ({{count}})",
+    "rienPrevu": "Rien de prévu",
+    "choisirLead": "Choisissez un lead et planifiez votre prochaine relance.",
+    "voirLeads": "Voir mes leads"
   },
   "home": {
     "pipelineKanban": "Pipeline Kanban",
@@ -1097,7 +1102,8 @@
     "decrivezTache": "Décrivez la tâche...",
     "notesSupplementaires": "Notes supplémentaires...",
     "miseJour": "Mise à jour...",
-    "aHeure": "à {{time}}"
+    "aHeure": "à {{time}}",
+    "terminerTache": "Terminer : {{title}}"
   },
   "users": {
     "gestionUtilisateurs": "Gestion des utilisateurs",
@@ -1288,5 +1294,23 @@
     "retraitImpossible": "Impossible de retirer cet accès. Réessayez.",
     "accesRetire": "Accès retiré",
     "neSeConnectePlus": "{{name}} ne peut plus se connecter."
+  },
+  "nextAction": {
+    "titre": "Prochaine action",
+    "appeler": "Appeler {{name}}",
+    "ecrire": "Écrire à {{name}}",
+    "fait": "C'est fait",
+    "ouvrirLead": "Ouvrir le lead",
+    "planifier": "Planifier la relance",
+    "aucune": "Rien n'est prévu avec ce lead.",
+    "hier": "Hier",
+    "demain": "Demain",
+    "dateHeure": "{{day}}, {{time}}"
+  },
+  "settings": {
+    "sections": "Sections des paramètres",
+    "organisation": "Organisation",
+    "etapes": "Étapes",
+    "equipe": "Équipe"
   }
 }

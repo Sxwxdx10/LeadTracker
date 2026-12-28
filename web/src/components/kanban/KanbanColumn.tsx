@@ -165,7 +165,7 @@ export function KanbanColumnComponent({
                 className={cn(
                   "h-2 rounded-full transition-colors",
                   wipPercentage > 100 ? "bg-gradient-to-r from-red-400 to-red-600" :
-                  wipPercentage > 80 ? "bg-gradient-to-r from-yellow-400 to-orange-500" :
+                  wipPercentage > 80 ? "bg-gradient-to-r from-gold-400 to-gold-500" :
                   "bg-gradient-to-r from-green-400 to-green-600"
                 )}
                 initial={{ width: 0 }}
@@ -304,7 +304,7 @@ export function KanbanColumnComponent({
                   />
                 ))}
                 {isOverLimit && (
-                  <div className="text-center py-2 text-xs text-orange-600 bg-orange-50 rounded border border-orange-200">
+                  <div className="text-center py-2 text-xs text-gold-600 bg-gold-50 rounded border border-gold-200">
                     <ExclamationTriangleIcon className="h-4 w-4 inline mr-1" />
                     {t('kanban.limiteAtteinteLeadMasque', { count: leads.length - displayedLeads.length, s: plural(leads.length - displayedLeads.length), s2: plural(leads.length - displayedLeads.length) })}
                   </div>

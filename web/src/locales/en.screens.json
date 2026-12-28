@@ -177,9 +177,10 @@
     "menuUtilisateur": "User menu",
     "monProfil": "My profile",
     "seDeconnecter": "Sign out",
-    "analytics": "Analytics",
+    "analytics": "Statistics",
     "utilisateurs": "Users",
-    "menu": "Menu"
+    "menu": "Menu",
+    "principale": "Main navigation"
   },
   "analytics": {
     "exportImplementeAnalyticsExportesFormat": "✅ {{toUpperCase}} export implemented!\n\n📊 Analytics exported in {{toUpperCase2}} format\n📄 Data for the selected period\n💾 Simulated download",
@@ -726,10 +727,14 @@
     "aucunLeadAssocie": "No associated lead",
     "semaine": "This week",
     "tachesRetard": "Overdue tasks ({{totalOverdueCount}})",
-    "aujourdHui": "Today ({{totalTodayCount}})",
-    "semaine2": "This week ({{totalThisWeekCount}})",
+    "aujourdHui": "Today ({{count}})",
+    "semaine2": "This week ({{count}})",
     "aucuneTacheMoment": "No tasks at the moment",
-    "etesJourProfitezJournee": "You are all caught up! Enjoy your day."
+    "etesJourProfitezJournee": "You are all caught up! Enjoy your day.",
+    "retard": "Overdue ({{count}})",
+    "rienPrevu": "Nothing planned",
+    "choisirLead": "Pick a lead and plan your next follow-up.",
+    "voirLeads": "See my leads"
   },
   "home": {
     "pipelineKanban": "Kanban pipeline",
@@ -1097,7 +1102,8 @@
     "decrivezTache": "Describe the task...",
     "notesSupplementaires": "More notes...",
     "miseJour": "Updating...",
-    "aHeure": "at {{time}}"
+    "aHeure": "at {{time}}",
+    "terminerTache": "Complete: {{title}}"
   },
   "users": {
     "gestionUtilisateurs": "User management",
@@ -1288,5 +1294,23 @@
     "retraitImpossible": "The access could not be removed. Try again.",
     "accesRetire": "Access removed",
     "neSeConnectePlus": "{{name}} can no longer connect."
+  },
+  "nextAction": {
+    "titre": "Next action",
+    "appeler": "Call {{name}}",
+    "ecrire": "Email {{name}}",
+    "fait": "Done",
+    "ouvrirLead": "Open the lead",
+    "planifier": "Plan the follow-up",
+    "aucune": "Nothing is planned with this lead.",
+    "hier": "Yesterday",
+    "demain": "Tomorrow",
+    "dateHeure": "{{day}}, {{time}}"
+  },
+  "settings": {
+    "sections": "Settings sections",
+    "organisation": "Organization",
+    "etapes": "Stages",
+    "equipe": "Team"
   }
 }

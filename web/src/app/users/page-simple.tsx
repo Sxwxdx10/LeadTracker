@@ -34,13 +34,13 @@ export default function UsersSimplePage() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
-        <AppHeader
-          title="Gestion des utilisateurs"
-          description="Gérez les utilisateurs de votre organisation"
-          actions={headerActions}
-        />
+        <AppHeader />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <h1 className="text-2xl font-bold text-gray-900">Gestion des utilisateurs</h1>
+            {headerActions}
+          </div>
           {/* Statistiques */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div className="bg-white p-4 rounded-lg border border-gray-200">
@@ -83,11 +83,11 @@ export default function UsersSimplePage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600">En attente</p>
-                  <p className="text-2xl font-semibold text-yellow-600">
+                  <p className="text-2xl font-semibold text-gold-600">
                     {stats.pendingInvitations}
                   </p>
                 </div>
-                <Clock className="h-8 w-8 text-yellow-500" />
+                <Clock className="h-8 w-8 text-gold-500" />
               </div>
             </div>
           </div>

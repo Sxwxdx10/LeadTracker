@@ -2,11 +2,12 @@
 
 import React, { useState } from 'react';
 import { PlusIcon } from '@heroicons/react/24/outline';
-import TasksDashboard from './components/TasksDashboard';
+import { Page } from '@/components/layout/Page';
 import TasksList from './components/TasksList';
 import TaskFormModal from './components/TaskFormModal';
 import { DeleteConfirmationModal } from '@/components/ui/confirmation-modal';
 import { SimpleToastContainer, useSimpleToast } from '@/components/ui/simple-toast';
+import { useAuth } from '@/contexts/AuthContext';
 import { useTasks } from '@/hooks/useTasks';
 import { Task, CreateTaskDto, UpdateTaskDto } from '@/types/task';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,6 @@ import { t } from '@/lib/i18nScreens';
 export default function TasksPage() {
   const {
     tasks,
-    stats,
     loading,
     error,
     createTask,
@@ -25,6 +25,7 @@ export default function TasksPage() {
     refreshTasks,
   } = useTasks({ autoLoad: true });
 
+  const { user } = useAuth();
   const toast = useSimpleToast();
 
   // Modal states
@@ -124,69 +125,31 @@ export default function TasksPage() {
     }
   };
 
-  // Error handling
-  if (error) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="mb-8">
-            <h1 className="text-2xl font-bold text-gray-900">{t('tasks.gestionTaches')}</h1>
-            <p className="mt-1 text-sm text-gray-600">
-              {t('tasks.organisezSuivezTachesQuotidiennes')}
-            </p>
-          </div>
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6">
-            <h3 className="text-lg font-medium text-red-800">{t('common.erreurChargement')}</h3>
-            <p className="mt-2 text-red-700">{error}</p>
-            <Button
-              onClick={refreshTasks}
-              variant="outline"
-              className="mt-4"
-            >
-              {t('app.reessayer')}
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Page Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">{t('tasks.gestionTaches')}</h1>
-              <p className="mt-1 text-sm text-gray-600">
-                {t('tasks.organisezSuivezTachesQuotidiennes')}
-              </p>
-            </div>
-            <Button
-              onClick={handleOpenCreateModal}
-              className="flex items-center gap-2"
-            >
-              <PlusIcon className="h-4 w-4" />
-              {t('common.nouvelleTache')}
-            </Button>
-          </div>
+    <Page
+      title={t('common.taches')}
+      actions={
+        <Button onClick={handleOpenCreateModal}>
+          <PlusIcon className="mr-2 h-4 w-4" aria-hidden="true" />
+          {t('common.nouvelleTache')}
+        </Button>
+      }
+    >
+      {error ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          {error}
+          <Button type="button" size="sm" variant="outline" onClick={refreshTasks}>{t('app.reessayer')}</Button>
         </div>
-        {/* Dashboard Stats */}
-        <TasksDashboard stats={stats} loading={loading} />
-
-        {/* Tasks List */}
-        <div className="mt-8">
-          <TasksList
-            tasks={tasks}
-            loading={loading}
-            onEdit={handleOpenEditModal}
-            onDelete={handleOpenDeleteModal}
-            onComplete={handleCompleteTask}
-          />
-        </div>
-      </div>
+      ) : (
+        <TasksList
+          tasks={tasks}
+          loading={loading}
+          currentUserId={user?.id}
+          onEdit={handleOpenEditModal}
+          onDelete={handleOpenDeleteModal}
+          onComplete={handleCompleteTask}
+        />
+      )}
 
       {/* Task Form Modal */}
       <TaskFormModal
@@ -214,6 +177,6 @@ export default function TasksPage() {
 
       {/* Toast Container */}
       <SimpleToastContainer />
-    </div>
+    </Page>
   );
 }

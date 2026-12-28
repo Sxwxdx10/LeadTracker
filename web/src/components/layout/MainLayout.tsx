@@ -37,7 +37,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         </Suspense>
       ) : null}
       {isPageWithoutHeader && !showHeader && <LanguageSelector showFlag={false} className="absolute right-4 top-4 z-10" />}
-      {children}
+      {/* On a phone, the navigation is a bar over the bottom of the page */}
+      <div className={showHeader ? 'pb-20 md:pb-0' : undefined}>{children}</div>
     </>
   );
 };
