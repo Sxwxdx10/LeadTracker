@@ -1,7 +1,7 @@
 import axios, { AxiosResponse } from 'axios';
 import { Lead, CreateLeadDto, UpdateLeadDto, LeadQueryParams, PaginatedLeadsResponse, LeadStats, Stage, SearchSuggestion, DeleteLeadConfirmation, CaptureLeadRequest } from '@/types/lead';
 import type { Task } from '@/types/task';
-import { tokenUtils } from '@/lib/auth';
+import { isLeavingSession, tokenUtils } from '@/lib/auth';
 import { hasNoResponse } from '@/lib/requestErrors';
 import { API_BASE_URL } from '@/lib/apiUrl';
 
@@ -66,7 +66,7 @@ apiClient.interceptors.response.use(
         if (hasNoResponse(refreshError)) {
           return Promise.reject(refreshError);
         }
-        if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+        if (typeof window !== 'undefined' && !isLeavingSession() && !window.location.pathname.includes('/login')) {
           isRedirecting = true;
           tokenUtils.clearTokens();
           window.location.replace('/login');
