@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event'
-import { render, screen, waitFor, requireItem } from '@/__tests__/utils/test-utils'
+import { render, screen, waitFor, requireItem, within } from '@/__tests__/utils/test-utils'
 import { TimelineView } from '@/components/views/TimelineView'
 import { ViewSelector, ViewSwitcher } from '@/components/views/ViewSelector'
 import { CalendarView } from '@/components/views/CalendarView'
@@ -24,6 +24,7 @@ const lead: Lead = {
   source: 'Website',
   status: 'Open',
   stageId: 's1',
+  stageName: 'Nouveau',
   organizationId: 'org-1',
   createdAt: '2024-01-01T00:00:00Z',
   updatedAt: '2024-01-01T00:00:00Z',
@@ -44,33 +45,36 @@ const secondLead: Lead = {
   title: 'Startup deal',
   company: 'Navy',
   status: 'Qualified',
+  stageId: 's2',
+  stageName: 'Qualifié',
   estimatedValue: 8000,
 }
 
 describe('TimelineView', () => {
   it('shows an empty state when no lead has a close date', () => {
     render(<TimelineView leads={[leadWithoutDate]} />)
-    expect(screen.getByText('Timeline')).toBeInTheDocument()
     expect(screen.getByText('Aucun lead avec date de clôture')).toBeInTheDocument()
     expect(screen.getByText('Ajoutez des dates de clôture aux leads pour les voir ici')).toBeInTheDocument()
-    expect(screen.getByText('Légende:')).toBeInTheDocument()
   })
 
-  it('renders timeline bars, changes scale, navigates, and handles clicks', async () => {
+  it('groups the leads by month with their total, and puts first the ones whose date has passed', async () => {
     const user = userEvent.setup()
     const onLeadClick = jest.fn()
-    render(<TimelineView leads={[lead]} onLeadClick={onLeadClick} />)
-    expect(screen.getByText(/Enterprise deal/)).toBeInTheDocument()
-    expect(screen.getByText('25 000,00 $')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Jour' }))
-    await user.click(screen.getByRole('button', { name: 'Semaine' }))
-    await user.click(screen.getByRole('button', { name: 'Trimestre' }))
-    await user.click(screen.getByRole('button', { name: 'Mois' }))
-    await user.click(screen.getByRole('button', { name: 'Période précédente' }))
-    await user.click(screen.getByRole('button', { name: 'Période suivante' }))
-    await user.click(screen.getByRole('button', { name: "Aujourd'hui" }))
-    await user.click(screen.getByText(/Enterprise deal/))
-    expect(onLeadClick).toHaveBeenCalledWith(lead)
+    const at = (id: string, title: string, expectedCloseDate: string, status: Lead['status'] = 'Open') => ({ ...lead, id, title, expectedCloseDate, status })
+    const late = at('a', 'Late deal', '2024-05-31T00:00:00Z')
+    render(
+      <TimelineView
+        leads={[at('b', 'Second', '2099-03-31T00:00:00Z'), at('c', 'First', '2099-03-01T00:00:00Z'), at('d', 'Won deal', '2024-02-01T00:00:00Z', 'Won'), late]}
+        onLeadClick={onLeadClick}
+      />
+    )
+    const plain = (element: HTMLElement) => element.textContent?.replace(/\s/g, ' ')
+    expect(screen.getAllByRole('heading').map(plain)).toEqual(['Date dépassée25 000 $', 'février 202425 000 $', 'mars 209950 000 $'])
+    expect(within(screen.getByRole('region', { name: 'mars 2099' })).getAllByRole('button').map(plain)).toEqual([
+      expect.stringContaining('1 mars'), expect.stringContaining('31 mars'),
+    ])
+    await user.click(screen.getByRole('button', { name: /Late deal/ }))
+    expect(onLeadClick).toHaveBeenCalledWith(late)
   })
 })
 
@@ -81,7 +85,7 @@ describe('ViewSelector', () => {
     render(<ViewSelector currentView="kanban" onViewChange={onViewChange} />)
     expect(screen.getByRole('button', { name: 'Basculer vers la vue Kanban' })).toBeInTheDocument()
     expect(screen.getByText('Tableau')).toBeInTheDocument()
-    expect(screen.getByText('Timeline')).toBeInTheDocument()
+    expect(screen.getByText('Échéances')).toBeInTheDocument()
     expect(screen.getByText('Calendrier')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Basculer vers la vue Tableau' }))
     expect(onViewChange).toHaveBeenCalledWith('table')
@@ -120,7 +124,7 @@ describe('CalendarView', () => {
 
     await user.click(screen.getByRole('button', { name: 'Jour' }))
     expect(screen.getAllByText('Entreprise:').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Email:').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Courriel:').length).toBeGreaterThan(0)
     expect(screen.getAllByText('ada@example.com').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Call after demo').length).toBeGreaterThan(0)
     await user.click(requireItem(screen.getAllByText('Enterprise deal'), 0))
@@ -160,15 +164,28 @@ describe('MondayTableView', () => {
     expect(screen.getByText('0 lead')).toBeInTheDocument()
   })
 
-  it('filters the statuses by the words it shows', async () => {
+  it('filters the stages by the words it shows', async () => {
     const user = userEvent.setup()
     render(<MondayTableView leads={[lead, secondLead]} />)
 
-    await user.click(screen.getByRole('button', { name: 'Filtrer par Statut' }))
-    await user.type(screen.getByPlaceholderText('Filtrer statut...'), 'ouv')
+    await user.click(screen.getByRole('button', { name: 'Filtrer par Étape' }))
+    await user.type(screen.getByPlaceholderText('Filtrer étape...'), 'nouv')
 
     expect(await screen.findByText('Enterprise deal')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByText('Startup deal')).not.toBeInTheDocument())
+  })
+
+  it('moves a lead to another stage, and shows the whole name of the contact', async () => {
+    const user = userEvent.setup()
+    const onLeadUpdate = jest.fn().mockResolvedValue(undefined)
+    const stages = [{ id: 's1', name: 'Nouveau', order: 1, organizationId: 'org-1' }, { id: 's2', name: 'Qualifié', order: 2, organizationId: 'org-1' }]
+    render(<MondayTableView leads={[lead]} stages={stages} onLeadUpdate={onLeadUpdate} />)
+    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
+
+    await user.click(screen.getByText('Nouveau'))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Étape' }), 'Qualifié')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(onLeadUpdate).toHaveBeenCalledWith('lead-1', { stageId: 's2' })
   })
 
   it('renders leads, selects rows, groups, and handles actions', async () => {
@@ -186,12 +203,12 @@ describe('MondayTableView', () => {
     expect(screen.getByText('Startup deal')).toBeInTheDocument()
     expect(screen.getByText('2 leads')).toBeInTheDocument()
 
-    await user.selectOptions(screen.getByDisplayValue('Pas de regroupement'), 'status')
+    await user.selectOptions(screen.getByDisplayValue('Pas de regroupement'), 'stageId')
     expect(screen.queryByText('Enterprise deal')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /Ouvert/, expanded: false }))
+    await user.click(screen.getByRole('button', { name: /Nouveau/, expanded: false }))
     expect(screen.getByText('Enterprise deal')).toBeInTheDocument()
 
-    await user.selectOptions(screen.getByDisplayValue('Grouper par Statut'), '')
+    await user.selectOptions(screen.getByDisplayValue('Grouper par Étape'), '')
     await user.click(requireItem(screen.getAllByRole('button', { name: 'Voir' }), 0))
     expect(onLeadClick).toHaveBeenCalled()
     await user.click(requireItem(screen.getAllByRole('button', { name: 'Supprimer' }), 0))

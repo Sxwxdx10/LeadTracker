@@ -273,6 +273,12 @@ public class TaskService : ITaskService
             await ScheduleReminderAsync(task.Id);
         }
 
+        // Nobody needs to be told about a task they gave themselves
+        if (task.AssignedUserId == _tenantContext.UserId)
+        {
+            return await GetTaskByIdAsync(task.Id) ?? throw new InvalidOperationException("Failed to retrieve created task");
+        }
+
         // Create notification for assigned user
         try
         {
@@ -317,24 +323,27 @@ public class TaskService : ITaskService
                 throw new InvalidOperationException($"User {updateDto.AssignedUserId} not found or cannot be assigned tasks");
             }
 
-            // Create notification for newly assigned user
-            try
+            // Tell the newly assigned user, unless they took the task themselves
+            if (updateDto.AssignedUserId != _tenantContext.UserId)
             {
-                var notificationDto = new CreateNotificationDto
+                try
                 {
-                    UserId = updateDto.AssignedUserId,
-                    Type = "TaskAssigned",
-                    Title = $"Tâche réassignée: {updateDto.Title}",
-                    Message = $"La tâche '{updateDto.Title}' vous a été réassignée. Due le {updateDto.DueDate.ToText(await FindTimeZoneAsync())}.",
-                    RelatedTaskId = task.Id,
-                    RelatedLeadId = updateDto.LeadId
-                };
+                    var notificationDto = new CreateNotificationDto
+                    {
+                        UserId = updateDto.AssignedUserId,
+                        Type = "TaskAssigned",
+                        Title = $"Tâche réassignée: {updateDto.Title}",
+                        Message = $"La tâche '{updateDto.Title}' vous a été réassignée. Due le {updateDto.DueDate.ToText(await FindTimeZoneAsync())}.",
+                        RelatedTaskId = task.Id,
+                        RelatedLeadId = updateDto.LeadId
+                    };
 
-                await _notificationService.CreateNotificationAsync(notificationDto);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to create task reassignment notification for task {TaskId}", task.Id);
+                    await _notificationService.CreateNotificationAsync(notificationDto);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to create task reassignment notification for task {TaskId}", task.Id);
+                }
             }
         }
 

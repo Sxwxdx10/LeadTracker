@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { EllipsisHorizontalIcon, FunnelIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import Loading from '@/components/ui/loading';
-import { Menu } from '@/components/ui/menu';
+import { Menu, type MenuItem } from '@/components/ui/menu';
+import { Skeleton } from '@/components/ui/skeleton';
 import { KanbanBoard } from '@/components/kanban/KanbanBoard';
 import { MondayTableView } from '@/components/views/MondayTableView';
 import { TimelineView } from '@/components/views/TimelineView';
@@ -20,6 +21,7 @@ import { LeadSearch } from '@/components/leads/LeadSearch';
 import { useSignalR } from '@/hooks/useSignalR';
 import { useFilterPanel } from '@/hooks/useFilterPanel';
 import { useSavedFilters } from '@/hooks/useSavedFilters';
+import { useKanbanStore } from '@/stores/kanbanStore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLeads, useStages } from '@/hooks/useLeads';
 import { ViewType } from '@/types/views';
@@ -35,6 +37,8 @@ function LeadsPageContent() {
   const [viewMode, setViewMode] = useState<ViewType>('kanban');
   /** The way to add leads that the window opens on. Null when it is closed. */
   const [addingWith, setAddingWith] = useState<LeadSource | null>(null);
+  const [showCustomization, setShowCustomization] = useState(false);
+  const { customization, setCustomization, isMultiSelectMode, setMultiSelectMode, clearSelections } = useKanbanStore();
   const [queryParams, setQueryParams] = useState<{
     page: number;
     pageSize: number;
@@ -60,13 +64,13 @@ function LeadsPageContent() {
   const [leadToDelete, setLeadToDelete] = React.useState<Lead | null>(null);
   
   // Récupérer les données des leads pour les options dynamiques (paginées pour le tableau)
-  const { data: leadsData } = useLeads({
+  const pageQuery = useLeads({
     ...queryParams,
     ...filterPanel.toQueryParams(),
   });
   
   // Récupérer TOUS les leads pour le Kanban (sans pagination)
-  const { data: allLeadsData } = useLeads({
+  const allQuery = useLeads({
     page: 1,
     pageSize: 1000, // Large page size to get all leads
     sortBy: queryParams.sortBy,
@@ -75,7 +79,7 @@ function LeadsPageContent() {
   });
   
   // Les choix des filtres viennent de tous les leads, pour pouvoir en cocher plusieurs
-  const { data: unfilteredLeadsData } = useLeads({
+  const unfilteredQuery = useLeads({
     page: 1,
     pageSize: 1000,
     sortBy: queryParams.sortBy,
@@ -83,7 +87,16 @@ function LeadsPageContent() {
   });
 
   // Récupérer les stages pour la logique Kanban
-  const { data: stagesData } = useStages();
+  const stagesQuery = useStages();
+
+  const leadsData = pageQuery.data;
+  const allLeadsData = allQuery.data;
+  const unfilteredLeadsData = unfilteredQuery.data;
+  const stagesData = stagesQuery.data;
+  // No answer is not the same as no lead: the page says which one it is
+  const queries = [pageQuery, allQuery, unfilteredQuery, stagesQuery];
+  const hasFailed = queries.some(({ isError, data }) => isError && !data);
+  const isWaiting = !hasFailed && queries.some(({ data }) => !data);
 
   // What is found starts on the first page
   useEffect(() => {
@@ -182,6 +195,22 @@ function LeadsPageContent() {
     }
   };
 
+  const menuItems: MenuItem[] = [
+    { label: t('leads.exportCsv'), onSelect: () => void handleExportCSV() },
+    ...(viewMode === 'kanban' ? [
+      {
+        label: t('kanban.selectionMultiple'),
+        checked: isMultiSelectMode,
+        onSelect: () => {
+          clearSelections();
+          setMultiSelectMode(!isMultiSelectMode);
+        },
+      },
+      { label: t('kanban.metriques'), checked: customization.showMetrics ?? false, onSelect: () => setCustomization({ showMetrics: !customization.showMetrics }) },
+      { label: t('kanban.personnaliser'), checked: showCustomization, onSelect: () => setShowCustomization(!showCustomization) },
+    ] : []),
+  ];
+
   const hasNoLeads = unfilteredLeadsData?.totalCount === 0;
 
   const boardLeads = allLeadsData?.data
@@ -220,13 +249,14 @@ function LeadsPageContent() {
             <Menu
               label={t('leads.autresActions')}
               icon={<EllipsisHorizontalIcon className="h-5 w-5" aria-hidden="true" />}
-              items={[{ label: t('leads.exportCsv'), onSelect: () => void handleExportCSV() }]}
+              items={menuItems}
             />
           </div>
 
           {filterPanel.hasActiveFilters && (
             <ActiveFiltersDisplay
               filters={filterPanel.filters}
+              leads={unfilteredLeadsData?.data || []}
               onRemoveFilter={handleRemoveFilter}
               onClearAll={filterPanel.clearFilters}
               className="mt-3"
@@ -234,9 +264,19 @@ function LeadsPageContent() {
           )}
 
           <div className="mt-4 min-w-0">
-          {viewMode === 'table' ? (
+          {hasFailed ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+              {t('leads.echecChargement')}
+              <Button type="button" size="sm" variant="outline" onClick={() => queries.forEach((query) => void query.refetch())}>{t('app.reessayer')}</Button>
+            </div>
+          ) : isWaiting ? (
+            <div className="flex gap-3 overflow-hidden" aria-label={t('common.loading')}>
+              {[1, 2, 3, 4].map((column) => <Skeleton key={column} className="h-72 min-w-[14rem] flex-1" />)}
+            </div>
+          ) : viewMode === 'table' ? (
             <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto overflow-y-hidden">
               <MondayTableView
+                stages={stagesData || []}
                 leads={leadsData?.data ? filterPanel.applyClientSideFilters(leadsData.data, stagesData || [], filterPanel.filters) : []}
                 {...(leadsData?.totalCount !== undefined && { totalCount: leadsData.totalCount })}
                 currentPage={leadsData?.page || queryParams.page}
@@ -306,7 +346,7 @@ function LeadsPageContent() {
             />
             </div>
           ) : viewMode === 'kanban' ? (
-            <KanbanBoard leads={boardLeads} stages={stagesData || []} />
+            <KanbanBoard leads={boardLeads} stages={stagesData || []} showCustomization={showCustomization} />
           ) : viewMode === 'timeline' ? (
             <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
               <TimelineView leads={boardLeads} onLeadClick={(lead) => router.push(`/leads/${lead.id}`)} />

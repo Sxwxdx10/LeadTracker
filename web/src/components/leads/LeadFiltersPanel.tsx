@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { XMarkIcon, FunnelIcon, CalendarIcon, CurrencyDollarIcon, ChartBarIcon, UserIcon, TagIcon, StarIcon, BookmarkIcon, BuildingOfficeIcon } from '@heroicons/react/24/outline';
+import { StarIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
+import { MoreFields } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { SimpleSelect } from '@/components/ui/SimpleSelect';
 import { FilterPill } from '@/components/ui/FilterPill';
@@ -29,7 +30,29 @@ export interface LeadFiltersPanelProps {
   className?: string;
 }
 
-// Les données sont maintenant récupérées via useFilterOptions hook
+const numberOf = (text: string) => (text ? Number(text) : undefined);
+
+interface RangeProps {
+  label: string;
+  type?: 'number' | 'date';
+  from?: string | number | undefined;
+  to?: string | number | undefined;
+  onChange: (from: string, to: string) => void;
+}
+
+/** From one value to another. Either side may stay empty. */
+function Range({ label, type = 'number', from = '', to = '', onChange }: RangeProps) {
+  const limits = type === 'number' ? { min: 0 } : {};
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium text-gray-700">{label}</legend>
+      <div className="grid grid-cols-2 gap-3">
+        <Input type={type} {...limits} aria-label={`${label}, ${t('leads.debut')}`} placeholder={t('leads.min')} value={from} onChange={(event) => onChange(event.target.value, String(to))} />
+        <Input type={type} {...limits} aria-label={`${label}, ${t('leads.fin')}`} placeholder={t('leads.max')} value={to} onChange={(event) => onChange(String(from), event.target.value)} />
+      </div>
+    </fieldset>
+  );
+}
 
 export function LeadFiltersPanel({
   isOpen,
@@ -125,278 +148,111 @@ export function LeadFiltersPanel({
               initial="hidden"
               animate="visible"
               exit="hidden"
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+              className="fixed inset-0 bg-black/50 z-40"
               onClick={onClose}
             />
 
             {/* Panel */}
             <motion.div
               ref={containerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="lead-filters-title"
               variants={panelVariants}
               initial="hidden"
               animate="visible"
               exit="exit"
               className={cn(
                 'fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50',
-                'flex flex-col rounded-l-3xl border-l border-gray-200',
+                'flex flex-col',
                 className
               )}
             >
-              {/* Header */}
-              <div className="flex items-center justify-between p-6 border-b border-gray-200">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-brand-100 rounded-xl">
-                    <FunnelIcon className="h-5 w-5 text-brand-600" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-semibold text-gray-900">
-                      {t('leads.filtresAvances')}
-                    </h2>
-                    <p className="text-sm text-gray-500">
-                      {t('leads.affinezRecherche')}
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={onClose}
-                  className="h-8 w-8 p-0 rounded-full hover:bg-gray-100"
-                >
-                  <XMarkIcon className="h-4 w-4" />
+              <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+                <h2 id="lead-filters-title" className="text-lg font-semibold text-gray-900">{t('common.filtres')}</h2>
+                <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label={t('common.close')} className="h-8 w-8">
+                  <XMarkIcon className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
 
-              {/* Content */}
-              <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-6">
-                {/* Saved Filters */}
-                {savedFilters.length > 0 && (
-                  <div className="space-y-3">
-                    <h3 className="text-sm font-medium text-gray-900 flex items-center gap-2">
-                      <BookmarkIcon className="h-4 w-4" />
-                      {t('leads.filtresSauvegardes')}
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {savedFilters.map((filter) => (
-                        <FilterPill
-                          key={filter.id}
-                          label={filter.name}
-                          variant="secondary"
-                          size="sm"
-                          icon={filter.isFavorite ? <StarIcon className="h-3 w-3 text-gold-500" /> : undefined}
-                          onClick={() => onLoadSavedFilter?.(filter)}
-                          className="cursor-pointer"
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-
-                {/* Quick Filters */}
-                <div className="space-y-3">
-                  <h3 className="text-sm font-medium text-gray-900">
-                    {t('leads.filtresRapides')}
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {currentUserId && (
-                      <FilterPill
-                        label={t('leads.mesLeads')}
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleMultiSelectChange('ownerIds', [currentUserId])}
-                        className="cursor-pointer"
-                      />
-                    )}
+              <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6">
+                <div className="flex flex-wrap gap-2">
+                  {currentUserId && (
+                    <FilterPill label={t('leads.mesLeads')} variant="outline" size="sm" onClick={() => handleMultiSelectChange('ownerIds', [currentUserId])} />
+                  )}
+                  <FilterPill label={t('common.qualifies')} variant="outline" size="sm" onClick={() => handleMultiSelectChange('statuses', ['Qualified'])} />
+                  <FilterPill
+                    label={t('leads.fortPotentiel')}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onFiltersChange({ ...filters, valueRange: { min: 50000 }, probabilityRange: { min: 75 } })}
+                  />
+                  {savedFilters.map((filter) => (
                     <FilterPill
-                      label={t('common.qualifies')}
-                      variant="outline"
+                      key={filter.id}
+                      label={filter.name}
                       size="sm"
-                      onClick={() => handleMultiSelectChange('statuses', ['Qualified'])}
-                      className="cursor-pointer"
+                      icon={filter.isFavorite ? <StarIcon className="h-3 w-3" aria-hidden="true" /> : undefined}
+                      onClick={() => onLoadSavedFilter?.(filter)}
                     />
-                    <FilterPill
-                      label={t('leads.fortPotentiel')}
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onFiltersChange({ ...filters, valueRange: { min: 50000 }, probabilityRange: { min: 75 } })}
-                      className="cursor-pointer"
-                    />
-                  </div>
+                  ))}
                 </div>
 
-                {/* Advanced Filters */}
-                <div className="space-y-4">
-                  <h3 className="text-sm font-medium text-gray-900">
-                    {t('leads.filtresAvances')}
-                  </h3>
+                <SimpleSelect
+                  label={t('leads.etapes')}
+                  value={filters.stageIds}
+                  onChange={(values) => handleMultiSelectChange('stageIds', values)}
+                  options={filterOptions.stages}
+                  placeholder={t('leads.toutes')}
+                  multiple
+                />
 
-                  {/* Stages */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                      <TagIcon className="h-4 w-4" />
-                      {t('leads.etapes')}
-                    </label>
-                    <SimpleSelect
-                      value={filters.stageIds}
-                      onChange={(values) => handleMultiSelectChange('stageIds', values)}
-                      options={filterOptions.stages}
-                      placeholder={t('leads.selectionnerEtapes')}
-                      multiple
-                      className="rounded-xl"
-                    />
-                  </div>
-
-                  {/* Owners */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                      <UserIcon className="h-4 w-4" />
-                      {t('leads.proprietaires')}
-                    </label>
-                    <SimpleSelect
-                      value={filters.ownerIds}
-                      onChange={(values) => handleMultiSelectChange('ownerIds', values)}
-                      options={filterOptions.users}
-                      placeholder={t('leads.selectionnerProprietaires')}
-                      multiple
-                      className="rounded-xl"
-                    />
-                  </div>
-
-                  {/* Statuses */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">
-                      {t('leads.statuts')}
-                    </label>
-                    <SimpleSelect
-                      value={filters.statuses}
-                      onChange={(values) => handleMultiSelectChange('statuses', values)}
-                      options={filterOptions.statuses}
-                      placeholder={t('leads.selectionnerStatuts')}
-                      multiple
-                      className="rounded-xl"
-                    />
-                  </div>
-
-                  {/* Companies */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                      <BuildingOfficeIcon className="h-4 w-4" />
-                      {t('leads.entreprises')}
-                    </label>
-                    <SimpleSelect
-                      value={filters.companies}
-                      onChange={(values) => handleMultiSelectChange('companies', values)}
-                      options={filterOptions.companies}
-                      placeholder={t('leads.selectionnerEntreprises')}
-                      multiple
-                      className="rounded-xl"
-                    />
-                  </div>
-
-                  {/* Date Range */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                      <CalendarIcon className="h-4 w-4" />
-                      {t('leads.periodeCreation')}
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <Input
-                        type="date"
-                        value={filters.dateRange.from || ''}
-                        onChange={(e) => handleFilterChange('dateRange', { 
-                          ...filters.dateRange, 
-                          from: e.target.value 
-                        })}
-                        className="rounded-xl"
-                      />
-                      <Input
-                        type="date"
-                        value={filters.dateRange.to || ''}
-                        onChange={(e) => handleFilterChange('dateRange', { 
-                          ...filters.dateRange, 
-                          to: e.target.value 
-                        })}
-                        className="rounded-xl"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Value Range */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                      <CurrencyDollarIcon className="h-4 w-4" />
-                      {t('common.valeurEstimee')}
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <Input
-                        type="number"
-                        placeholder={t('leads.min')}
-                        value={filters.valueRange.min || ''}
-                        onChange={(e) => handleFilterChange('valueRange', { 
-                          ...filters.valueRange, 
-                          min: e.target.value ? Number(e.target.value) : undefined 
-                        } as any)}
-                        className="rounded-xl"
-                      />
-                      <Input
-                        type="number"
-                        placeholder={t('leads.max')}
-                        value={filters.valueRange.max || ''}
-                        onChange={(e) => handleFilterChange('valueRange', { 
-                          ...filters.valueRange, 
-                          max: e.target.value ? Number(e.target.value) : undefined 
-                        } as any)}
-                        className="rounded-xl"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Probability Range */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                      <ChartBarIcon className="h-4 w-4" />
-                      {t('common.probabilite2')}
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <Input
-                        type="number"
-                        placeholder={t('leads.min2')}
-                        min="0"
-                        max="100"
-                        value={filters.probabilityRange.min || ''}
-                        onChange={(e) => handleFilterChange('probabilityRange', { 
-                          ...filters.probabilityRange, 
-                          min: e.target.value ? Number(e.target.value) : undefined 
-                        } as any)}
-                        className="rounded-xl"
-                      />
-                      <Input
-                        type="number"
-                        placeholder={t('leads.max2')}
-                        min="0"
-                        max="100"
-                        value={filters.probabilityRange.max || ''}
-                        onChange={(e) => handleFilterChange('probabilityRange', { 
-                          ...filters.probabilityRange, 
-                          max: e.target.value ? Number(e.target.value) : undefined 
-                        } as any)}
-                        className="rounded-xl"
-                      />
-                    </div>
-                  </div>
-                </div>
+                <MoreFields label={t('leads.autresFiltres')}>
+                  <SimpleSelect
+                    label={t('leads.proprietaires')}
+                    value={filters.ownerIds}
+                    onChange={(values) => handleMultiSelectChange('ownerIds', values)}
+                    options={filterOptions.users}
+                    placeholder={t('leads.tous')}
+                    multiple
+                  />
+                  <SimpleSelect
+                    label={t('leads.entreprises')}
+                    value={filters.companies}
+                    onChange={(values) => handleMultiSelectChange('companies', values)}
+                    options={filterOptions.companies}
+                    placeholder={t('leads.toutes')}
+                    multiple
+                  />
+                  <Range
+                    label={t('leads.periodeCreation')}
+                    type="date"
+                    from={filters.dateRange.from}
+                    to={filters.dateRange.to}
+                    onChange={(from, to) => handleFilterChange('dateRange', { from, to } as FilterState['dateRange'])}
+                  />
+                  <Range
+                    label={t('common.valeurEstimee')}
+                    from={filters.valueRange.min}
+                    to={filters.valueRange.max}
+                    onChange={(min, max) => handleFilterChange('valueRange', { min: numberOf(min), max: numberOf(max) } as FilterState['valueRange'])}
+                  />
+                  <Range
+                    label={t('leads.probabilitePourcent')}
+                    from={filters.probabilityRange.min}
+                    to={filters.probabilityRange.max}
+                    onChange={(min, max) => handleFilterChange('probabilityRange', { min: numberOf(min), max: numberOf(max) } as FilterState['probabilityRange'])}
+                  />
+                </MoreFields>
               </div>
 
-              {/* Footer */}
-              <div className="p-6 border-t border-gray-200 bg-gray-50 rounded-bl-3xl">
+              <div className="border-t border-gray-200 px-6 py-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex gap-2">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={onReset}
-                      className="rounded-xl"
                     >
                       {t('common.reset')}
                     </Button>
@@ -405,7 +261,6 @@ export function LeadFiltersPanel({
                         variant="ghost"
                         size="sm"
                         onClick={() => setShowSaveModal(true)}
-                        className="rounded-xl"
                       >
                         {t('common.sauvegarder')}
                       </Button>
@@ -413,7 +268,7 @@ export function LeadFiltersPanel({
                   </div>
                   <Button
                     onClick={onApply}
-                    className="rounded-xl bg-brand-500 hover:bg-brand-600"
+                   
                   >
                     {t('leads.appliquer')}
                   </Button>
@@ -431,14 +286,14 @@ export function LeadFiltersPanel({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-60 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4"
             onClick={() => setShowSaveModal(false)}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl"
+              className="bg-white rounded-lg p-6 w-full max-w-md shadow-2xl"
               onClick={(e: React.MouseEvent<HTMLDivElement>) => e.stopPropagation()}
             >
               <h3 className="text-lg font-semibold text-gray-900 mb-4">
@@ -450,7 +305,6 @@ export function LeadFiltersPanel({
                   placeholder={t('leads.nomFiltre')}
                   value={saveFilterName}
                   onChange={(e) => setSaveFilterName(e.target.value)}
-                  className="rounded-xl"
                 />
                 
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -470,14 +324,13 @@ export function LeadFiltersPanel({
                 <Button
                   variant="outline"
                   onClick={() => setShowSaveModal(false)}
-                  className="rounded-xl"
                 >
                   {t('common.cancel')}
                 </Button>
                 <Button
                   onClick={handleSaveFilter}
                   disabled={!saveFilterName.trim()}
-                  className="rounded-xl bg-brand-600 hover:bg-brand-700"
+                 
                 >
                   {t('common.sauvegarder')}
                 </Button>

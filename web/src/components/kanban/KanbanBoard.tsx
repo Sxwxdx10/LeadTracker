@@ -12,8 +12,6 @@ import { KanbanCard } from './KanbanCard';
 import { KanbanMetrics } from './KanbanMetrics';
 import { KanbanCustomization } from './KanbanCustomization';
 import { Button } from '@/components/ui/button';
-import { Menu } from '@/components/ui/menu';
-import { cn } from '@/lib/utils';
 import { ArrowUturnLeftIcon, ArrowUturnRightIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { toast } from 'react-hot-toast';
 import { useKanbanStore } from '@/stores/kanbanStore';
@@ -25,19 +23,20 @@ interface KanbanBoardProps {
   className?: string;
   leads?: Lead[];
   stages?: Stage[];
+  /** The size of the cards and columns, above the board */
+  showCustomization?: boolean;
 }
 
 
-export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps) {
+export function KanbanBoard({ className = '', leads, stages, showCustomization = false }: KanbanBoardProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeIds, setActiveIds] = useState<string[]>([]); // Multiple selected cards
   const [overId, setOverId] = useState<string | null>(null);
   const lastOverIdRef = useRef<string | null>(null);
-  const [showCustomization, setShowCustomization] = useState(false);
 
   // Undo/Redo and selection management
   const { canUndo, canRedo, undo, redo, addAction, getUndoDescription, getRedoDescription } = useUndoRedo();
-  const { selectedLeads, toggleLeadSelection, clearSelections, setMultiSelectMode, isMultiSelectMode, customization, setCustomization } = useKanbanStore();
+  const { selectedLeads, toggleLeadSelection, clearSelections, setMultiSelectMode, isMultiSelectMode, customization } = useKanbanStore();
   
   // Get lead stats from API for metrics (all leads, not just paginated)
   const { data: leadStats } = useLeadStats();
@@ -315,6 +314,8 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [canUndo, canRedo, undo, redo, getUndoDescription, getRedoDescription, clearSelections, setMultiSelectMode]);
 
+  const isOffline = !isConnected && hasWaited;
+
   if (!board) {
     return null;
   }
@@ -326,10 +327,12 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
 
   return (
     <div className={`flex flex-col w-full ${className}`} data-testid="kanban-board">
-      <div className="mb-2 flex h-9 items-center justify-between gap-2">
-        <p className={cn('flex items-center gap-2 px-1 text-xs text-gray-600', !isConnected && !hasWaited && 'invisible')}>
-          <span className={cn('h-2 w-2 rounded-full', isConnected ? 'bg-brand-500' : 'bg-gray-400')} aria-hidden="true" />
-          <span>{isConnected ? t('kanban.tempsReel') : t('kanban.horsLigne')}</span>
+      {/* Being connected is what everyone expects: only the opposite is worth a line on the screen */}
+      {isConnected && <p className="sr-only">{t('kanban.tempsReel')}</p>}
+      {(isOffline || canUndo || canRedo || isMultiSelectMode) && (
+      <div className="mb-2 flex min-h-9 items-center justify-between gap-2">
+        <p className="flex items-center gap-2 px-1 text-xs text-gray-600">
+          {isOffline && <><span className="h-2 w-2 rounded-full bg-gray-400" aria-hidden="true" />{t('kanban.horsLigne')}</>}
         </p>
         <div className="flex items-center gap-1">
           {canUndo && (
@@ -348,20 +351,9 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
               <XMarkIcon className="ml-2 h-4 w-4" aria-hidden="true" />
             </Button>
           )}
-          <Menu
-            label={t('kanban.affichage')}
-            items={[
-              {
-                label: t('kanban.selectionMultiple'),
-                checked: isMultiSelectMode,
-                onSelect: () => (isMultiSelectMode ? stopSelecting() : setMultiSelectMode(true)),
-              },
-              { label: t('kanban.metriques'), checked: showMetrics, onSelect: () => setCustomization({ showMetrics: !showMetrics }) },
-              { label: t('kanban.personnaliser'), checked: showCustomization, onSelect: () => setShowCustomization(!showCustomization) },
-            ]}
-          />
         </div>
       </div>
+      )}
 
       {/* Metrics */}
       {showMetrics && (

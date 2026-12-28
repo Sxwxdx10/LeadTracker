@@ -30,6 +30,7 @@ export const transformLeadToKanbanLead = (lead: Lead): KanbanLead => {
     estimatedValue: lead.estimatedValue || 0,
     probability: lead.probability || 0,
     expectedCloseDate: lead.expectedCloseDate || '',
+    nextTaskDueDate: lead.nextTaskDueDate ?? null,
     ...(lead.lastContactedAt && { lastContactedAt: lead.lastContactedAt }),
     status: lead.status,
     stageId: lead.stageId || '',
@@ -329,7 +330,7 @@ export const useMoveLead = () => {
             return {
               ...oldData,
               data: oldData.data.map((lead: Lead) => 
-                lead.id === updatedLead.id ? updatedLead : lead
+                lead.id === updatedLead.id ? { ...updatedLead, nextTaskDueDate: lead.nextTaskDueDate } : lead
               ),
             };
           }

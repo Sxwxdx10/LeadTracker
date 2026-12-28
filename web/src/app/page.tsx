@@ -56,7 +56,7 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
-      router.push('/leads');
+      router.push('/my-day');
     }
   }, [isAuthenticated, isLoading, router]);
 
@@ -68,8 +68,8 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-4 sm:px-6">
-      <header className="flex h-16 items-center justify-between gap-2">
-        <Logo />
+      <header className="flex h-16 items-center justify-between">
+        <Logo className="gap-1.5" markClassName="h-7 w-7 sm:h-8 sm:w-8" wordClassName="h-7 sm:h-9" />
         <div className="flex items-center gap-1 sm:gap-3">
           <LanguageSelector showFlag={false} />
           <Link href="/login" className={buttonVariants({ variant: 'ghost', className: 'px-2 sm:px-4' })}>{t('home.connexion')}</Link>

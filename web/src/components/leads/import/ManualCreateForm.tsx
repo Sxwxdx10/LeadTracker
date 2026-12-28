@@ -60,6 +60,7 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
       <Label htmlFor={name}>{label}</Label>
       <Input
         id={name}
+        name={name}
         value={values[name]}
         maxLength={MAX_LENGTH[name]}
         onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))}
@@ -120,7 +121,7 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-6">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <p className="text-sm text-gray-600">{t('leads.nomOuEntrepriseSuffit')}</p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {input('firstName', t('common.prenom2'), { placeholder: t('common.jean') })}
@@ -132,7 +133,7 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
           <Label htmlFor="notes">{t('common.notes')}</Label>
           <Textarea
             id="notes"
-            rows={3}
+            rows={2}
             value={values.notes}
             maxLength={MAX_LENGTH.notes}
             onChange={(event) => setValues((current) => ({ ...current, notes: event.target.value }))}

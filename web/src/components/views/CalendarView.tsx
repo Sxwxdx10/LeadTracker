@@ -224,7 +224,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                         {dateLeads.slice(0, 3).map((lead) => {
                           const statusColors = {
                             Open: 'bg-brand-100 text-brand-800 border-brand-200',
-                            InProgress: 'bg-gold-100 text-gold-800 border-gold-200',
+                            InProgress: 'bg-brand-50 text-brand-700 border-brand-200',
                             Qualified: 'bg-green-100 text-green-800 border-green-200',
                             Won: 'bg-green-200 text-green-900 border-green-300',
                             Lost: 'bg-red-100 text-red-800 border-red-200'
@@ -313,7 +313,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                       dateLeads.map((lead) => {
                         const statusColors = {
                           Open: 'bg-brand-100 text-brand-800 border-brand-200',
-                          InProgress: 'bg-gold-100 text-gold-800 border-gold-200',
+                          InProgress: 'bg-brand-50 text-brand-700 border-brand-200',
                           Qualified: 'bg-green-100 text-green-800 border-green-200',
                           Won: 'bg-green-200 text-green-900 border-green-300',
                           Lost: 'bg-red-100 text-red-800 border-red-200',
@@ -395,7 +395,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                 {dayLeads.map((lead) => {
                   const statusColors = {
                     Open: 'bg-brand-100 text-brand-800 border-brand-200',
-                    InProgress: 'bg-gold-100 text-gold-800 border-gold-200',
+                    InProgress: 'bg-brand-50 text-brand-700 border-brand-200',
                     Qualified: 'bg-green-100 text-green-800 border-green-200',
                     Won: 'bg-green-200 text-green-900 border-green-300',
                     Lost: 'bg-red-100 text-red-800 border-red-200',

@@ -13,11 +13,13 @@ interface AuthShellProps {
   subtitle?: React.ReactNode;
   /** For the links of our emails: they open in a browser that may be signed in already */
   alsoSignedIn?: boolean;
+  /** Where people go once they are signed in */
+  signedInTo?: string;
   children?: React.ReactNode;
 }
 
 /** The frame of the pages before sign-in: the logo, one title, one thing to do. It stays light, the sign-in page uses it. */
-export function AuthShell({ title, subtitle, alsoSignedIn = false, children }: AuthShellProps) {
+export function AuthShell({ title, subtitle, alsoSignedIn = false, signedInTo = '/my-day', children }: AuthShellProps) {
   const page = (
     <>
       <header className="flex items-center justify-between px-4 py-3 sm:px-6">
@@ -33,7 +35,7 @@ export function AuthShell({ title, subtitle, alsoSignedIn = false, children }: A
       </main>
     </>
   );
-  return alsoSignedIn ? page : <ProtectedRoute requireAuth={false}>{page}</ProtectedRoute>;
+  return alsoSignedIn ? page : <ProtectedRoute requireAuth={false} signedInTo={signedInTo}>{page}</ProtectedRoute>;
 }
 
 export function AuthLink({ className, ...props }: React.ComponentProps<typeof Link>) {

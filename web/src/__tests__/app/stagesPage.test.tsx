@@ -35,6 +35,13 @@ describe('deleting a stage', () => {
     remove.mockResolvedValue({})
   })
 
+  it('does not offer to delete the stages of won and lost sales', async () => {
+    getStages.mockResolvedValue([stage('s1', 'Nouveau', 1), { ...stage('s2', 'Gagné', 2), isWonStage: true }, { ...stage('s3', 'Perdu', 3), isLostStage: true }])
+    render(<ToastProvider><StagesManagementPage /></ToastProvider>)
+    expect(await screen.findByDisplayValue('Perdu')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Supprimer l'étape/ })).toHaveLength(1)
+  })
+
   it('asks once when the stage has no lead', async () => {
     getLeads.mockResolvedValue({ data: [] })
     const { user, dialog } = await openDialog('Nouveau')

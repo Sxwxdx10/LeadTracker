@@ -1,11 +1,11 @@
 import type { Stage } from '@/types/lead';
 
-/** The colors that new organizations get from the API, and what they look like among greens and gold. */
+/** The colors that new organizations get from the API, and what they look like among greens. */
 const PALETTE: Record<string, string> = {
   '#3B82F6': '#93a199',
   '#10B981': '#6ee7b7',
   '#F59E0B': '#10b981',
-  '#8B5CF6': '#c4932a',
+  '#8B5CF6': '#047857',
   '#059669': '#065f46',
   '#DC2626': '#b4532a',
   '#EF4444': '#b4532a',

@@ -58,6 +58,68 @@ public class LeadFilterTests : PipelineTest
         list["totalCount"]!.GetValue<int>().Should().Be(Split(expected).Length);
     }
 
+    /// <summary>The columns of the table that people sort by, under the names that it sends</summary>
+    [Theory]
+    [InlineData("firstName", "Ada,Bob,Cleo,Dan,Eve,Finn,First")]
+    [InlineData("stageId", "Ada,Bob,Cleo,Dan|Eve,Finn")]
+    [InlineData("expectedCloseDate", "Cleo,Ada,Bob")]
+    public async Task TheList_IsSortedByTheColumnsOfTheTable(string column, string expected)
+    {
+        var today = new DateTime(2027, 3, 10, 0, 0, 0, DateTimeKind.Utc);
+        await ChangeAsync(async context =>
+        {
+            foreach (var (name, days) in new[] { ("Cleo", 1), ("Ada", 2), ("Bob", 3) })
+            {
+                (await context.Leads.SingleAsync(lead => lead.Id == Leads[name])).ExpectedCloseDate = today.AddDays(days);
+            }
+            await context.SaveChangesAsync();
+        });
+        var groups = expected.Split(',').Select(group => group.Split('|')).ToList();
+
+        var ascending = await SortedAsync("asc");
+        var descending = await SortedAsync("desc");
+
+        ascending.Should().HaveSameCount(groups.SelectMany(group => group));
+        ascending.Select(GroupOf).Should().BeInAscendingOrder();
+        descending.Select(GroupOf).Should().BeInDescendingOrder();
+
+        int GroupOf(string name) => groups.FindIndex(group => group.Contains(name));
+
+        async Task<List<string>> SortedAsync(string direction)
+        {
+            var leads = (await GetAsync($"/api/leads?pageSize=100&sortBy={column}&sortDirection={direction}"))["data"]!.AsArray();
+            var names = Leads.ToDictionary(lead => lead.Value, lead => lead.Key);
+            return leads.Select(lead => names[lead!["id"]!.GetValue<Guid>()]).Where(name => GroupOf(name) >= 0).ToList();
+        }
+    }
+
+    [Fact]
+    public async Task TheList_SaysWhenTheNextTaskOfEachLeadIsDue()
+    {
+        var due = new DateTime(2027, 3, 10, 14, 0, 0, DateTimeKind.Utc);
+        await ChangeAsync(async context =>
+        {
+            Add("Ada", due.AddDays(2), "Pending");
+            Add("Ada", due, "Pending");
+            Add("Ada", due.AddDays(-2), "Completed");
+            Add("Bob", due, "Cancelled");
+            await context.SaveChangesAsync();
+
+            void Add(string lead, DateTime dueDate, string status) => context.Tasks.Add(new Core.Entities.Task
+            {
+                OrganizationId = First.Id, Title = "Call", LeadId = Leads[lead], DueDate = dueDate, Status = status, AssignedUserId = First.Member.BusinessUser.Id
+            });
+        });
+
+        var leads = (await GetAsync("/api/leads?pageSize=100"))["data"]!.AsArray();
+
+        NextOf("Ada").Should().Be(due);
+        NextOf("Bob").Should().BeNull();
+        NextOf("Cleo").Should().BeNull();
+
+        DateTime? NextOf(string lead) => leads.Single(found => found!["id"]!.GetValue<Guid>() == Leads[lead])!["nextTaskDueDate"]?.GetValue<DateTime>().ToUniversalTime();
+    }
+
     [Theory]
     [MemberData(nameof(Filters))]
     public async Task TheSearch_HasTheLeadsOfTheFilter(string filter, string expected)

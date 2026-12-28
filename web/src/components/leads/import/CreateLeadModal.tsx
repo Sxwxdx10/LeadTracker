@@ -29,8 +29,13 @@ export function CreateLeadModal({ isOpen, firstTab = 'manual', onClose, onSucces
   // A capture closes the window once saved: leaving it before that would close the next one instead
   const [saving, setSaving] = useState(false);
 
+  // What was typed is not lost to a click beside the window
+  const [hasTyped, setHasTyped] = useState(false);
+
   useEffect(() => {
-    if (isOpen) setActiveTab(firstTab);
+    if (!isOpen) return;
+    setActiveTab(firstTab);
+    setHasTyped(false);
   }, [isOpen, firstTab]);
 
   const handleSuccess = () => {
@@ -43,8 +48,8 @@ export function CreateLeadModal({ isOpen, firstTab = 'manual', onClose, onSucces
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={() => { if (!saving) onClose(); }}>
-      <DialogContent className="w-[min(56rem,90vw)] max-h-[90vh] overflow-hidden flex flex-col">
+    <Dialog open={isOpen} onOpenChange={() => { if (!saving) onClose(); }} closeOnOutsideClick={!hasTyped}>
+      <DialogContent className="w-[min(48rem,92vw)] max-w-none max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>{t('leads.creerLeads')}</DialogTitle>
         </DialogHeader>
@@ -55,7 +60,7 @@ export function CreateLeadModal({ isOpen, firstTab = 'manual', onClose, onSucces
           onValueChange={(tab) => { if (!saving) setActiveTab(tab); }}
           className="flex-1 flex flex-col overflow-hidden"
         >
-          <TabsList className="w-full shrink-0 justify-start overflow-x-auto border-b border-gray-200 mb-4">
+          <TabsList className="mx-4 mb-4 h-auto shrink-0 flex-wrap justify-start sm:mx-6">
             <TabsTrigger
               value="manual"
               icon={<UserPlusIcon className="w-4 h-4" />}
@@ -94,7 +99,7 @@ export function CreateLeadModal({ isOpen, firstTab = 'manual', onClose, onSucces
             </TabsTrigger>
           </TabsList>
 
-          <div className="flex-1 overflow-y-auto px-6">
+          <div className="flex-1 overflow-y-auto px-4 pb-6 sm:px-6" onInput={() => setHasTyped(true)}>
             <TabsContent value="manual" className="mt-0">
               <ManualCreateForm onSuccess={handleSuccess} onCancel={onClose} />
             </TabsContent>

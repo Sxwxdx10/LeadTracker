@@ -416,7 +416,7 @@ describe('LeadFiltersPanel', () => {
         onReset={jest.fn()}
       />
     )
-    expect(screen.queryByText('Filtres avancés')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Filtres' })).not.toBeInTheDocument()
   })
 
   it('applies, resets, and closes the open panel', async () => {
@@ -437,8 +437,7 @@ describe('LeadFiltersPanel', () => {
         stages={[{ id: 's1', name: 'New', order: 1, organizationId: 'org-1' }]}
       />
     )
-    expect(screen.getAllByRole('heading', { name: 'Filtres avancés' }).length).toBeGreaterThan(0)
-    expect(screen.getByText('Affinez votre recherche')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Filtres' })).toBeInTheDocument()
     await user.click(screen.getByText('Qualifiés'))
     expect(onFiltersChange).toHaveBeenCalledWith(expect.objectContaining({ statuses: ['Qualified'] }))
     await user.click(screen.getByRole('button', { name: 'Appliquer' }))
@@ -493,7 +492,6 @@ describe('LeadFiltersPanel', () => {
         onSaveFilter={onSaveFilter}
       />
     )
-    expect(screen.getByText('Filtres sauvegardés')).toBeInTheDocument()
     await user.click(screen.getByText('Hot leads'))
     expect(onLoadSavedFilter).toHaveBeenCalledWith(saved)
     await user.click(screen.getByRole('button', { name: 'Sauvegarder' }))
@@ -632,13 +630,13 @@ describe('ManualCreateForm', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Aucun nom ni entreprise')
 
     await user.type(screen.getByLabelText('Prénom'), 'Ada')
-    await user.type(screen.getByLabelText('Email'), 'not-an-email')
+    await user.type(screen.getByLabelText('Courriel'), 'not-an-email')
     await user.type(screen.getByLabelText('Téléphone'), '555-1234')
     await user.click(screen.getByRole('button', { name: 'Plus de détails' }))
     await user.type(screen.getByLabelText(/Probabilité/), '150')
     await user.click(save())
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      expect.stringMatching(/email invalide/i),
+      expect.stringMatching(/courriel invalide/i),
       expect.stringContaining('Numéro de téléphone invalide'),
       expect.stringMatching(/probabilité/i),
     ])
@@ -667,7 +665,7 @@ describe('ManualCreateForm', () => {
   it('saves the lead alone when no reminder is wanted', async () => {
     const { onSuccess, user, save } = show()
     jest.mocked(leadsApi.createLead).mockResolvedValue(lead)
-    await user.type(screen.getByLabelText('Société'), 'Acme')
+    await user.type(screen.getByLabelText('Entreprise'), 'Acme')
     await user.click(screen.getByRole('button', { name: 'Plus de détails' }))
     await user.type(screen.getByLabelText(/Valeur estimée/), '1200.5')
     await user.click(screen.getByRole('checkbox', { name: /Me rappeler/ }))
@@ -965,7 +963,7 @@ describe('ScreenshotImportForm', () => {
     expect(await screen.findByText(new RegExp(warning))).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Preview' })).toHaveAttribute('src', 'blob:preview')
     expect(screen.getByRole('button', { name: 'Confirmer et enregistrer' })).toBeDisabled()
-    await user.type(screen.getByLabelText('Société'), 'Acme')
+    await user.type(screen.getByLabelText('Entreprise'), 'Acme')
     await user.click(screen.getByRole('button', { name: 'Confirmer et enregistrer' }))
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())
     expect(leadsApi.captureLead).toHaveBeenCalledWith(expect.objectContaining({ lead: expect.objectContaining({ company: 'Acme' }) }))

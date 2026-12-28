@@ -3,9 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { TableColumnConfig } from '@/types/views';
 import { Lead } from '@/types/lead';
-import { Badge } from '@/components/ui/badge';
 import { formatDate } from '@/lib/utils';
-import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
 import { cn } from '@/lib/utils';
 import { CheckIcon, XMarkIcon, PencilIcon } from '@heroicons/react/24/outline';
 import { getLocale, t } from '@/lib/i18nScreens';
@@ -77,23 +75,19 @@ export function EditableTableCell({
       case 'date':
         return leadValue ? formatDate(leadValue) : '-';
       
-      case 'status':
-        const statusColors: Record<string, string> = {
-          'Open': 'bg-brand-100 text-brand-800',
-          'InProgress': 'bg-gold-100 text-gold-800',
-          'Qualified': 'bg-green-100 text-green-800',
-          'Won': 'bg-green-200 text-green-900',
-          'Lost': 'bg-red-100 text-red-800'
-        };
+      case 'choice': {
+        const color = column.options?.find((option) => option.value === leadValue)?.color;
         return (
-          <Badge className={cn(statusColors[leadValue] || 'bg-gray-100 text-gray-800')}>
-            {leadStatusLabels[leadValue] ?? (leadValue || '-')}
-          </Badge>
+          <span className="flex items-center gap-2">
+            {color && <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />}
+            {column.textOf?.(lead) || '-'}
+          </span>
         );
-      
+      }
+
       case 'text':
       default:
-        return leadValue || '-';
+        return (column.textOf ? column.textOf(lead) : leadValue) || '-';
     }
   };
 
@@ -126,19 +120,16 @@ export function EditableTableCell({
             onKeyDown={handleKeyDown}
             className="px-2 py-1 border border-brand-500 rounded text-sm w-full focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
-        ) : column.type === 'status' ? (
+        ) : column.type === 'choice' ? (
           <select
             ref={inputRef as React.RefObject<HTMLSelectElement | null>}
+            aria-label={column.label}
             value={editValue || ''}
             onChange={(e) => setEditValue(e.target.value)}
             onKeyDown={handleKeyDown}
             className="px-2 py-1 border border-brand-500 rounded text-sm w-full focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
-            <option value="Open">{t('common.ouvert')}</option>
-            <option value="InProgress">{t('common.cours')}</option>
-            <option value="Qualified">{t('common.qualifie')}</option>
-            <option value="Won">{t('common.gagne')}</option>
-            <option value="Lost">{t('common.perdu')}</option>
+            {column.options?.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
           </select>
         ) : (
           <input
@@ -175,7 +166,7 @@ export function EditableTableCell({
       onClick={onStartEdit}
       className="min-h-[24px] flex items-center cursor-pointer hover:bg-brand-50 rounded px-1 -mx-1 group"
     >
-      <span className="flex-1">{renderValue()}</span>
+      <span className={cn('flex-1', (column.type === 'date' || column.type === 'number') && 'whitespace-nowrap')}>{renderValue()}</span>
       <PencilIcon className="h-3 w-3 text-gray-400 opacity-0 group-hover:opacity-100 ml-2" />
     </div>
   );

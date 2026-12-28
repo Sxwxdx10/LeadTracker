@@ -90,16 +90,18 @@ export default function StagesManagementPage() {
                     onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
                     onBlur={(event) => void renameStage(stage, event.target.value)}
                   />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={t('stages.supprimerEtape', { name: stage.name })}
-                    title={t('common.delete')}
-                    onClick={() => setStageToDelete(stage)}
-                  >
-                    <Trash2 className="h-4 w-4 text-gray-500" aria-hidden="true" />
-                  </Button>
+                  {!stage.isWonStage && !stage.isLostStage && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t('stages.supprimerEtape', { name: stage.name })}
+                      title={t('common.delete')}
+                      onClick={() => setStageToDelete(stage)}
+                    >
+                      <Trash2 className="h-4 w-4 text-gray-500" aria-hidden="true" />
+                    </Button>
+                  )}
                 </li>
               ))}
             </ol>

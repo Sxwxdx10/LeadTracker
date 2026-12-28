@@ -6,7 +6,9 @@ import UsersPage from '@/app/users/page'
 import { EditLeadForm } from '@/components/leads/EditLeadForm'
 import { ToastProvider } from '@/components/ui/toast'
 import { apiRequest } from '@/lib/apiClient'
+import { leadsApi } from '@/lib/api'
 import { authApi } from '@/lib/auth'
+import { tasksApi } from '@/lib/tasksApi'
 import { usersApi } from '@/lib/users-api'
 import type { Lead } from '@/types/lead'
 import type { Task } from '@/types/task'
@@ -14,6 +16,7 @@ import type { Task } from '@/types/task'
 const mockUpdateUser = jest.fn()
 const mockUpdateLead = jest.fn()
 const mockTeam = { inviteUser: jest.fn(), toggleUserStatus: jest.fn(), updateUserRoles: jest.fn(), refetch: jest.fn() }
+const mockLeadCount = { current: 3 }
 const mockUser = { id: 'me', firstName: 'Ada', lastName: 'Lovelace', fullName: 'Ada Lovelace', email: 'ada@example.com', roles: ['Admin'] }
 const mockMembers = [
   { ...mockUser, isActive: true },
@@ -36,7 +39,11 @@ jest.mock('@/hooks/useUsers', () => ({
     roles: [{ id: 'User', name: 'User', displayName: 'Utilisateur', permissions: [] }],
   }),
 }))
+jest.mock('@/lib/api', () => ({ leadsApi: { getLead: jest.fn() } }))
+jest.mock('@/lib/tasksApi', () => ({ tasksApi: { getTasksByLead: jest.fn(), createTask: jest.fn() } }))
+jest.mock('@/lib/usersApi', () => ({ usersApi: { getSimpleUsers: jest.fn().mockResolvedValue([]) } }))
 jest.mock('@/hooks/useLeads', () => ({
+  useLeadStats: () => ({ data: { totalLeads: mockLeadCount.current } }),
   useLead: (id: string) => ({ data: id ? { id, title: 'Grace', firstName: 'Grace', phoneNumber: '+15145550119' } : undefined }),
   useStages: () => ({ data: [{ id: 's1', name: 'Nouveau', order: 1 }, { id: 's2', name: 'Qualifié', order: 2 }] }),
   useUpdateLead: () => ({ mutateAsync: mockUpdateLead, isPending: false }),
@@ -48,7 +55,10 @@ const show = (page: React.ReactNode) => {
 }
 const failure = (message: string) => ({ response: { data: { message } } })
 
-beforeEach(() => jest.clearAllMocks())
+beforeEach(() => {
+  jest.clearAllMocks()
+  mockLeadCount.current = 3
+})
 
 describe('my day', () => {
   const request = apiRequest as jest.Mock
@@ -72,6 +82,59 @@ describe('my day', () => {
     expect(request).toHaveBeenCalledWith('/api/tasks/t1/complete', { method: 'POST' })
     expect(await screen.findByRole('heading', { name: 'Rien de prévu' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voir mes leads' })).toHaveAttribute('href', '/leads')
+  })
+
+  describe('once a task is done', () => {
+    const getLead = leadsApi.getLead as jest.Mock
+    const getTasks = tasksApi.getTasksByLead as jest.Mock
+    const completeTheOnlyTask = async () => {
+      request.mockResolvedValueOnce(day([task('t1', 'Rappeler Grace', '2024-01-01T15:00:00Z')])).mockResolvedValueOnce(undefined).mockResolvedValue(day([]))
+      const user = show(<MyDayPage />)
+      await user.click(await screen.findByRole('button', { name: "C'est fait" }))
+      return user
+    }
+
+    it('proposes the next one, ready to save', async () => {
+      getLead.mockResolvedValue({ id: 'l1', title: 'Grace', firstName: 'Grace', status: 'Open', phoneNumber: '+15145550119' })
+      getTasks.mockResolvedValue([{ ...task('t1', 'Rappeler Grace', '2024-01-01T15:00:00Z'), status: 'Completed' }])
+      const user = await completeTheOnlyTask()
+      const form = within(await screen.findByRole('dialog'))
+      expect(form.getByDisplayValue('Relancer Grace')).toBeInTheDocument()
+      await user.click(form.getByRole('button', { name: 'Créer' }))
+      await waitFor(() => expect(tasksApi.createTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Relancer Grace', type: 'Call', leadId: 'l1' })))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+
+    it.each([
+      ['another task is planned', 'Open', 'Pending'],
+      ['the sale is won', 'Won', 'Completed'],
+    ])('proposes nothing when %s', async (_, leadStatus, taskStatus) => {
+      getLead.mockResolvedValue({ id: 'l1', title: 'Grace', status: leadStatus })
+      getTasks.mockResolvedValue([{ ...task('t2', 'Devis', '2099-01-01T15:00:00Z'), status: taskStatus }])
+      await completeTheOnlyTask()
+      await waitFor(() => expect(getTasks).toHaveBeenCalledWith('l1'))
+      expect(await screen.findByText('Rien de prévu')).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+  })
+
+  it('starts with the first lead when there is none', async () => {
+    mockLeadCount.current = 0
+    request.mockResolvedValueOnce(day([]))
+    show(<MyDayPage />)
+    expect(await screen.findByRole('link', { name: 'Ajouter mon premier lead' })).toHaveAttribute('href', '/leads')
+  })
+
+  it('puts forward what is urgent, then what has waited the longest', async () => {
+    const recent = task('t1', 'Hier', '2024-01-05T15:00:00Z')
+    const old = task('t2', 'Avant-hier', '2024-01-04T15:00:00Z')
+    request.mockResolvedValueOnce(day([recent, old])).mockResolvedValueOnce(day([{ ...recent, priority: 'Urgent' }, old]))
+    const heading = async () => within(await screen.findByRole('region', { name: 'Prochaine action' })).getByRole('heading').textContent
+    const { unmount } = render(<ToastProvider><MyDayPage /></ToastProvider>)
+    expect(await heading()).toBe('Avant-hier')
+    unmount()
+    show(<MyDayPage />)
+    expect(await heading()).toBe('Hier')
   })
 
   it('keeps the task when it could not be completed', async () => {
@@ -174,7 +237,7 @@ describe('team', () => {
     await user.click(screen.getByRole('button', { name: 'Inviter' }))
     fireEvent.change(screen.getByLabelText('Prénom'), { target: { value: 'Katherine' } })
     fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Johnson' } })
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'katherine@example.com' } })
+    fireEvent.change(screen.getByLabelText('Courriel'), { target: { value: 'katherine@example.com' } })
     await user.click(screen.getByRole('button', { name: "Envoyer l'invitation" }))
     expect(await screen.findByText('Katherine Johnson')).toBeInTheDocument()
     expect(mockTeam.inviteUser).toHaveBeenCalledWith({ firstName: 'Katherine', lastName: 'Johnson', email: 'katherine@example.com', role: 'User' })
@@ -193,7 +256,7 @@ describe('editing a lead', () => {
     const user = show(<EditLeadForm lead={lead} onSaved={onSaved} onCancel={jest.fn()} />)
     expect(screen.getByLabelText('Étape')).toHaveValue('s2')
     expect(screen.getByLabelText('Téléphone')).toHaveValue('514 555-0119')
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Courriel'), { target: { value: '' } })
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     const { data } = mockUpdateLead.mock.calls[0][0]

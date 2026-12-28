@@ -3,18 +3,20 @@
 import React, { useState, useMemo } from 'react';
 import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
-import { Lead } from '@/types/lead';
+import { Lead, Stage } from '@/types/lead';
 import { TableColumnConfig } from '@/types/views';
 import { TableLeadRow } from './table/TableLeadRow';
 import { TableColumnHeader } from './table/TableColumnHeader';
 import { TableRowGroup } from './table/TableRowGroup';
-import { formatCurrency, formatDate } from '@/lib/utils';
-import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
+import { stageColor } from '@/lib/stageColor';
+import { formatAmount, formatDate } from '@/lib/utils';
 import Pagination from '@/components/ui/pagination';
 import { plural, t } from '@/lib/i18nScreens';
 
 interface MondayTableViewProps {
   leads: Lead[];
+  /** The stages that a lead can be moved to */
+  stages?: Stage[];
   onLeadClick?: (lead: Lead) => void;
   onLeadUpdate?: (leadId: string, updates: Partial<Lead>) => Promise<void>;
   onLeadDelete?: (leadId: string) => Promise<void>;
@@ -55,13 +57,14 @@ const defaultColumns: TableColumnConfig[] = [
     get label() { return t('views.contact'); },
     type: 'text',
     field: 'firstName',
+    textOf: (lead) => `${lead.firstName || ''} ${lead.lastName || ''}`.trim(),
     width: 200,
     minWidth: 120,
     maxWidth: 300,
     resizable: true,
     sortable: true,
     filterable: true,
-    editable: true,
+    editable: false,
     visible: true,
     align: 'left'
   },
@@ -73,6 +76,22 @@ const defaultColumns: TableColumnConfig[] = [
     width: 180,
     minWidth: 120,
     maxWidth: 300,
+    resizable: true,
+    sortable: true,
+    filterable: true,
+    editable: true,
+    visible: true,
+    align: 'left'
+  },
+  {
+    id: 'stage',
+    get label() { return t('common.etape'); },
+    type: 'choice',
+    field: 'stageId',
+    textOf: (lead) => lead.stage?.name ?? lead.stageName ?? '',
+    width: 160,
+    minWidth: 100,
+    maxWidth: 200,
     resizable: true,
     sortable: true,
     filterable: true,
@@ -94,7 +113,7 @@ const defaultColumns: TableColumnConfig[] = [
     editable: true,
     visible: true,
     align: 'right',
-    formatter: (value) => formatCurrency(value as number)
+    formatter: (value) => formatAmount(value as number, Number.isInteger(value) ? 0 : 2)
   },
   {
     id: 'probability',
@@ -111,21 +130,6 @@ const defaultColumns: TableColumnConfig[] = [
     visible: true,
     align: 'center',
     formatter: (value) => `${value}%`
-  },
-  {
-    id: 'status',
-    get label() { return t('common.statut'); },
-    type: 'status',
-    field: 'status',
-    width: 130,
-    minWidth: 100,
-    maxWidth: 200,
-    resizable: true,
-    sortable: true,
-    filterable: true,
-    editable: true,
-    visible: true,
-    align: 'center'
   },
   {
     id: 'expectedCloseDate',
@@ -161,14 +165,12 @@ const defaultColumns: TableColumnConfig[] = [
   }
 ];
 
-/** What the table shows for a field: a filter or a group works with the words on the screen. */
-const shownValue = (lead: Lead, field: string) => {
-  const value = (lead as any)[field];
-  return field === 'status' ? leadStatusLabels[value] ?? value : value;
-};
+/** What the table shows: a filter or a group works with the words on the screen. */
+const shownValue = (lead: Lead, column: TableColumnConfig) => column.textOf?.(lead) ?? (lead as any)[column.field];
 
 export function MondayTableView({
   leads,
+  stages = [],
   onLeadClick,
   onLeadUpdate,
   onLeadDelete,
@@ -267,7 +269,7 @@ export function MondayTableView({
         const column = columns.find(col => col.id === columnId);
         if (!column || !column.field) return true;
         
-        const value = String(shownValue(lead, column.field) || '').toLowerCase();
+        const value = String(shownValue(lead, column) || '').toLowerCase();
         const filter = String(filterValue).toLowerCase();
         
         return value.includes(filter);
@@ -281,10 +283,12 @@ export function MondayTableView({
       return { '': filteredLeads };
     }
 
+    const groupingColumn = columns.find((col) => col.field === groupingField);
+    if (!groupingColumn) return { '': filteredLeads };
     const groups: Record<string, Lead[]> = {};
     
     filteredLeads.forEach(lead => {
-      const groupKey = String(shownValue(lead, groupingField) || t('views.sansGroupe'));
+      const groupKey = String(shownValue(lead, groupingColumn) || t('views.sansGroupe'));
       if (!groups[groupKey]) {
         groups[groupKey] = [];
       }
@@ -292,7 +296,7 @@ export function MondayTableView({
     });
 
     return groups;
-  }, [filteredLeads, groupingField]);
+  }, [filteredLeads, groupingField, columns]);
 
   // Handle cell edit
   const handleCellEdit = async (leadId: string, columnId: string, value: any) => {
@@ -328,7 +332,8 @@ export function MondayTableView({
     });
   };
 
-  const visibleColumns = columns.filter(col => col.visible);
+  const stageOptions = stages.map((stage) => ({ value: stage.id, label: stage.name, color: stageColor(stage) }));
+  const visibleColumns = columns.filter(col => col.visible).map((col) => (col.type === 'choice' ? { ...col, options: stageOptions } : col));
   const columnIds = visibleColumns.map(col => col.id);
 
   return (
@@ -342,7 +347,7 @@ export function MondayTableView({
         >
           <option value="">{t('views.pasRegroupement')}</option>
           {columns
-            .filter(col => col.type === 'status' || col.type === 'text')
+            .filter(col => col.type === 'choice' || col.type === 'text')
             .map(col => (
               <option key={col.id} value={col.field}>
                 {t('views.grouper', { label: col.label })}

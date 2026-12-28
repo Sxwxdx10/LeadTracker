@@ -351,7 +351,7 @@ describe('ProtectedRoute', () => {
 
     expect(screen.queryByText('Connexion')).not.toBeInTheDocument()
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/leads')
+      expect(mockPush).toHaveBeenCalledWith('/my-day')
     })
   })
 

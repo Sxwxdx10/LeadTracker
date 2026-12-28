@@ -6,9 +6,9 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { CheckCircleIcon } from '@heroicons/react/24/outline';
 import { t } from '@/lib/i18nScreens';
-import { cn, formatAmount, formatDate } from '@/lib/utils';
+import { formatDue } from '@/lib/taskLabels';
+import { cn, formatAmount } from '@/lib/utils';
 import type { KanbanLead } from '@/types/kanban';
-import { isLeadOverdue } from '@/utils/cardUtils';
 
 interface KanbanCardProps {
   lead: KanbanLead;
@@ -27,11 +27,12 @@ const sizes = {
   large: 'p-4 text-base',
 };
 
-/** A lead on the board: who, how much, by when. Click to open it, drag to change its stage. */
+/** A lead on the board: who, how much, what is next. Click to open it, drag to change its stage. */
 export function KanbanCard({ lead, isDragging = false, cardSize = 'medium', onOpen, onSelect, showSelectCheckbox = false }: KanbanCardProps) {
   const router = useRouter();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging: isBeingMoved } = useSortable({ id: lead.id });
-  const isLate = isLeadOverdue(lead);
+  const isOpen = !['Won', 'Lost', 'Cancelled'].includes(lead.status);
+  const nextTask = lead.nextTaskDueDate;
   const about = [lead.contactName, lead.company].filter((text) => text && text !== lead.title).join(', ');
 
   const open = () => (onOpen ? onOpen(lead) : router.push(`/leads/${lead.id}`));
@@ -72,12 +73,16 @@ export function KanbanCard({ lead, isDragging = false, cardSize = 'medium', onOp
         {lead.status === 'Won' && <CheckCircleIcon className="h-4 w-4 flex-shrink-0 text-green-500" aria-label={t('common.gagne')} />}
       </div>
       {about && cardSize !== 'small' && <p className="truncate text-gray-600">{about}</p>}
-      {(Boolean(lead.estimatedValue) || lead.expectedCloseDate) && (
-        <p className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3">
+      {(Boolean(lead.estimatedValue) || isOpen) && (
+        <p className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           {Boolean(lead.estimatedValue) && <span className="font-medium tabular-nums text-gray-900">{formatAmount(lead.estimatedValue ?? 0, 0)}</span>}
-          {lead.expectedCloseDate && (
-            <span className={cn('text-xs', isLate ? 'font-medium text-red-700' : 'text-gray-600')}>{formatDate(lead.expectedCloseDate)}</span>
-          )}
+          {isOpen && (nextTask ? (
+            <time dateTime={nextTask} title={t('kanban.prochaineTache')} className={cn('text-xs', new Date(nextTask) < new Date() ? 'font-medium text-red-700' : 'text-gray-600')}>
+              {formatDue(nextTask)}
+            </time>
+          ) : (
+            <span className="rounded-full bg-gold-100 px-2 py-0.5 text-xs font-semibold text-gold-800">{t('kanban.aPlanifier')}</span>
+          ))}
         </p>
       )}
     </div>

@@ -186,7 +186,7 @@ describe('AuthContext', () => {
       
       await waitFor(() => {
         expect(result.current.isAuthenticated).toBe(false)
-        expect(result.current.error).toBe('Adresse email ou mot de passe incorrect.')
+        expect(result.current.error).toBe('Adresse courriel ou mot de passe incorrect.')
       })
     })
   })

@@ -145,6 +145,7 @@ function RegisterForm() {
 
   return (
     <AuthShell
+      signedInTo="/leads"
       title={isInvitationMode ? t('register.accepterInvitation') : t('common.creerNouveauCompte')}
       subtitle={isInvitationMode
         ? <>{t('register.avezEteInviteRejoindre')} <strong>{invitationData?.organization.name}</strong></>

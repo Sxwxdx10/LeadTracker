@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { leadsApi, stagesApi } from '@/lib/api';
 import { LeadQueryParams, CreateLeadDto, UpdateLeadDto, Lead, DeleteLeadConfirmation } from '@/types/lead';
@@ -26,6 +26,7 @@ export function useLeads(params?: LeadQueryParams) {
   return useQuery({
     queryKey: leadKeys.list(params),
     queryFn: () => leadsApi.getLeads(params),
+    placeholderData: keepPreviousData, // While a filter or a page loads, the leads stay on the screen
     staleTime: 0, // Always consider data stale to allow immediate refetch after updates
     gcTime: 10 * 60 * 1000, // 10 minutes
     refetchOnMount: 'always', // Always refetch when component mounts
@@ -100,7 +101,7 @@ export function useUpdateLead() {
           return {
             ...oldData,
             data: oldData.data.map((lead: Lead) => 
-              lead.id === id ? updatedLead : lead
+              lead.id === id ? { ...updatedLead, nextTaskDueDate: lead.nextTaskDueDate } : lead
             ),
           };
         }

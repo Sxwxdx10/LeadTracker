@@ -5,9 +5,12 @@ import { FilterState } from '@/hooks/useFilterPanel';
 import { cn } from '@/lib/utils';
 import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
 import { getLocale, plural, t } from '@/lib/i18nScreens';
+import type { Lead } from '@/types/lead';
 
 export interface ActiveFiltersDisplayProps {
   filters: FilterState;
+  /** Where the names of the owners come from */
+  leads?: Lead[];
   onRemoveFilter: (key: keyof FilterState, value?: string) => void;
   onClearAll: () => void;
   resultsCount?: number;
@@ -16,6 +19,7 @@ export interface ActiveFiltersDisplayProps {
 
 export function ActiveFiltersDisplay({
   filters,
+  leads = [],
   onRemoveFilter,
   onClearAll,
   resultsCount,
@@ -53,7 +57,7 @@ export function ActiveFiltersDisplay({
       filtersList.push({
         key: 'ownerIds',
         label: filters.ownerIds.length === 1 ? t('leads.proprietaire') : t('leads.proprietaires'),
-        value: filters.ownerIds.join(', '),
+        value: filters.ownerIds.map((id) => leads.find((lead) => lead.assignedUserId === id)?.assignedUserName ?? '…').join(', '),
         count: filters.ownerIds.length,
       });
     }
@@ -119,7 +123,7 @@ export function ActiveFiltersDisplay({
     }
 
     return filtersList;
-  }, [filters]);
+  }, [filters, leads]);
 
   const hasActiveFilters = activeFilters.length > 0;
 

@@ -102,7 +102,7 @@ describe('ImportReview', () => {
       previewRows: [row(2, { company: 'Zoé' })],
     }))
 
-    await user.selectOptions(screen.getByLabelText('Contact'), 'Société')
+    await user.selectOptions(screen.getByLabelText('Contact'), 'Entreprise')
 
     // The company now comes from this column, so the other one no longer fills it.
     const corrected = { columnMapping: { Client: '', Contact: 'company', Courriel: 'email' }, skipFirstRow: true, skipDuplicates: true }

@@ -22,7 +22,7 @@ import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
 import { useLead, useStages, useUpdateLead } from '@/hooks/useLeads';
 import { useTasksByLead } from '@/hooks/useTasks';
 import { useToast } from '@/hooks/useToast';
-import { nextWorkingDay, toDueDate } from '@/lib/dueDate';
+import { followUpFor } from '@/lib/followUp';
 import { t } from '@/lib/i18nScreens';
 import { tasksApi } from '@/lib/tasksApi';
 import type { CreateTaskDto, Task } from '@/types/task';
@@ -60,11 +60,6 @@ export default function LeadDetailPage() {
   const nextTask = tasks
     .filter(({ status }) => status === 'Pending')
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
-  const followUp = {
-    title: t('leads.relancerLead', { leadName: name || lead.company || lead.title }).slice(0, 200),
-    type: lead.phoneNumber ? 'Call' as const : lead.email ? 'Email' as const : 'Follow-up' as const,
-    dueDate: toDueDate(nextWorkingDay()),
-  };
 
   const changeStage = (stageId: string) =>
     updateLead.mutateAsync({ id: leadId, data: { title: lead.title, stageId } }).catch(() => undefined); // The hook says it
@@ -194,7 +189,7 @@ export default function LeadDetailPage() {
         onSubmit={saveTask}
         task={taskForm?.task}
         leadId={leadId}
-        suggestion={taskForm?.isFollowUp ? followUp : undefined}
+        suggestion={taskForm?.isFollowUp ? followUpFor(lead) : undefined}
       />
       <DeleteConfirmationModal
         isOpen={taskToDelete !== null}

@@ -31,7 +31,7 @@ export default function LoginPage() {
   // Rediriger si déjà connecté
   useEffect(() => {
     if (isAuthenticated && !isLoading) {
-      router.push('/leads');
+      router.push('/my-day');
     }
   }, [isAuthenticated, isLoading, router]);
 
@@ -42,7 +42,7 @@ export default function LoginPage() {
 
     try {
       await login(formData);
-      router.push('/leads');
+      router.push('/my-day');
     } catch {
       // L'erreur est gérée par le contexte d'authentification
     } finally {

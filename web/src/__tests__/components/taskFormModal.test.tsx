@@ -61,7 +61,7 @@ describe('creating a task', () => {
   it('sends everything that was filled in, then closes', async () => {
     const { user, onSubmit, onClose } = show()
     await screen.findByRole('option', { name: 'Grace Hopper, Marine' })
-    await user.click(screen.getByRole('radio', { name: 'Email' }))
+    await user.click(screen.getByRole('radio', { name: 'Courriel' }))
     await user.selectOptions(screen.getByLabelText('Lead'), 'lead-1')
     fill('Titre', '  Relancer le prospect ')
     fill("Date d'échéance", '2026-04-10')

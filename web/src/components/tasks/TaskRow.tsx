@@ -54,7 +54,7 @@ export function TaskRow({ task, onComplete, onEdit, onDelete, showLead = true, c
             <span
               className={cn(
                 'ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-xs font-semibold',
-                task.priority === 'Urgent' ? 'bg-red-50 text-red-700' : 'bg-gold-100 text-gold-800'
+                task.priority === 'Urgent' ? 'bg-red-50 text-red-700' : 'bg-gray-100 text-gray-800'
               )}
             >
               {taskPriorityLabels[task.priority]}

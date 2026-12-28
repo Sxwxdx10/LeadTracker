@@ -47,7 +47,7 @@ test.describe('Import a list of leads', () => {
     await page.locator('input[type="file"]').setInputFiles({ name: 'leads.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
 
     // Without the company, every row lacks a name.
-    await page.getByLabel('Compte', { exact: true }).selectOption({ label: 'Société' });
+    await page.getByLabel('Compte', { exact: true }).selectOption({ label: 'Entreprise' });
     await page.getByLabel('Contact', { exact: true }).selectOption({ label: 'Notes' });
     await expect(page.getByRole('row', { name: new RegExp(`Encore ${suffix}`) })).toContainText("même lead qu'à la ligne 2");
     const cafe = page.getByRole('row', { name: new RegExp(`Café ${suffix}`) });

@@ -14,7 +14,7 @@ test('a pasted email becomes a reviewed lead with its message and next step', as
   await page.getByRole('button', { name: 'Lire le courriel' }).click();
 
   await expect(page.getByLabel('Prénom')).toHaveValue('Ada');
-  await expect(page.getByLabel('Société')).toHaveValue(`Moteurs ${suffix} inc.`);
+  await expect(page.getByLabel('Entreprise')).toHaveValue(`Moteurs ${suffix} inc.`);
   await expect(page.getByLabel('Téléphone')).toHaveValue('+15145551212');
   await page.getByLabel('Nom', { exact: true }).fill(`Lovelace${suffix}`);
   await page.getByRole('button', { name: 'Confirmer et enregistrer' }).click();

@@ -22,8 +22,8 @@ test.describe('Login', () => {
     await page.fill('input[name="password"]', testUsers.user.password);
     await page.click('button[type="submit"]');
     
-    // Should redirect to dashboard/leads/kanban
-    await expect(page).toHaveURL(/\/(leads|kanban|dashboard)/, { timeout: 10000 });
+    // The first page is what there is to do today
+    await expect(page).toHaveURL('/my-day', { timeout: 10000 });
     
     // Should be authenticated
     await expectAuthenticatedPage(page);
