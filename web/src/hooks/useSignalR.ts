@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { tokenUtils } from '@/lib/auth';
 import { kanbanKeys } from './useKanban';
 import { KanbanLead, KanbanColumn, KanbanMetrics } from '@/types/kanban';
-import toast from 'react-hot-toast';
+import { toast } from '@/lib/toast';
 import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
 import { t } from '@/lib/i18nScreens';
 import { API_BASE_URL } from '@/lib/apiUrl';

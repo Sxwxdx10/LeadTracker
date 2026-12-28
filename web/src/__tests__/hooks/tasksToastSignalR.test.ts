@@ -9,7 +9,7 @@ import { tasksApi } from '@/lib/tasksApi'
 import { Task, PaginatedTasksResponse } from '@/types/task'
 import { kanbanKeys } from '@/hooks/useKanban'
 import { KanbanLead, KanbanColumn, KanbanMetrics } from '@/types/kanban'
-import toast from 'react-hot-toast'
+import { toast } from '@/lib/toast'
 import { HubConnectionBuilder } from '@microsoft/signalr'
 
 const mockUseAuth = jest.fn()
@@ -35,9 +35,9 @@ jest.mock('@/lib/auth', () => ({
   },
 }))
 
-jest.mock('react-hot-toast', () => ({
-  __esModule: true,
-  default: { success: jest.fn(), error: jest.fn() },
+jest.mock('@/lib/toast', () => ({
+  ...jest.requireActual('@/lib/toast'),
+  toast: { success: jest.fn(), error: jest.fn() },
 }))
 
 type HubHandler = (...args: unknown[]) => void

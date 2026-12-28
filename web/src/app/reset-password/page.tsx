@@ -9,7 +9,6 @@ import Loading from '@/components/ui/loading';
 import { AuthLink, AuthShell, FormError } from '@/components/auth/AuthShell';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { PasswordRules } from '@/components/auth/PasswordRules';
-import { toast } from 'react-hot-toast';
 import { missingPasswordRules } from '@/lib/password';
 import { t } from '@/lib/i18nScreens';
 
@@ -96,7 +95,6 @@ function ResetPasswordForm() {
     try {
       await authApi.confirmPasswordReset({ ...formData, confirmPassword: formData.newPassword });
       setIsSuccess(true);
-      toast.success(t('resetPassword.motPasseReinitialiseSucces'));
     } catch (error: any) {
       let errorMessage = t('resetPassword.erreurSurvenueLorsReinitialisationMot');
       
@@ -109,7 +107,6 @@ function ResetPasswordForm() {
       }
       
       setError(errorMessage);
-      toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
