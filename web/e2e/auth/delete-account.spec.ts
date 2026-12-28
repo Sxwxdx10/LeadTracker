@@ -22,7 +22,7 @@ async function cannotSignIn(page: Page, email: string, domain: string) {
 
 test('the last person of an organization deletes their account and the organization', async ({ page }) => {
   const { domain, email } = await registerOrganization(page);
-  await login(page, email, password, domain);
+  await login(page, email, password);
   await page.goto('/profile');
 
   await page.getByRole('button', { name: 'Options du compte' }).click();
@@ -45,7 +45,7 @@ test('the last person of an organization deletes their account and the organizat
 
 test('an administrator deletes the organization from its settings', async ({ page }) => {
   const { domain, email } = await registerOrganization(page);
-  await login(page, email, password, domain);
+  await login(page, email, password);
   await page.goto('/settings/organization');
 
   await page.getByRole('button', { name: "Options de l'organisation" }).click();

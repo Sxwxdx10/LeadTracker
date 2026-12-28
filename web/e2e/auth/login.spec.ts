@@ -20,7 +20,6 @@ test.describe('Login', () => {
   test('should login successfully with valid credentials', async ({ page }) => {
     await page.fill('input[name="email"]', testUsers.user.email);
     await page.fill('input[name="password"]', testUsers.user.password);
-    await page.fill('input[name="organizationDomain"]', testUsers.user.organizationDomain);
     await page.click('button[type="submit"]');
     
     // Should redirect to dashboard/leads/kanban
@@ -33,14 +32,13 @@ test.describe('Login', () => {
   test('should show error with invalid credentials', async ({ page }) => {
     await page.fill('input[name="email"]', 'invalid@example.com');
     await page.fill('input[name="password"]', 'wrongpassword');
-    await page.fill('input[name="organizationDomain"]', testUsers.user.organizationDomain);
     await page.click('button[type="submit"]');
     
     // Should stay on login page
     await expect(page).toHaveURL(/\/login/);
     
     // Should show error message
-    await expect(page.locator('p.text-red-600')).toBeVisible();
+    await expect(page.locator('p.text-red-600')).toHaveText('Adresse email ou mot de passe incorrect.');
   });
 
   test('should show validation errors for empty fields', async ({ page }) => {
@@ -61,7 +59,6 @@ test.describe('Login', () => {
   test('should show validation error for invalid email format', async ({ page }) => {
     await page.fill('input[name="email"]', 'invalid-email');
     await page.fill('input[name="password"]', 'password123');
-    await page.fill('input[name="organizationDomain"]', testUsers.user.organizationDomain);
     await page.click('button[type="submit"]');
     
     // Should show validation error
@@ -86,20 +83,13 @@ test.describe('Login', () => {
 
   test('should toggle password visibility', async ({ page }) => {
     const passwordInput = page.locator('input[name="password"]');
-    const toggleButton = page.locator('button[aria-label*="password"], button:has([data-icon="eye"])');
-    
-    // Initially should be password type
     await expect(passwordInput).toHaveAttribute('type', 'password');
-    
-    // Click toggle if it exists
-    if (await toggleButton.count() > 0) {
-      await toggleButton.click();
-      await expect(passwordInput).toHaveAttribute('type', 'text');
-      
-      // Toggle back
-      await toggleButton.click();
-      await expect(passwordInput).toHaveAttribute('type', 'password');
-    }
+
+    await page.getByRole('button', { name: 'Afficher le mot de passe' }).click();
+    await expect(passwordInput).toHaveAttribute('type', 'text');
+
+    await page.getByRole('button', { name: 'Masquer le mot de passe' }).click();
+    await expect(passwordInput).toHaveAttribute('type', 'password');
   });
 
   test('should persist session after page reload', async ({ page }) => {
@@ -130,7 +120,7 @@ test.describe('Login', () => {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
     // Replaying a revoked cookie ends every session of that user, so this test needs its own
     const id = `logout-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    await register(page, { ...testUsers.newUser, email: `${id}@example.com`, organizationDomain: id });
+    await register(page, { ...testUsers.newUser, email: `${id}@example.com` });
     await expectAuthenticatedPage(page);
     const session = (await context.cookies(`${apiUrl}/api/auth`)).find(({ name }) => name === 'refreshToken');
     expect(session).toBeDefined();
@@ -155,7 +145,6 @@ test.describe('Login - Demo Mode', () => {
 
     await page.fill('input[name="email"]', 'demo@example.com');
     await page.fill('input[name="password"]', 'demo123');
-    await page.fill('input[name="organizationDomain"]', 'demo-org');
     await page.click('button[type="submit"]');
 
     await expect(page).toHaveURL(/\/login/);
@@ -174,7 +163,6 @@ test.describe('Login - Security', () => {
     await page.goto('/login');
     await page.fill('input[name="email"]', testUsers.user.email);
     await page.fill('input[name="password"]', testUsers.user.password);
-    await page.fill('input[name="organizationDomain"]', testUsers.user.organizationDomain);
     await page.click('button[type="submit"]');
     
     // Check that password is not in URL

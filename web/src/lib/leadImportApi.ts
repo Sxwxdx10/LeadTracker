@@ -3,7 +3,7 @@ import api from './api';
 export interface ImportPreview {
   totalRows: number;
   validRows: number;
-  /** Lignes valides dont le courriel est déjà connu : l'import les ignore */
+  /** Lignes valides déjà connues, par leur courriel ou par leur téléphone et leur nom : l'import les ignore */
   duplicateRows: number;
   /** The first rows, and the skipped rows wherever they are in the file */
   previewRows: ImportRow[];
@@ -20,7 +20,7 @@ export interface ImportPreview {
 }
 
 export type ImportField =
-  | 'firstname' | 'lastname' | 'company' | 'email' | 'phonenumber' | 'jobtitle'
+  | 'fullname' | 'firstname' | 'lastname' | 'company' | 'email' | 'phonenumber' | 'jobtitle'
   | 'estimatedvalue' | 'probability' | 'source' | 'notes' | 'nextstepdate';
 
 export interface ImportColumn {
@@ -76,7 +76,7 @@ export interface ImportRow {
   nextStepDate?: string | null;
   problems: ImportProblem[];
   isDuplicate: boolean;
-  /** The row with the same email. Null when a lead already has it. */
+  /** The row it repeats. Null when it repeats a lead. */
   duplicateOfRow?: number | null;
 }
 
@@ -154,7 +154,7 @@ export interface ImportHistory {
 
 export const leadImportApi = {
   /**
-   * Preview CSV import
+   * Preview an Excel or CSV import
    */
   previewCsv: async (file: File, mapping?: CsvMapping, delimiter?: string, skipFirstRow: boolean = true): Promise<ImportPreview> => {
     const formData = new FormData();
@@ -174,7 +174,7 @@ export const leadImportApi = {
   },
 
   /**
-   * Import from CSV
+   * Import from an Excel or CSV file
    */
   importCsv: async (file: File, mapping?: CsvMapping): Promise<ImportResult> => {
     const formData = new FormData();

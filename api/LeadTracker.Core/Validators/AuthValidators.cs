@@ -102,6 +102,15 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
         return !dangerousPatterns.Any(pattern => lowerInput.Contains(pattern.ToLowerInvariant()));
     }
 
+    private static readonly string[] ReservedDomains =
+    [
+        "www", "api", "admin", "app", "mail", "ftp",
+        "localhost", "local", "internal", "secure", "ssl", "tls",
+        "cdn", "static", "assets"
+    ];
+
+    public static bool IsReservedDomain(string domain) => ReservedDomains.Contains(domain);
+
     /// <summary>
     /// Validates that the domain is valid and not reserved
     /// </summary>
@@ -110,18 +119,9 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
         if (string.IsNullOrEmpty(input))
             return false;
 
-        // Check for critical reserved domains only
-        var reservedDomains = new[]
-        {
-            "www", "api", "admin", "app", "mail", "ftp",
-            "localhost", "local", "internal", "secure", "ssl", "tls",
-            "cdn", "static", "assets"
-        };
-
         var lowerInput = input.ToLowerInvariant();
         
-        // Check if it's a reserved domain
-        if (reservedDomains.Contains(lowerInput))
+        if (IsReservedDomain(lowerInput))
             return false;
 
         // Check for invalid patterns
@@ -154,7 +154,6 @@ public class LoginRequestValidator : AbstractValidator<LoginRequest>
             .NotEmpty().WithMessage("Password is required");
 
         RuleFor(x => x.OrganizationDomain)
-            .NotEmpty().WithMessage("Organization domain is required")
             .MaximumLength(100).WithMessage("Organization domain cannot exceed 100 characters");
     }
 }
@@ -171,7 +170,6 @@ public class ResetPasswordRequestValidator : AbstractValidator<ResetPasswordRequ
             .EmailAddress().WithMessage("Invalid email format");
 
         RuleFor(x => x.OrganizationDomain)
-            .NotEmpty().WithMessage("Organization domain is required")
             .MaximumLength(100).WithMessage("Organization domain cannot exceed 100 characters");
     }
 }

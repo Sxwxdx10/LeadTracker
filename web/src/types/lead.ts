@@ -29,6 +29,8 @@ export interface Lead {
   organizationId: string;
   createdAt: string;
   updatedAt: string;
+  /** Null until someone says the lead was contacted */
+  lastContactedAt?: string | null;
 }
 
 export interface Stage {

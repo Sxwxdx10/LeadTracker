@@ -5,7 +5,11 @@
     "erreurInscription": "Registration error",
     "impossibleJoindreServeurVerifiezApi2": "The server could not be reached. Check that the API is running (port 8080) and that Postgres/Redis are available.",
     "erreurInscriptionViaInvitation": "Invitation registration error",
-    "utilisateur": "User"
+    "utilisateur": "User",
+    "identifiantsIncorrects": "Wrong email address or password.",
+    "compteVerrouille": "Too many attempts: this account is locked for a few minutes. Try again later or reset your password.",
+    "compteExistant": "An account already exists with this email address. Sign in, or reset your password.",
+    "tropTentatives": "Too many attempts in a short time. Try again in a minute."
   },
   "login": {
     "retourPageAccueil": "Back to the home page",
@@ -22,7 +26,9 @@
     "demoCorp": "demo-corp",
     "identifiantOrganisationExDemoCorp": "Your organization's identifier (e.g. demo-corp)",
     "seConnecter": "Sign in",
-    "libelleMotPasse": "Password"
+    "libelleMotPasse": "Password",
+    "afficherMotPasse": "Show the password",
+    "masquerMotPasse": "Hide the password"
   },
   "ui": {
     "continuer": "Continue",

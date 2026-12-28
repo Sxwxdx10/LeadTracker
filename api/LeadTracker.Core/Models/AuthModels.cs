@@ -32,8 +32,8 @@ public class LoginRequest
     [Required]
     public string Password { get; set; } = string.Empty;
     
-    [Required]
-    public string OrganizationDomain { get; set; } = string.Empty;
+    /// <summary>Optional: the email address is enough to find the organization</summary>
+    public string? OrganizationDomain { get; set; }
     
     public bool RememberMe { get; set; } = false;
 }
@@ -47,8 +47,8 @@ public class ResetPasswordRequest
     [EmailAddress]
     public string Email { get; set; } = string.Empty;
     
-    [Required]
-    public string OrganizationDomain { get; set; } = string.Empty;
+    /// <summary>Optional: the email address is enough to find the organization</summary>
+    public string? OrganizationDomain { get; set; }
 }
 
 /// <summary>

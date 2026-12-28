@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+
 namespace LeadTracker.Infrastructure.Services;
 
 internal static class TextExtensions
@@ -17,5 +20,25 @@ internal static class TextExtensions
         }
 
         return text[..end] + "...";
+    }
+
+    /// <summary>
+    /// The accents of French, whether they are part of the letter or follow it. String.Normalize does nothing
+    /// on a server without language data.
+    /// </summary>
+    public static string WithoutAccents(this string text)
+    {
+        const string accented = "àâäçéèêëîïôöùûüÿÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸ";
+        const string plain = "aaaceeeeiioouuuyAAACEEEEIIOOUUUY";
+        var result = new StringBuilder(text.Length);
+        foreach (var character in text)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
+            {
+                var index = accented.IndexOf(character);
+                result.Append(index < 0 ? character : plain[index]);
+            }
+        }
+        return result.ToString();
     }
 }

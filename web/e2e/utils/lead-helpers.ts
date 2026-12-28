@@ -50,6 +50,9 @@ export async function createLead(
   const leadTitle = `${leadData.firstName} ${lastName}`;
   const uniqueEmail = leadData.email.replace('@', `+${uniqueSuffix}@`);
   await expect(page.getByRole('heading', { name: 'Créer des leads' })).toBeVisible();
+  // The tests that use this lead start without any task
+  await page.getByRole('checkbox', { name: 'Me rappeler de relancer ce lead le' }).uncheck();
+  await page.getByRole('button', { name: 'Plus de détails' }).click();
   await page.fill('#title, input[name="title"]', leadTitle);
 
   await page.fill('#firstName, input[name="firstName"]', leadData.firstName);

@@ -30,7 +30,7 @@ export function KanbanCustomization({ onCustomizationChange }: KanbanCustomizati
 
   // Initialize with defaults if not set
   const currentCustomization = {
-    showMetrics: customization.showMetrics ?? true,
+    showMetrics: customization.showMetrics ?? false,
     showTaskCount: customization.showTaskCount ?? true,
     showOverdue: customization.showOverdue ?? true,
     showAssignedUser: customization.showAssignedUser ?? true,

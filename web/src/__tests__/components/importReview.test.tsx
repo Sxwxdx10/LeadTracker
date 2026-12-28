@@ -86,8 +86,8 @@ describe('ImportReview', () => {
     expect(screen.getByText('Leads à créer').nextElementSibling).toHaveTextContent('2')
     expect(screen.getByText('Lignes ignorées').nextElementSibling).toHaveTextContent('7')
     expect(screen.getByRole('row', { name: /^3 / })).toHaveTextContent("Il manque un courriel ou un téléphonePrix : « x » n'est pas un montant")
-    expect(screen.getByRole('row', { name: /^4 / })).toHaveTextContent("même courriel qu'à la ligne 2")
-    expect(screen.getByRole('row', { name: /^5 / })).toHaveTextContent('ce courriel est déjà dans vos leads')
+    expect(screen.getByRole('row', { name: /^4 / })).toHaveTextContent("même lead qu'à la ligne 2")
+    expect(screen.getByRole('row', { name: /^5 / })).toHaveTextContent('ce lead est déjà dans vos leads')
     expect(screen.getByText('4 autres lignes ignorées non affichées')).toBeInTheDocument()
   })
 
@@ -215,7 +215,7 @@ describe('ImportReview', () => {
 
     expect(screen.getByText(/Certaines dates ne se lisent que jour/)).toBeInTheDocument()
     expect(screen.getByText(/Leads dont la date est déjà passée : 1\./)).toBeInTheDocument()
-    expect(screen.getAllByText("Aucune colonne ne donne le nom complet ou l'entreprise")).toHaveLength(1)
+    expect(screen.getAllByText("Aucune colonne ne donne le nom ou l'entreprise")).toHaveLength(1)
   })
 
   it('says why the file could not be read', () => {

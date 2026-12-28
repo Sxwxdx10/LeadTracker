@@ -110,6 +110,17 @@ export function useAuth() {
   return context;
 }
 
+/** The refusals of the API that people meet, in their language. Any other message is shown as it is. */
+function refusalText(response: any, otherwise: string): string {
+  const message = response.data?.message || response.data?.error;
+  switch (message) {
+    case 'Invalid credentials': return t('auth.identifiantsIncorrects');
+    case 'Account is locked out': return t('auth.compteVerrouille');
+    case 'An account already exists with this email address': return t('auth.compteExistant');
+  }
+  return response.status === 429 ? t('auth.tropTentatives') : message || response.statusText || otherwise;
+}
+
 // Provider component
 interface AuthProviderProps {
   children: ReactNode;
@@ -288,7 +299,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } catch (error: any) {
       let errorMessage = t('auth.erreurConnexion');
       if (error.response) {
-        errorMessage = error.response?.data?.message || error.response?.data?.error || error.response?.statusText || errorMessage;
+        errorMessage = refusalText(error.response, errorMessage);
       } else if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
         errorMessage = t('auth.impossibleJoindreServeurVerifiezApi');
       } else if (error.message) {
@@ -325,10 +336,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       
       if (error.response) {
         // Erreur HTTP avec réponse
-        errorMessage = error.response.data?.message || 
-                      error.response.data?.error || 
-                      error.response.statusText || 
-                      t('auth.erreurInscription');
+        errorMessage = refusalText(error.response, errorMessage);
       } else if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
         errorMessage = t('auth.impossibleJoindreServeurVerifiezApi2');
       } else if (error.message) {
@@ -366,10 +374,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       
       if (error.response) {
         // Erreur HTTP avec réponse
-        errorMessage = error.response.data?.message || 
-                      error.response.data?.error || 
-                      error.response.statusText || 
-                      t('auth.erreurInscriptionViaInvitation');
+        errorMessage = refusalText(error.response, errorMessage);
       } else if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
         errorMessage = t('auth.impossibleJoindreServeurVerifiezApi');
       } else if (error.message) {

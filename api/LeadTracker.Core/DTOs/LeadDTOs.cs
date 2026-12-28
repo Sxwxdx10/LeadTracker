@@ -24,7 +24,13 @@ public class CreateLeadDto
     
     [MaxLength(20)]
     [RegularExpression(@"^\+[1-9]\d{7,14}$", ErrorMessage = "Phone number must be in international format (+ and 8 to 15 digits)")]
-    public string? PhoneNumber { get; set; }
+    public string? PhoneNumber
+    {
+        get => _phoneNumber;
+        set => _phoneNumber = PhoneNumbers.Normalize(value);
+    }
+
+    private string? _phoneNumber;
     
     [MaxLength(255)]
     [Url]
@@ -72,12 +78,19 @@ public class UpdateLeadDto
     public string? LastName { get; set; }
     
     [MaxLength(255)]
-    [EmailAddress]
+    // [EmailAddress] refuses an empty text, which removes the address
+    [RegularExpression(@"^[^@\s]+@[^@\s]+$", ErrorMessage = "The Email field is not a valid e-mail address.")]
     public string? Email { get; set; }
     
     [MaxLength(20)]
     [RegularExpression(@"^\+[1-9]\d{7,14}$", ErrorMessage = "Phone number must be in international format (+ and 8 to 15 digits)")]
-    public string? PhoneNumber { get; set; }
+    public string? PhoneNumber
+    {
+        get => _phoneNumber;
+        set => _phoneNumber = PhoneNumbers.Normalize(value);
+    }
+
+    private string? _phoneNumber;
     
     [MaxLength(255)]
     [Url]

@@ -15,7 +15,6 @@ export default function ForgotPasswordPage() {
   const router = useRouter();
   const [formData, setFormData] = useState<ResetPasswordRequest>({
     email: '',
-    organizationDomain: '',
   });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -23,7 +22,6 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<{
     email?: string;
-    organizationDomain?: string;
   }>({});
 
   // Validation côté client
@@ -35,13 +33,6 @@ export default function ForgotPasswordPage() {
       errors.email = t('common.adresseEmailRequise');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       errors.email = t('common.veuillezSaisirAdresseEmailValide');
-    }
-    
-    // Validation domaine organisation
-    if (!formData.organizationDomain.trim()) {
-      errors.organizationDomain = t('forgotPassword.identifiantOrganisationRequis');
-    } else if (!/^[a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]$/.test(formData.organizationDomain)) {
-      errors.organizationDomain = t('forgotPassword.veuillezSaisirIdentifiantOrganisationValide');
     }
     
     setFormErrors(errors);
@@ -173,7 +164,7 @@ export default function ForgotPasswordPage() {
               {t('forgotPassword.motPasseOublie')}
             </h2>
             <p className="mt-2 text-center text-sm text-gray-600">
-              {t('forgotPassword.saisissezAdresseEmailIdentifiantOrganisation')}
+              {t('forgotPassword.saisissezAdresseEmail')}
             </p>
           </div>
           
@@ -198,29 +189,6 @@ export default function ForgotPasswordPage() {
                 {formErrors.email && (
                   <p className="mt-1 text-sm text-red-600">{formErrors.email}</p>
                 )}
-              </div>
-              
-              <div>
-                <label htmlFor="organizationDomain" className="block text-sm font-medium text-gray-700">
-                  {t('common.identifiantOrganisation')}
-                </label>
-                <Input
-                  id="organizationDomain"
-                  name="organizationDomain"
-                  type="text"
-                  required
-                  value={formData.organizationDomain}
-                  onChange={handleChange}
-                  className={`mt-1 ${formErrors.organizationDomain ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
-                  placeholder={t('login.demoCorp')}
-                  disabled={isSubmitting}
-                />
-                {formErrors.organizationDomain && (
-                  <p className="mt-1 text-sm text-red-600">{formErrors.organizationDomain}</p>
-                )}
-                <p className="mt-1 text-xs text-gray-500">
-                  {t('login.identifiantOrganisationExDemoCorp')}
-                </p>
               </div>
             </div>
 

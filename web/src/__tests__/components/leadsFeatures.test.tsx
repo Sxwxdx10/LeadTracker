@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { AxiosError, AxiosResponse } from 'axios'
 import userEvent from '@testing-library/user-event'
-import { render, screen, waitFor, within, requireItem } from '@/__tests__/utils/test-utils'
+import { fireEvent, render, screen, waitFor, within, requireItem } from '@/__tests__/utils/test-utils'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ToastProvider } from '@/components/ui/toast'
 import { LeadStats } from '@/components/leads/LeadStats'
@@ -10,6 +10,7 @@ import { LeadFiltersPanel } from '@/components/leads/LeadFiltersPanel'
 import { ActiveFiltersDisplay } from '@/components/leads/ActiveFiltersDisplay'
 import { AdvancedSearch } from '@/components/ui/AdvancedSearch'
 import { CreateLeadModal } from '@/components/leads/import/CreateLeadModal'
+import { FirstLeads } from '@/components/leads/import/FirstLeads'
 import { ManualCreateForm } from '@/components/leads/import/ManualCreateForm'
 import { CsvImportForm } from '@/components/leads/import/CsvImportForm'
 import { GoogleSheetsImportForm } from '@/components/leads/import/GoogleSheetsImportForm'
@@ -577,57 +578,108 @@ describe('CreateLeadModal', () => {
     expect(await screen.findByText('Créer des leads')).toBeInTheDocument()
     expect(screen.getByText('Choisissez la méthode de création qui vous convient')).toBeInTheDocument()
     expect(screen.getByLabelText(/Prénom/)).toBeInTheDocument()
-    await user.click(screen.getByRole('tab', { name: /CSV/ }))
-    expect(screen.getByText('Glissez-déposez un fichier CSV ici')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /Excel ou CSV/ }))
+    expect(screen.getByText('Glissez-déposez un fichier Excel ou CSV ici')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: /Google Sheets/ }))
     expect(screen.getByLabelText(/URL de la feuille Google Sheets/)).toBeInTheDocument()
-    await user.click(screen.getByRole('tab', { name: /Screenshot/ }))
+    await user.click(screen.getByRole('tab', { name: /Photo/ }))
     expect(screen.getByText('Glissez-déposez une image ici')).toBeInTheDocument()
   })
 })
 
-describe('ManualCreateForm', () => {
-  it('validates required fields and cancels', async () => {
+describe('FirstLeads', () => {
+  it('opens the way to add leads that was chosen', async () => {
     const user = userEvent.setup()
+    const onChoose = jest.fn()
+    render(<FirstLeads onChoose={onChoose} />)
+    await user.click(screen.getByRole('button', { name: /Importer une liste/ }))
+    expect(onChoose).toHaveBeenCalledWith('csv')
+    await user.click(screen.getByRole('button', { name: /Coller un courriel/ }))
+    expect(onChoose).toHaveBeenLastCalledWith('email')
+  })
+
+  it('is followed by the window on that tab, each time it opens', async () => {
+    const modal = (isOpen: boolean, firstTab?: 'csv') => (
+      <Providers>
+        <CreateLeadModal isOpen={isOpen} {...(firstTab && { firstTab })} onClose={jest.fn()} />
+      </Providers>
+    )
+    const { rerender } = render(modal(true, 'csv'))
+    expect(await screen.findByLabelText('Ou collez votre liste')).toBeInTheDocument()
+    rerender(modal(false))
+    rerender(modal(true))
+    expect(await screen.findByLabelText('Prénom')).toBeInTheDocument()
+  })
+})
+
+describe('ManualCreateForm', () => {
+  afterEach(() => {
+    jest.mocked(leadsApi.captureLead).mockReset()
+    jest.mocked(leadsApi.createLead).mockReset()
+  })
+
+  const show = () => {
+    const onSuccess = jest.fn()
     const onCancel = jest.fn()
     render(
       <Providers>
-        <ManualCreateForm onSuccess={jest.fn()} onCancel={onCancel} />
+        <ManualCreateForm onSuccess={onSuccess} onCancel={onCancel} />
       </Providers>
     )
-    await user.click(screen.getByRole('button', { name: 'Créer le lead' }))
-    expect(screen.getByText('Le prénom est requis')).toBeInTheDocument()
-    expect(screen.getByText('Le nom est requis')).toBeInTheDocument()
-    expect(screen.getByText("L'email est requis")).toBeInTheDocument()
-    await user.type(screen.getByLabelText(/Prénom/), 'Ada')
-    await user.type(screen.getByLabelText(/^Nom/), 'Lovelace')
-    await user.type(screen.getByLabelText(/Email/), 'not-an-email')
-    await user.click(screen.getByRole('button', { name: 'Créer le lead' }))
-    expect(screen.getByLabelText(/Email/)).toBeInvalid()
+    return { onSuccess, onCancel, user: userEvent.setup(), save: () => screen.getByRole('button', { name: 'Créer le lead' }) }
+  }
+
+  it('says what is missing or wrong, only once the user tries to save', async () => {
+    const { onCancel, user, save } = show()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(save())
+    expect(screen.getByRole('alert')).toHaveTextContent('Aucun nom ni entreprise')
+
+    await user.type(screen.getByLabelText('Prénom'), 'Ada')
+    await user.type(screen.getByLabelText('Email'), 'not-an-email')
+    await user.type(screen.getByLabelText('Téléphone'), '555-1234')
+    await user.click(screen.getByRole('button', { name: 'Plus de détails' }))
+    await user.type(screen.getByLabelText(/Probabilité/), '150')
+    await user.click(save())
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/email invalide/i),
+      expect.stringContaining('Numéro de téléphone invalide'),
+      expect.stringMatching(/probabilité/i),
+    ])
+    expect(leadsApi.captureLead).not.toHaveBeenCalled()
     expect(leadsApi.createLead).not.toHaveBeenCalled()
+
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(onCancel).toHaveBeenCalled()
   })
 
-  it('creates a lead with valid data', async () => {
-    const user = userEvent.setup()
-    const onSuccess = jest.fn()
-    jest.mocked(leadsApi.createLead).mockResolvedValue(lead)
-    render(
-      <Providers>
-        <ManualCreateForm onSuccess={onSuccess} onCancel={jest.fn()} />
-      </Providers>
-    )
-    await user.type(screen.getByLabelText(/Prénom/), 'Ada')
-    await user.type(screen.getByLabelText(/^Nom/), 'Lovelace')
-    await user.type(screen.getByLabelText(/Email/), 'ada@example.com')
-    await user.type(screen.getByLabelText(/Société/), 'Acme')
-    await user.click(screen.getByRole('button', { name: 'Créer le lead' }))
-    await waitFor(() => {
-      expect(leadsApi.createLead).toHaveBeenCalled()
+  it('saves a first name and a phone number, with a reminder to follow up', async () => {
+    const { onSuccess, user, save } = show()
+    jest.mocked(leadsApi.captureLead).mockResolvedValue({ lead, nextStep: {} as Task })
+    await user.type(screen.getByLabelText('Prénom'), 'Ada')
+    await user.type(screen.getByLabelText('Téléphone'), '(514) 555-1234')
+    fireEvent.change(screen.getByLabelText('Date de la relance'), { target: { value: '2030-05-06' } })
+    await user.click(save())
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(leadsApi.captureLead).toHaveBeenCalledWith({
+      lead: { firstName: 'Ada', phoneNumber: '+15145551234', title: 'Ada', stageId: 's1' },
+      nextStep: { title: 'Relancer Ada', type: 'Call', dueDate: new Date('2030-05-06T23:59:59.999').toISOString() },
     })
-    expect(onSuccess).toHaveBeenCalled()
-    expect(await screen.findByText('Succès')).toBeInTheDocument()
+  })
+
+  it('saves the lead alone when no reminder is wanted', async () => {
+    const { onSuccess, user, save } = show()
+    jest.mocked(leadsApi.createLead).mockResolvedValue(lead)
+    await user.type(screen.getByLabelText('Société'), 'Acme')
+    await user.click(screen.getByRole('button', { name: 'Plus de détails' }))
+    await user.type(screen.getByLabelText(/Valeur estimée/), '1200.5')
+    await user.click(screen.getByRole('checkbox', { name: /Me rappeler/ }))
+    await user.click(save())
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(leadsApi.createLead).toHaveBeenCalledWith({ company: 'Acme', title: 'Acme', stageId: 's1', estimatedValue: 1200.5 })
+    expect(leadsApi.captureLead).not.toHaveBeenCalled()
   })
 })
 
@@ -645,7 +697,7 @@ describe('CsvImportForm', () => {
         <CsvImportForm onSuccess={jest.fn()} onCancel={onCancel} />
       </Providers>
     )
-    expect(screen.getByText('Glissez-déposez un fichier CSV ici')).toBeInTheDocument()
+    expect(screen.getByText('Glissez-déposez un fichier Excel ou CSV ici')).toBeInTheDocument()
     expect(screen.getByText(/Format attendu/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(onCancel).toHaveBeenCalled()
@@ -691,6 +743,35 @@ describe('CsvImportForm', () => {
     expect(onSuccess).toHaveBeenCalled()
     expect(await screen.findByText('Import réussi')).toBeInTheDocument()
     expect(screen.getByText('1 lead créé, 0 prochaine étape créée, 1 doublon ignoré')).toBeInTheDocument()
+  })
+
+  it('reads a list pasted from a spreadsheet', async () => {
+    const user = userEvent.setup()
+    jest.mocked(leadImportApi.previewCsv).mockResolvedValue(previewPayload)
+    render(
+      <Providers>
+        <CsvImportForm onSuccess={jest.fn()} onCancel={jest.fn()} />
+      </Providers>
+    )
+    expect(screen.getByRole('button', { name: 'Lire la liste' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Ou collez votre liste'), { target: { value: 'Ada Lovelace\t514 555-1234' } })
+    await user.click(screen.getByRole('button', { name: 'Lire la liste' }))
+
+    expect(await screen.findByText('Lignes totales')).toBeInTheDocument()
+    const [list] = jest.mocked(leadImportApi.previewCsv).mock.calls[0]!
+    expect(list.name).toBe('liste-collee.txt')
+    expect(list.size).toBe('Ada Lovelace\t514 555-1234'.length)
+  })
+
+  it('says which files can be read when another one is dropped', async () => {
+    render(
+      <Providers>
+        <CsvImportForm onSuccess={jest.fn()} onCancel={jest.fn()} />
+      </Providers>
+    )
+    fireEvent.change(getFileInput(), { target: { files: [new File(['%PDF'], 'leads.pdf', { type: 'application/pdf' })] } })
+    expect(await screen.findByText(/Choisissez un seul fichier Excel/)).toBeInTheDocument()
+    expect(leadImportApi.previewCsv).not.toHaveBeenCalled()
   })
 
   it('shows a toast when CSV preview fails', async () => {
@@ -854,7 +935,7 @@ describe('ScreenshotImportForm', () => {
         <CreateLeadModal isOpen onClose={onClose} />
       </Providers>
     )
-    await user.click(screen.getByRole('tab', { name: 'Screenshot' }))
+    await user.click(screen.getByRole('tab', { name: 'Photo' }))
     await user.upload(getFileInput(), png('first.png'))
     await user.click(await screen.findByRole('button', { name: 'Autre image' }))
     await user.upload(getFileInput(), png('second.png'))
@@ -862,7 +943,7 @@ describe('ScreenshotImportForm', () => {
 
     await waitFor(() => expect(tasksApi.uploadAttachment).toHaveBeenCalledTimes(1))
     expect(jest.mocked(tasksApi.uploadAttachment).mock.calls[0]![0]).toMatchObject({ leadId: 'lead-1', file: { name: 'second.png' } })
-    await user.click(screen.getByRole('tab', { name: 'CSV' }))
+    await user.click(screen.getByRole('tab', { name: 'Excel ou CSV' }))
     expect(screen.getByRole('button', { name: 'Confirmer et enregistrer' })).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()
     sent({} as never)

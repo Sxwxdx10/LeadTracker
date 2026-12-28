@@ -15,8 +15,16 @@ public class LeadPhoneValidationTests
         Assert.Empty(Validate(dto));
     }
 
+    [Fact]
+    public void LocalNumber_IsAccepted_AndStoredWithItsCountry()
+    {
+        var dto = ValidLead("514 555-1234");
+        Assert.Empty(Validate(dto));
+        Assert.Equal("+15145551234", dto.PhoneNumber);
+    }
+
     [Theory]
-    [InlineData("5145551234")]
+    [InlineData("5551234")]
     [InlineData("+1")]
     [InlineData("not-a-phone")]
     public void CreateLead_RejectsNumbersOutsideE164(string phone)

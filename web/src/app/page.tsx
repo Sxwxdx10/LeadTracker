@@ -95,7 +95,7 @@ export default function HomePage() {
                 {t('home.connexion')}
               </Link>
               <Button
-                onClick={() => router.push('/login')}
+                onClick={() => router.push('/register')}
                 className="bg-brand-500 hover:bg-brand-600 text-white shadow-md hover:shadow-lg transition-all"
               >
                 {t('home.commencer')}
@@ -125,19 +125,19 @@ export default function HomePage() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <Button
-                onClick={() => router.push('/login')}
+                onClick={() => router.push('/register')}
                 size="lg"
                 className="bg-brand-500 hover:bg-brand-600 text-white px-8 py-6 text-lg font-semibold shadow-lg hover:shadow-xl transition-all transform hover:scale-105"
               >
-                {t('login.seConnecter')}
+                {t('home.creerCompteGratuit')}
               </Button>
               <Button
-                onClick={() => router.push('/register')}
+                onClick={() => router.push('/login')}
                 size="lg"
                 variant="outline"
                 className="border-2 border-brand-500 text-brand-600 hover:bg-brand-50 px-8 py-6 text-lg font-semibold transition-all"
               >
-                {t('common.creerCompte')}
+                {t('login.seConnecter')}
               </Button>
             </div>
           </div>

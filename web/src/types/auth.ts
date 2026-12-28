@@ -3,7 +3,8 @@
 export interface LoginRequest {
   email: string;
   password: string;
-  organizationDomain: string;
+  /** An email address belongs to one organization, so the forms do not ask for it */
+  organizationDomain?: string;
   rememberMe?: boolean;
 }
 
@@ -21,7 +22,7 @@ export interface RegisterRequest {
 
 export interface ResetPasswordRequest {
   email: string;
-  organizationDomain: string;
+  organizationDomain?: string;
 }
 
 export interface ConfirmResetPasswordRequest {

@@ -24,7 +24,7 @@ interface KanbanStore {
 }
 
 const defaultCustomization: Partial<KanbanCustomization> = {
-  showMetrics: true,
+  showMetrics: false,
   showTaskCount: true,
   showOverdue: true,
   showAssignedUser: true,

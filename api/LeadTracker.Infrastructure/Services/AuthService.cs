@@ -9,6 +9,7 @@ using LeadTracker.Core.Models;
 using LeadTracker.Core.Entities;
 using LeadTracker.Core.Services;
 using LeadTracker.Core.DTOs;
+using LeadTracker.Core.Validators;
 using LeadTracker.Infrastructure;
 
 namespace LeadTracker.Infrastructure.Services;
@@ -62,6 +63,18 @@ public class AuthService : IAuthService
     {
         try
         {
+            // Before the organization is created: refused later, it would stay behind without any user
+            if (await _userManager.FindByEmailAsync(request.Email) != null)
+            {
+                throw new InvalidOperationException("An account already exists with this email address");
+            }
+
+            // The form does not ask for an identifier: two customers can have the same name
+            if (string.IsNullOrWhiteSpace(request.OrganizationDomain))
+            {
+                request.OrganizationDomain = await FindFreeDomainAsync(request.OrganizationName);
+            }
+
             // Check if organization domain already exists
             // Use IgnoreQueryFilters() to bypass tenant filtering during registration
             var existingOrg = await _context.Organizations
@@ -86,7 +99,7 @@ public class AuthService : IAuthService
                     Id = Guid.NewGuid(), // Ensure ID is set
                     Name = request.OrganizationName,
                     Description = request.OrganizationDescription,
-                    Domain = request.OrganizationDomain ?? GenerateDomainFromName(request.OrganizationName),
+                    Domain = request.OrganizationDomain,
                     TimeZone = DateTimeExtensions.FindTimeZone(request.TimeZone)?.Id ?? "UTC",
                     Currency = "CAD",
                     IsActive = true
@@ -388,9 +401,19 @@ public class AuthService : IAuthService
     {
         try
         {
-            // Find organization by domain
+            // An email address belongs to one account, so it is enough to find the organization.
+            // The identifier is still checked when it is given.
             Organization? organization;
-            if (_getOrganizationByDomain != null)
+            if (string.IsNullOrWhiteSpace(request.OrganizationDomain))
+            {
+                organization = await FindOrganizationOfAsync(request.Email);
+                if (organization == null)
+                {
+                    _logger.LogWarning("No active organization for {Email}", request.Email);
+                    throw new UnauthorizedAccessException("Invalid credentials");
+                }
+            }
+            else if (_getOrganizationByDomain != null)
             {
                 organization = await _getOrganizationByDomain(request.OrganizationDomain);
             }
@@ -628,9 +651,13 @@ public class AuthService : IAuthService
     {
         try
         {
-            // Find organization by domain
+            // Find the organization, from its identifier when it is given
             Organization? organization;
-            if (_getOrganizationByDomain != null)
+            if (string.IsNullOrWhiteSpace(request.OrganizationDomain))
+            {
+                organization = await FindOrganizationOfAsync(request.Email);
+            }
+            else if (_getOrganizationByDomain != null)
             {
                 organization = await _getOrganizationByDomain(request.OrganizationDomain);
             }
@@ -830,14 +857,29 @@ public class AuthService : IAuthService
         return _configuration?.GetValue("JWT:ExpiryMinutes", 15) ?? 15;
     }
 
-    private static string GenerateDomainFromName(string organizationName)
+    /// <summary>The active organization of the account with this email address.</summary>
+    private async Task<Organization?> FindOrganizationOfAsync(string email)
     {
-        return organizationName
-            .ToLowerInvariant()
-            .Replace(" ", "-")
-            .Replace("_", "-")
-            .Replace(".", "-")
-            .Trim('-');
+        var user = await _userManager.FindByEmailAsync(email);
+        return user == null
+            ? null
+            : await _context.Organizations.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.Id == user.OrganizationId && o.IsActive);
+    }
+
+    /// <summary>
+    /// The identifier of a new organization, from its name: "Paysages Côté" becomes "paysages-cote". When another
+    /// one has it, or the name has no letter to use, a few random characters follow.
+    /// </summary>
+    private async Task<string> FindFreeDomainAsync(string organizationName)
+    {
+        var letters = organizationName.WithoutAccents().ToLowerInvariant().Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-');
+        var name = string.Join('-', string.Concat(letters).Split('-', StringSplitOptions.RemoveEmptyEntries));
+        name = name.Length > 80 ? name[..80].TrimEnd('-') : name;
+
+        var isFree = name.Length >= 3
+            && !RegisterRequestValidator.IsReservedDomain(name)
+            && !await _context.Organizations.IgnoreQueryFilters().AnyAsync(o => o.Domain == name);
+        return isFree ? name : $"{(name.Length > 0 ? name : "org")}-{Guid.NewGuid().ToString("N")[..8]}";
     }
 
     /// <summary>

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCreateLead, useStages } from '@/hooks/useLeads';
 import { CreateLeadDto } from '@/types/lead';
+import { normalizePhoneNumber } from '@/lib/leadText';
 import { t } from '@/lib/i18nScreens';
 
 type CreateLeadFormData = CreateLeadDto;
@@ -37,7 +38,7 @@ export default function NewLeadPage() {
         ...(data.firstName?.trim() && { firstName: data.firstName.trim() }),
         ...(data.lastName?.trim() && { lastName: data.lastName.trim() }),
         ...(data.email?.trim() && { email: data.email.trim() }),
-        ...(data.phoneNumber?.trim() && { phoneNumber: data.phoneNumber.trim() }),
+        ...(data.phoneNumber?.trim() && { phoneNumber: normalizePhoneNumber(data.phoneNumber) ?? data.phoneNumber.trim() }),
         ...(data.company?.trim() && { company: data.company.trim() }),
         ...(data.jobTitle?.trim() && { jobTitle: data.jobTitle.trim() }),
         ...(data.notes?.trim() && { notes: data.notes.trim() }),
@@ -139,7 +140,10 @@ export default function NewLeadPage() {
                 <Input
                   id="firstName"
                   type="text"
-                  {...register('firstName', { required: t('common.prenomRequis') })}
+                  {...register('firstName', {
+                    // One of the three is enough
+                    validate: (_, lead) => [lead.firstName, lead.lastName, lead.company].some((name) => name?.trim()) || t('leads.nomOuEntrepriseRequis')
+                  })}
                   placeholder={t('common.jean')}
                 />
                 {errors.firstName && (
@@ -154,12 +158,9 @@ export default function NewLeadPage() {
                 <Input
                   id="lastName"
                   type="text"
-                  {...register('lastName', { required: t('leads.nomFamilleRequis') })}
+                  {...register('lastName')}
                   placeholder={t('common.dupont')}
                 />
-                {errors.lastName && (
-                  <p className="mt-1 text-sm text-red-600">{errors.lastName.message}</p>
-                )}
               </div>
 
               <div>
@@ -170,7 +171,6 @@ export default function NewLeadPage() {
                   id="email"
                   type="email"
                   {...register('email', { 
-                    required: t('common.emailRequis'),
                     pattern: {
                       value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
                       message: t('leads.adresseEmailInvalide')
@@ -191,12 +191,9 @@ export default function NewLeadPage() {
                   id="phoneNumber"
                   type="tel"
                   {...register('phoneNumber', {
-                    pattern: {
-                      value: /^\+[1-9]\d{7,14}$/,
-                      message: t('leads.formatRequis815Chiffres')
-                    }
+                    validate: (value) => !value?.trim() || normalizePhoneNumber(value) !== null || t('common.formatTelephoneInvalideFormatAttendu')
                   })}
-                  placeholder="+15551234567"
+                  placeholder="514 555-1234"
                 />
                 {errors.phoneNumber && (
                   <p className="mt-1 text-sm text-red-600">{errors.phoneNumber.message}</p>

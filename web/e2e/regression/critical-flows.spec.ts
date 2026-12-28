@@ -14,7 +14,6 @@ test.describe('Regression - Critical Flows', () => {
     const newUser = {
       ...testUsers.newUser,
       email: `regression-${Date.now()}@example.com`,
-      organizationDomain: `regression-org-${Date.now()}`,
     };
     
     await register(page, newUser);
@@ -25,7 +24,7 @@ test.describe('Regression - Critical Flows', () => {
     await expect(page).toHaveURL('/login');
     
     // Step 3: Login again
-    await login(page, newUser.email, newUser.password, newUser.organizationDomain);
+    await login(page, newUser.email, newUser.password);
     await expect(page).toHaveURL(/\/(leads|kanban|dashboard)/);
     
     // Step 4: Create Lead

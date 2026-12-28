@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { LoginRequest } from '@/types/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/auth/PasswordInput';
 import Loading from '@/components/ui/loading';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { t } from '@/lib/i18n';
@@ -25,7 +26,6 @@ export default function LoginPage() {
   const [formData, setFormData] = useState<LoginRequest>({
     email: '',
     password: '',
-    organizationDomain: '',
     rememberMe: false,
   });
   
@@ -143,36 +143,15 @@ export default function LoginPage() {
                   <label htmlFor="password" className="block text-sm font-medium text-gray-700">
                     {t('login.libelleMotPasse')}
                   </label>
-                  <Input
+                  <PasswordInput
                     id="password"
                     name="password"
-                    type="password"
                     autoComplete="current-password"
                     required
                     value={formData.password}
                     onChange={handleChange}
-                    className="mt-1"
                     placeholder={t('login.motPasse')}
                   />
-                </div>
-                
-                <div>
-                  <label htmlFor="organizationDomain" className="block text-sm font-medium text-gray-700">
-                    {t('login.identifiantOrganisation2')}
-                  </label>
-                  <Input
-                    id="organizationDomain"
-                    name="organizationDomain"
-                    type="text"
-                    required
-                    value={formData.organizationDomain}
-                    onChange={handleChange}
-                    className="mt-1"
-                    placeholder={t('login.demoCorp')}
-                  />
-                  <p className="mt-1 text-xs text-gray-500">
-                    {t('login.identifiantOrganisationExDemoCorp')}
-                  </p>
                 </div>
                 
                 <div className="flex items-center">

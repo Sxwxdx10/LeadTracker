@@ -15,6 +15,7 @@ internal static partial class ImportedColumns
     // A header can name two fields, as in "Nom de l'entreprise" or "Company email": the first one listed wins.
     private static readonly (string Field, string[] Names)[] Fields =
     [
+        ("fullname", Names("nom complet", "prénom et nom", "nom et prénom", "full name", "fullname", "contact name", "nom du contact", "nom du client", "customer name", "client name")),
         ("firstname", Names("prénom", "first name", "firstname", "fname")),
         ("email", Names("courriel", "email", "e-mail", "mail")),
         ("phonenumber", Names("téléphone", "phone", "phone number", "phonenumber", "tél", "cellulaire", "cell", "mobile", "portable")),
@@ -30,6 +31,8 @@ internal static partial class ImportedColumns
             "nom de l'entreprise", "nom de la société", "nom de la compagnie", "nom de l'organisation", "company name", "companyname",
             "entreprise", "société", "compagnie", "company", "organisation", "organization", "raison sociale", "organisme")),
         ("lastname", Names("nom de famille", "last name", "lastname", "lname", "surname", "nom")),
+        // Alone: "Company name" and "Last name" are found above
+        ("fullname", Names("name")),
     ];
 
     // "Phone 1 - Type" or "Statut du courriel" describe another column.
@@ -53,8 +56,54 @@ internal static partial class ImportedColumns
             mapping[closest.Header] = candidates.Key;
         }
 
+        // "Nom" is the family name beside "Prénom", and the whole name without it
+        var family = mapping.FirstOrDefault(entry => entry.Value == "lastname").Key;
+        if (family != null && Normalize(family) == "nom" && !mapping.ContainsValue("firstname") && !mapping.ContainsValue("fullname"))
+        {
+            mapping[family] = "fullname";
+        }
+
         return mapping;
     }
+
+    /// <summary>
+    /// The fields of a list without titles, from what its columns hold. The user can change them in the preview.
+    /// </summary>
+    public static Dictionary<string, string> Guess(IReadOnlyList<string> columns, IReadOnlyList<Dictionary<string, string>> rows)
+    {
+        var mapping = new Dictionary<string, string>();
+        var texts = new List<string>();
+        foreach (var column in columns)
+        {
+            var values = rows.Select(row => row[column]).Where(value => value.Length > 0).ToList();
+            bool Mostly(Func<string, bool> test) => values.Count(test) * 2 > values.Count;
+            if (Mostly(IsEmail))
+            {
+                if (!mapping.ContainsValue("email")) mapping[column] = "email";
+            }
+            else if (Mostly(IsPhone))
+            {
+                if (!mapping.ContainsValue("phonenumber")) mapping[column] = "phonenumber";
+            }
+            else if (Mostly(value => value.Any(char.IsLetter)))
+            {
+                texts.Add(column);
+            }
+        }
+
+        bool IsOneWord(string column) => rows.All(row => !row[column].Contains(' '));
+        string[] fields = texts.Count > 1 && IsOneWord(texts[0]) && IsOneWord(texts[1]) ? ["firstname", "lastname", "company"] : ["fullname", "company"];
+        foreach (var (column, field) in texts.Zip(fields))
+        {
+            mapping[column] = field;
+        }
+        return mapping;
+    }
+
+    public static bool IsEmail(string text) => EmailAddress().IsMatch(text);
+
+    /// <summary>A phone number with its area code. Shorter numbers could be amounts.</summary>
+    public static bool IsPhone(string text) => PhoneNumber().IsMatch(text) && text.Count(char.IsAsciiDigit) is >= 10 and <= 15;
 
     private static string[] Names(params string[] names) => names.Select(Normalize).ToArray();
 
@@ -63,32 +112,18 @@ internal static partial class ImportedColumns
     /// </summary>
     private static string Normalize(string header)
     {
-        var words = Words().Matches(CapitalInsideWord().Replace(WithoutAccents(header), " "))
+        var words = Words().Matches(CapitalInsideWord().Replace(header.WithoutAccents(), " "))
             .Select(word => word.Value.ToLowerInvariant())
             .Where(word => !Articles.Contains(word))
             .Select(word => word.Length > 1 ? word.TrimEnd('s') : word);
         return string.Join(' ', words);
     }
 
-    /// <summary>
-    /// The accents of French, whether they are part of the letter or follow it. String.Normalize does nothing
-    /// on a server without language data.
-    /// </summary>
-    private static string WithoutAccents(string text)
-    {
-        const string accented = "àâäçéèêëîïôöùûüÿÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸ";
-        const string plain = "aaaceeeeiioouuuyAAACEEEEIIOOUUUY";
-        var result = new StringBuilder(text.Length);
-        foreach (var character in text)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
-            {
-                var index = accented.IndexOf(character);
-                result.Append(index < 0 ? character : plain[index]);
-            }
-        }
-        return result.ToString();
-    }
+    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+    private static partial Regex EmailAddress();
+
+    [GeneratedRegex(@"^\+?[0-9 ().\u00A0\u202F-]+$")]
+    private static partial Regex PhoneNumber();
 
     [GeneratedRegex("[a-zA-Z]+|[0-9]+")]
     private static partial Regex Words();

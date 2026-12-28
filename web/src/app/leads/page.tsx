@@ -22,7 +22,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLeads, useStages } from '@/hooks/useLeads';
 import { ViewType } from '@/types/views';
 import { Lead, UpdateLeadDto, LeadStatus } from '@/types/lead';
-import { CreateLeadModal } from '@/components/leads/import';
+import { CreateLeadModal, FirstLeads, type LeadSource } from '@/components/leads/import';
 import { exportLeadsToCsv } from '@/utils/csvExport';
 import { leadsApi } from '@/lib/api';
 import { toast } from 'react-hot-toast';
@@ -31,7 +31,8 @@ import { t } from '@/lib/i18nScreens';
 function LeadsPageContent() {
   const router = useRouter();
   const [viewMode, setViewMode] = useState<ViewType>('kanban');
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  /** The way to add leads that the window opens on. Null when it is closed. */
+  const [addingWith, setAddingWith] = useState<LeadSource | null>(null);
   const [queryParams, setQueryParams] = useState<{
     page: number;
     pageSize: number;
@@ -181,9 +182,7 @@ function LeadsPageContent() {
     }
   };
 
-  const handleNewLead = () => {
-    setIsCreateModalOpen(true);
-  };
+  const hasNoLeads = unfilteredLeadsData?.totalCount === 0;
 
   return (
     <div className="flex flex-col min-h-[calc(100vh-64px)] w-full min-w-0 bg-gray-50">
@@ -226,7 +225,7 @@ function LeadsPageContent() {
                 {t('leads.exportCsv')}
               </Button>
               
-              <Button onClick={handleNewLead} className="flex items-center gap-2">
+              <Button onClick={() => setAddingWith('manual')} className="flex items-center gap-2">
                 <PlusIcon className="h-4 w-4" />
                 {t('leads.nouveauLead')}
               </Button>
@@ -239,6 +238,7 @@ function LeadsPageContent() {
       <div className="flex-1 flex min-w-0 flex-col">
         {/* Section en-tête - prend seulement l'espace nécessaire */}
         <div className="flex-shrink-0 px-4 sm:px-6 lg:px-8 xl:px-12 pt-3 pb-2">
+          {hasNoLeads ? <FirstLeads onChoose={setAddingWith} /> : <>
           {/* Statistiques */}
           <div className="mb-2">
             <LeadStats />
@@ -252,6 +252,7 @@ function LeadsPageContent() {
               className="max-w-4xl"
             />
           </div>
+          </>}
 
           {/* Filtres actifs */}
           {filterPanel.hasActiveFilters && (
@@ -312,7 +313,7 @@ function LeadsPageContent() {
                     title: currentLead.title,
                     firstName: currentLead.firstName || '',
                     lastName: currentLead.lastName || '',
-                    email: currentLead.email || '',
+                    ...(currentLead.email && { email: currentLead.email }),
                     ...(currentLead.phoneNumber && { phoneNumber: currentLead.phoneNumber }),
                     ...(currentLead.website && { website: currentLead.website }),
                     ...(currentLead.company && { company: currentLead.company }),
@@ -395,12 +396,10 @@ function LeadsPageContent() {
 
       {/* Modal de création de leads */}
       <CreateLeadModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSuccess={() => {
-          setIsCreateModalOpen(false);
-          router.refresh();
-        }}
+        isOpen={addingWith !== null}
+        firstTab={addingWith ?? 'manual'}
+        onClose={() => setAddingWith(null)}
+        onSuccess={() => router.refresh()}
       />
       {leadToDelete && <DeleteLeadDialog lead={leadToDelete} onClose={() => setLeadToDelete(null)} />}
     </div>

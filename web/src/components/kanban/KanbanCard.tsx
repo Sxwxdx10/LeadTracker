@@ -179,7 +179,7 @@ export function KanbanCard({
 
           {/* Value and Probability */}
           <div className="flex items-center justify-between">
-            {lead.estimatedValue && (
+            {!!lead.estimatedValue && (
               <div className="flex items-center font-medium text-gray-900">
                 <CurrencyDollarIcon className="h-4 w-4 text-gray-400 mr-1" />
                 {formatCurrency(lead.estimatedValue)}
@@ -254,7 +254,7 @@ export function KanbanCard({
 
         {/* Value and Probability */}
           <div className="flex items-center justify-between">
-          {lead.estimatedValue && (
+          {!!lead.estimatedValue && (
               <div className="flex items-center font-medium text-gray-900">
               <CurrencyDollarIcon className="h-4 w-4 text-gray-400 mr-1" />
                 {formatCurrency(lead.estimatedValue)}
