@@ -31,7 +31,16 @@ export const useSignalR = () => {
             },
           })
           .withAutomaticReconnect()
-          .configureLogging(LogLevel.Information)
+          .configureLogging({
+            log: (level, message) => {
+              // Leaving the page while it connects stops it on purpose, which SignalR logs as an error
+              if (stopped || level < LogLevel.Information) return;
+              const line = `[SignalR] ${message}`;
+              if (level >= LogLevel.Error) console.error(line);
+              else if (level === LogLevel.Warning) console.warn(line);
+              else console.info(line);
+            },
+          })
           .build();
         // Known before it is started, so that leaving the page meanwhile stops it too
         connectionRef.current = connection;
