@@ -1,57 +1,42 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AxiosResponse } from 'axios';
 import apiClient from '@/lib/api';
 import { AnalyticsResponse, AnalyticsQueryParams } from '@/types/analytics';
-import { AxiosResponse } from 'axios';
 import { t } from '@/lib/i18nScreens';
 
-export const useAnalytics = (query: AnalyticsQueryParams = { period: '30d' }) => {
+/** The report for these choices. The previous one stays in data while the next one loads. */
+export const useAnalytics = ({ period, startDate, endDate, userId }: AnalyticsQueryParams = { period: '30d' }) => {
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const lastRequest = useRef(0);
+
+  const refetch = useCallback(async () => {
+    const request = ++lastRequest.current;
+    const params = new URLSearchParams();
+    if (period) params.append('period', period);
+    if (startDate) params.append('startDate', startDate);
+    if (endDate) params.append('endDate', endDate);
+    if (userId && userId !== 'all') params.append('userId', userId);
+
+    setLoading(true);
+    setError(null);
+    try {
+      const response: AxiosResponse<AnalyticsResponse> = await apiClient.get(`/api/analytics?${params.toString()}`);
+      if (request === lastRequest.current) setData(response.data); // Else, other choices were made since
+      return response.data;
+    } catch (err) {
+      console.error('Error fetching analytics:', err);
+      if (request === lastRequest.current) setError(t('analytics.chargementImpossible'));
+      return undefined;
+    } finally {
+      if (request === lastRequest.current) setLoading(false);
+    }
+  }, [period, startDate, endDate, userId]);
 
   useEffect(() => {
-    const fetchAnalytics = async () => {
-      try {
-        setLoading(true);
-        setError(null);
+    refetch();
+  }, [refetch]);
 
-        const params = new URLSearchParams();
-        if (query.period) params.append('period', query.period);
-        if (query.startDate) params.append('startDate', query.startDate);
-        if (query.endDate) params.append('endDate', query.endDate);
-        if (query.userId && query.userId !== 'all') {
-          params.append('userId', query.userId);
-        }
-
-        const response: AxiosResponse<AnalyticsResponse> = await apiClient.get(
-          `/api/analytics?${params.toString()}`
-        );
-
-        setData(response.data);
-      } catch (err: any) {
-        console.error('Error fetching analytics:', err);
-        setError(err.response?.data?.message || t('analytics.chargementImpossible'));
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchAnalytics();
-  }, [query.period, query.startDate, query.endDate, query.userId]);
-
-  return { data, loading, error, refetch: () => {
-    const params = new URLSearchParams();
-    if (query.period) params.append('period', query.period);
-    if (query.startDate) params.append('startDate', query.startDate);
-    if (query.endDate) params.append('endDate', query.endDate);
-    if (query.userId && query.userId !== 'all') {
-      params.append('userId', query.userId);
-    }
-
-    return apiClient.get(`/api/analytics?${params.toString()}`).then((response: AxiosResponse<AnalyticsResponse>) => {
-      setData(response.data);
-      return response.data;
-    });
-  }};
+  return { data, loading, error, refetch };
 };
-

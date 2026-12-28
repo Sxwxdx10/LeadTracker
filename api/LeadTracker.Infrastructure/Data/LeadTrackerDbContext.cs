@@ -37,6 +37,35 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
         _disableTenantFiltering = disableTenantFiltering;
     }
 
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        DateClosedLeads();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        DateClosedLeads();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>The board, the forms, the import and the assistants all change the status, so its date is kept here.</summary>
+    private void DateClosedLeads()
+    {
+        foreach (var entry in ChangeTracker.Entries<Lead>())
+        {
+            var lead = entry.Entity;
+            if (entry.State == EntityState.Added)
+            {
+                lead.ClosedAt = lead.IsClosed ? lead.ClosedAt ?? lead.CreatedAt : null;
+            }
+            else if (entry.State == EntityState.Modified && entry.Property(l => l.Status) is var status && status.OriginalValue != status.CurrentValue)
+            {
+                lead.ClosedAt = lead.IsClosed ? DateTime.UtcNow : null;
+            }
+        }
+    }
+
     // Domain entities
     public DbSet<Organization> Organizations { get; set; }
     public DbSet<User> BusinessUsers { get; set; } // Renamed to avoid conflict with Identity Users
@@ -198,6 +227,7 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
             
             // Search performance indexes
             entity.HasIndex(e => new { e.OrganizationId, e.Status });
+            entity.HasIndex(e => new { e.OrganizationId, e.ClosedAt });
             entity.HasIndex(e => new { e.OrganizationId, e.Source });
             entity.HasIndex(e => new { e.OrganizationId, e.IsActive });
             entity.HasIndex(e => new { e.OrganizationId, e.CreatedAt, e.IsActive });

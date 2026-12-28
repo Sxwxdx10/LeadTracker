@@ -3,8 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor } from '@/__tests__/utils/test-utils'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ToastProvider } from '@/components/ui/toast'
-import AnalyticsCharts from '@/app/analytics/components/AnalyticsCharts'
-import AnalyticsTable from '@/app/analytics/components/AnalyticsTable'
 import ExportConfiguration from '@/app/export/components/ExportConfiguration'
 import ExportPreview from '@/app/export/components/ExportPreview'
 import ImportWizard from '@/app/import/components/ImportWizard'
@@ -17,7 +15,6 @@ import PerformanceMetrics from '@/app/optimization/components/PerformanceMetrics
 import TasksDashboard from '@/app/tasks/components/TasksDashboard'
 import TasksList from '@/app/tasks/components/TasksList'
 import UsersSimplePage from '@/app/users/page-simple'
-import LazyAnalyticsPage from '@/app/analytics/lazy'
 import LazyExportPage from '@/app/export/lazy'
 import LazyImportPage from '@/app/import/lazy'
 import LazyReportsPage from '@/app/reports/lazy'
@@ -155,30 +152,6 @@ function Providers({ children }: { children: ReactNode }) {
     </AuthProvider>
   )
 }
-
-describe('analytics components', () => {
-  it('renders charts, switches views, and shows the performance table', async () => {
-    const user = userEvent.setup()
-    render(
-      <>
-        <AnalyticsCharts />
-        <AnalyticsTable />
-      </>
-    )
-    expect(screen.getByText('Période')).toBeInTheDocument()
-    expect(screen.getByText('Funnel de conversion détaillé')).toBeInTheDocument()
-    await user.click(screen.getByRole('tab', { name: 'Analyse des sources' }))
-    expect(screen.getByText('Analyse des sources de leads')).toBeInTheDocument()
-    await user.click(screen.getByRole('tab', { name: 'Performance utilisateurs' }))
-    expect(screen.getByText('Performance par utilisateur')).toBeInTheDocument()
-    await user.click(screen.getByRole('tab', { name: 'Tendances temporelles' }))
-    expect(screen.getAllByText('Tendances temporelles').length).toBeGreaterThan(1)
-    expect(screen.getByText('Tableau de performance détaillé')).toBeInTheDocument()
-    expect(screen.getByText('Jean Dupont')).toBeInTheDocument()
-    expect(screen.getByText('26.7%')).toBeInTheDocument()
-    expect(screen.getByText('15 000 $')).toBeInTheDocument()
-  })
-})
 
 describe('export components', () => {
   it('toggles fields, custom filters, and export', async () => {
@@ -431,12 +404,6 @@ describe('users simple page', () => {
 })
 
 describe('lazy feature pages', () => {
-  it('renders the lazy analytics page', async () => {
-    render(<LazyAnalyticsPage />)
-    expect(await screen.findByText('Analytics Avancés', {}, { timeout: 4000 })).toBeInTheDocument()
-    expect(screen.getByText('Analysez les performances de vos leads')).toBeInTheDocument()
-  })
-
   it('renders the lazy export page', async () => {
     render(<LazyExportPage />)
     expect(await screen.findByText('Export de Données', {}, { timeout: 4000 })).toBeInTheDocument()

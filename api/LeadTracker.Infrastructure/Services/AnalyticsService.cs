@@ -1,343 +1,210 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Entities;
 using LeadTracker.Core.Services;
-using LeadTracker.Infrastructure;
 
 namespace LeadTracker.Infrastructure.Services;
 
 /// <summary>
-/// Service implementation for analytics
+/// The reports. Leads count on the day they were created, sales and revenue on the day of the sale.
 /// </summary>
 public class AnalyticsService : IAnalyticsService
 {
     private readonly LeadTrackerDbContext _context;
     private readonly ITenantContext _tenantContext;
-    private readonly ILogger<AnalyticsService> _logger;
+    private readonly TimeProvider _clock;
 
-    // Colors for different sources (for pie chart)
-    private static readonly Dictionary<string, string> SourceColors = new()
-    {
-        { "Website", "#3B82F6" },
-        { "LinkedIn", "#0077B5" },
-        { "Email Marketing", "#10B981" },
-        { "Cold Call", "#F59E0B" },
-        { "Référence", "#8B5CF6" },
-        { "Reference", "#8B5CF6" },
-        { "Événements", "#EF4444" },
-        { "Events", "#EF4444" }
-    };
-
-    public AnalyticsService(
-        LeadTrackerDbContext context,
-        ITenantContext tenantContext,
-        ILogger<AnalyticsService> logger)
+    public AnalyticsService(LeadTrackerDbContext context, ITenantContext tenantContext, TimeProvider clock)
     {
         _context = context;
         _tenantContext = tenantContext;
-        _logger = logger;
+        _clock = clock;
     }
+
+    /// <summary>What the reports need of a lead. The days are those of the organization.</summary>
+    private sealed record ReportLead(Guid StageId, bool IsWon, string Source, Guid? UserId, decimal Value, DateOnly CreatedOn, DateOnly? SoldOn, double DaysToSale);
 
     public async Task<AnalyticsResponseDto> GetAnalyticsAsync(AnalyticsQueryDto query)
     {
-        var response = new AnalyticsResponseDto
+        var zone = DateTimeExtensions.FindTimeZone(await _context.Organizations
+            .Where(organization => organization.Id == _tenantContext.OrganizationId)
+            .Select(organization => organization.TimeZone)
+            .FirstOrDefaultAsync()) ?? TimeZoneInfo.Utc;
+        var (first, last) = GetDays(query, zone);
+        var start = zone.ToUtc(first.ToDateTime(TimeOnly.MinValue));
+        var end = zone.ToUtc(last.AddDays(1).ToDateTime(TimeOnly.MinValue));
+
+        var rows = await _context.GetLeadsForCurrentTenant()
+            .Where(l => query.UserId == null || l.AssignedUserId == query.UserId)
+            .Where(l => (l.CreatedAt >= start && l.CreatedAt < end) || (l.Status == "Won" && l.ClosedAt >= start && l.ClosedAt < end))
+            .Select(l => new { l.StageId, l.Status, l.Source, l.AssignedUserId, l.EstimatedValue, l.CreatedAt, l.ClosedAt })
+            .ToListAsync();
+        var leads = rows.Select(l =>
         {
-            GlobalMetrics = await GetGlobalMetricsAsync(query),
-            ConversionFunnel = await GetConversionFunnelAsync(query),
-            SourceAnalysis = await GetSourceAnalysisAsync(query),
-            UserPerformance = await GetUserPerformanceAsync(query),
-            TemporalTrends = await GetTemporalTrendsAsync(query)
-        };
+            var soldAt = l.Status == "Won" ? l.ClosedAt : null;
+            return new ReportLead(l.StageId, l.Status == "Won", l.Source?.Trim() ?? string.Empty, l.AssignedUserId, l.EstimatedValue ?? 0,
+                DayOf(l.CreatedAt), soldAt.HasValue ? DayOf(soldAt.Value) : null, soldAt.HasValue ? Math.Max(0, (soldAt.Value - l.CreatedAt).TotalDays) : 0);
+        }).ToList();
+        var created = leads.Where(l => l.CreatedOn >= first && l.CreatedOn <= last).ToList();
+        var sold = leads.Where(l => l.SoldOn >= first && l.SoldOn <= last).ToList();
 
-        return response;
-    }
-
-    public async Task<List<ConversionFunnelDataDto>> GetConversionFunnelAsync(AnalyticsQueryDto query)
-    {
-        var dateRange = GetDateRange(query);
-        
-        var leadsQuery = _context.GetLeadsForCurrentTenant()
-            .Include(l => l.Stage)
-            .Where(l => l.CreatedAt >= dateRange.Start && l.CreatedAt <= dateRange.End);
-
-        if (query.UserId.HasValue)
-        {
-            leadsQuery = leadsQuery.Where(l => l.AssignedUserId == query.UserId.Value);
-        }
-
-        var leads = await leadsQuery.ToListAsync();
-        var stages = await _context.GetStagesForCurrentTenant()
-            .Where(s => s.IsActive)
-            .OrderBy(s => s.Order)
+        var stages = await _context.GetStagesForCurrentTenant().OrderBy(stage => stage.Order).ToListAsync();
+        var users = await _context.BusinessUsers
+            .Where(user => user.OrganizationId == _tenantContext.OrganizationId)
+            .OrderBy(user => user.FirstName).ThenBy(user => user.LastName)
+            .Select(user => new { user.Id, Name = (user.FirstName + " " + user.LastName).Trim(), Listed = user.IsActive || user.AssignedLeads.Any() })
             .ToListAsync();
 
-        if (!stages.Any() || !leads.Any())
+        return new AnalyticsResponseDto
+        {
+            StartDate = ToText(first),
+            EndDate = ToText(last),
+            Users = users.Where(user => user.Listed).Select(user => new AnalyticsUserDto { Id = user.Id.ToString(), Name = user.Name }).ToList(),
+            GlobalMetrics = new GlobalMetricsDto
+            {
+                TotalLeads = created.Count,
+                TotalConversions = sold.Count,
+                TotalRevenue = sold.Sum(l => l.Value),
+                AvgConversionRate = WonRate(created)
+            },
+            ConversionFunnel = GetFunnel(created, stages),
+            SourceAnalysis = GetSources(created, sold),
+            UserPerformance = GetUsers(created, sold, users.ToDictionary(user => user.Id, user => user.Name)),
+            TemporalTrends = GetTrends(created, sold, first, last)
+        };
+
+        DateOnly DayOf(DateTime moment) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(moment.AsUtc(), zone));
+    }
+
+    private static List<ConversionFunnelDataDto> GetFunnel(List<ReportLead> created, List<Stage> stages)
+    {
+        if (created.Count == 0)
         {
             return new List<ConversionFunnelDataDto>();
         }
 
-        var totalLeads = leads.Count;
-        var funnelData = new List<ConversionFunnelDataDto>();
+        var countOf = created.GroupBy(l => l.StageId).ToDictionary(group => group.Key, group => group.Count());
+        // The sale ends the path, wherever its column is on the board
+        var path = stages.Where(stage => KindOf(stage) == "open").Concat(stages.Where(stage => KindOf(stage) == "won")).Select(stage => stage.Id).ToList();
 
-        foreach (var stage in stages)
+        return stages.Where(stage => stage.IsActive || countOf.ContainsKey(stage.Id)).Select(stage =>
         {
-            var stageLeads = leads.Where(l => l.StageId == stage.Id).ToList();
-            var value = stageLeads.Count;
-            var percentage = totalLeads > 0 ? (value / (double)totalLeads) * 100 : 0;
-
-            funnelData.Add(new ConversionFunnelDataDto
+            var step = path.IndexOf(stage.Id);
+            var value = countOf.GetValueOrDefault(stage.Id);
+            return new ConversionFunnelDataDto
             {
                 Stage = stage.Name,
                 StageId = stage.Id.ToString(),
+                Kind = KindOf(stage),
                 Value = value,
-                Percentage = Math.Round(percentage, 1),
+                Percentage = Percentage(value, created.Count),
+                // Every lead went in; a won one got to the end, even if its stage was deleted since
+                Reached = step < 0 ? null : step == 0 ? created.Count : created.Count(l => l.IsWon || path.IndexOf(l.StageId) >= step),
                 Color = stage.Color,
                 Order = stage.Order
-            });
-        }
-
-        return funnelData;
-    }
-
-    public async Task<List<SourceAnalysisDataDto>> GetSourceAnalysisAsync(AnalyticsQueryDto query)
-    {
-        var dateRange = GetDateRange(query);
-        
-        var leadsQuery = _context.GetLeadsForCurrentTenant()
-            .Where(l => l.CreatedAt >= dateRange.Start && l.CreatedAt <= dateRange.End);
-
-        if (query.UserId.HasValue)
-        {
-            leadsQuery = leadsQuery.Where(l => l.AssignedUserId == query.UserId.Value);
-        }
-
-        var leads = await leadsQuery.ToListAsync();
-
-        if (!leads.Any())
-        {
-            return new List<SourceAnalysisDataDto>();
-        }
-
-        var sourceGroups = leads
-            .Where(l => !string.IsNullOrEmpty(l.Source))
-            .GroupBy(l => l.Source)
-            .Select(g => new
-            {
-                Source = g.Key!,
-                Leads = g.Count(),
-                Conversions = g.Count(l => l.Status == "Won"),
-                Revenue = g.Where(l => l.Status == "Won" && l.EstimatedValue.HasValue)
-                          .Sum(l => l.EstimatedValue!.Value)
-            })
-            .ToList();
-
-        var result = sourceGroups.Select(g => new SourceAnalysisDataDto
-        {
-            Source = g.Source,
-            Leads = g.Leads,
-            Conversions = g.Conversions,
-            Revenue = g.Revenue,
-            ConversionRate = g.Leads > 0 ? Math.Round((g.Conversions / (double)g.Leads) * 100, 1) : 0,
-            Color = SourceColors.GetValueOrDefault(g.Source, "#6B7280")
-        })
-        .OrderByDescending(s => s.Revenue)
-        .ToList();
-
-        return result;
-    }
-
-    public async Task<List<UserPerformanceDataDto>> GetUserPerformanceAsync(AnalyticsQueryDto query)
-    {
-        var dateRange = GetDateRange(query);
-        
-        var leadsQuery = _context.GetLeadsForCurrentTenant()
-            .Include(l => l.AssignedUser)
-            .Where(l => l.CreatedAt >= dateRange.Start && l.CreatedAt <= dateRange.End && l.AssignedUserId.HasValue);
-
-        if (query.UserId.HasValue)
-        {
-            leadsQuery = leadsQuery.Where(l => l.AssignedUserId == query.UserId.Value);
-        }
-
-        var leads = await leadsQuery.ToListAsync();
-
-        if (!leads.Any())
-        {
-            return new List<UserPerformanceDataDto>();
-        }
-
-        var userGroups = leads
-            .GroupBy(l => new { l.AssignedUserId, l.AssignedUser })
-            .Select(g => new
-            {
-                UserId = g.Key.AssignedUserId!.Value,
-                UserName = g.Key.AssignedUser != null 
-                    ? $"{g.Key.AssignedUser.FirstName} {g.Key.AssignedUser.LastName}".Trim()
-                    : "Unknown",
-                Leads = g.Count(),
-                Conversions = g.Count(l => l.Status == "Won"),
-                Revenue = g.Where(l => l.Status == "Won" && l.EstimatedValue.HasValue)
-                          .Sum(l => l.EstimatedValue!.Value),
-                WonLeads = g.Where(l => l.Status == "Won").ToList()
-            })
-            .ToList();
-
-        var result = userGroups.Select(g =>
-        {
-            var avgDealSize = g.Conversions > 0 ? g.Revenue / g.Conversions : 0;
-            
-            // Calculate average sales cycle: time from CreatedAt to UpdatedAt for won leads
-            var salesCycleDays = g.WonLeads
-                .Select(l => (l.UpdatedAt - l.CreatedAt).TotalDays)
-                .Where(days => days >= 0) // Filter out negative values
-                .ToList();
-            
-            var avgSalesCycle = salesCycleDays.Any() 
-                ? Math.Round(salesCycleDays.Average(), 1) 
-                : 0;
-
-            return new UserPerformanceDataDto
-            {
-                UserId = g.UserId.ToString(),
-                UserName = g.UserName,
-                Leads = g.Leads,
-                Conversions = g.Conversions,
-                Revenue = g.Revenue,
-                ConversionRate = g.Leads > 0 ? Math.Round((g.Conversions / (double)g.Leads) * 100, 1) : 0,
-                AvgDealSize = avgDealSize,
-                AvgSalesCycle = avgSalesCycle
             };
-        })
-        .OrderByDescending(u => u.Revenue)
-        .ToList();
-
-        return result;
+        }).ToList();
     }
 
-    public async Task<List<TemporalTrendDataDto>> GetTemporalTrendsAsync(AnalyticsQueryDto query)
+    private static string KindOf(Stage stage) =>
+        stage.IsWonStage || stage.Name is "Fermé - Gagné" or "Won" ? "won"
+        : stage.IsLostStage || stage.Name is "Fermé - Perdu" or "Lost" ? "lost"
+        : stage.Name == Stage.UnassignedName ? "unassigned"
+        : "open";
+
+    private static List<SourceAnalysisDataDto> GetSources(List<ReportLead> created, List<ReportLead> sold)
     {
-        var dateRange = GetDateRange(query);
-        
-        var leadsQuery = _context.GetLeadsForCurrentTenant()
-            .Where(l => l.CreatedAt >= dateRange.Start && l.CreatedAt <= dateRange.End);
+        var createdBy = created.ToLookup(l => l.Source, StringComparer.OrdinalIgnoreCase);
+        var soldBy = sold.ToLookup(l => l.Source, StringComparer.OrdinalIgnoreCase);
 
-        if (query.UserId.HasValue)
-        {
-            leadsQuery = leadsQuery.Where(l => l.AssignedUserId == query.UserId.Value);
-        }
+        return createdBy.Select(group => group.Key).Union(soldBy.Select(group => group.Key), StringComparer.OrdinalIgnoreCase)
+            .Select(source => Fill(new SourceAnalysisDataDto { Source = source }, createdBy[source], soldBy[source]))
+            .OrderByDescending(row => row.Revenue).ThenByDescending(row => row.Leads).ThenBy(row => row.Source, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
 
-        var leads = await leadsQuery.ToListAsync();
+    private static List<UserPerformanceDataDto> GetUsers(List<ReportLead> created, List<ReportLead> sold, Dictionary<Guid, string> names)
+    {
+        var createdBy = created.ToLookup(l => l.UserId);
+        var soldBy = sold.ToLookup(l => l.UserId);
 
-        if (!leads.Any())
+        return createdBy.Select(group => group.Key).Union(soldBy.Select(group => group.Key))
+            .Select(user => Fill(new UserPerformanceDataDto
+            {
+                UserId = user?.ToString() ?? string.Empty,
+                UserName = user.HasValue ? names.GetValueOrDefault(user.Value, string.Empty) : string.Empty,
+                AvgDealSize = AverageSale(soldBy[user]),
+                AvgSalesCycle = soldBy[user].Any() ? Math.Round(soldBy[user].Average(l => l.DaysToSale), 1) : 0
+            }, createdBy[user], soldBy[user]))
+            .OrderByDescending(row => row.Revenue).ThenByDescending(row => row.Leads).ThenBy(row => row.UserName)
+            .ToList();
+    }
+
+    /// <summary>Every day, week or month of the period, also the ones when nothing happened.</summary>
+    private static List<TemporalTrendDataDto> GetTrends(List<ReportLead> created, List<ReportLead> sold, DateOnly first, DateOnly last)
+    {
+        if (created.Count == 0 && sold.Count == 0)
         {
             return new List<TemporalTrendDataDto>();
         }
 
-        // Long periods are cut in months, the others in days
-        var byMonth = query.Period is "90d" or "1y";
-        var format = byMonth ? "MMM yyyy" : query.Period == "7d" ? "ddd d" : "MMM d";
+        var days = last.DayNumber - first.DayNumber + 1;
+        var unit = days <= 31 ? "day" : days <= 183 ? "week" : "month";
+        var createdIn = created.ToLookup(l => StartOf(l.CreatedOn));
+        var soldIn = sold.ToLookup(l => StartOf(l.SoldOn!.Value));
 
-        var periodGroups = leads
-            .GroupBy(l => byMonth ? new DateTime(l.CreatedAt.Year, l.CreatedAt.Month, 1) : l.CreatedAt.Date)
-            .OrderBy(g => g.Key)
-            .Select(g => new
-            {
-                Period = g.Key.ToString(format, CultureInfo.InvariantCulture),
-                Leads = g.Count(),
-                Conversions = g.Count(l => l.Status == "Won"),
-                WonLeads = g.Where(l => l.Status == "Won").ToList()
-            })
-            .ToList();
-
-        var result = periodGroups.Select(g =>
+        var trends = new List<TemporalTrendDataDto>();
+        for (var start = StartOf(first); start <= last; start = unit == "day" ? start.AddDays(1) : unit == "week" ? start.AddDays(7) : start.AddMonths(1))
         {
-            var revenue = g.WonLeads
-                .Where(l => l.EstimatedValue.HasValue)
-                .Sum(l => l.EstimatedValue!.Value);
-            
-            var avgDealSize = g.Conversions > 0 ? revenue / g.Conversions : 0;
-
-            return new TemporalTrendDataDto
+            trends.Add(Fill(new TemporalTrendDataDto
             {
-                Period = g.Period,
-                Leads = g.Leads,
-                Conversions = g.Conversions,
-                Revenue = revenue,
-                ConversionRate = g.Leads > 0 ? Math.Round((g.Conversions / (double)g.Leads) * 100, 1) : 0,
-                AvgDealSize = avgDealSize
-            };
-        })
-        .ToList();
-
-        return result;
-    }
-
-    public async Task<GlobalMetricsDto> GetGlobalMetricsAsync(AnalyticsQueryDto query)
-    {
-        var dateRange = GetDateRange(query);
-        
-        var leadsQuery = _context.GetLeadsForCurrentTenant()
-            .Where(l => l.CreatedAt >= dateRange.Start && l.CreatedAt <= dateRange.End);
-
-        if (query.UserId.HasValue)
-        {
-            leadsQuery = leadsQuery.Where(l => l.AssignedUserId == query.UserId.Value);
+                Period = ToText(start < first ? first : start),
+                Unit = unit,
+                AvgDealSize = AverageSale(soldIn[start])
+            }, createdIn[start], soldIn[start]));
         }
 
-        var leads = await leadsQuery.ToListAsync();
+        return trends;
 
-        var totalLeads = leads.Count;
-        var totalConversions = leads.Count(l => l.Status == "Won");
-        var totalRevenue = leads
-            .Where(l => l.Status == "Won" && l.EstimatedValue.HasValue)
-            .Sum(l => l.EstimatedValue!.Value);
-        
-        var avgConversionRate = totalLeads > 0 
-            ? Math.Round((totalConversions / (double)totalLeads) * 100, 1) 
-            : 0;
-
-        return new GlobalMetricsDto
+        DateOnly StartOf(DateOnly day) => unit switch
         {
-            TotalLeads = totalLeads,
-            TotalConversions = totalConversions,
-            TotalRevenue = totalRevenue,
-            AvgConversionRate = avgConversionRate
+            "day" => day,
+            "week" => day.AddDays(-(((int)day.DayOfWeek + 6) % 7)), // Monday
+            _ => new DateOnly(day.Year, day.Month, 1)
         };
     }
 
-    /// <summary>
-    /// Calculate date range based on query period
-    /// </summary>
-    private (DateTime Start, DateTime End) GetDateRange(AnalyticsQueryDto query)
+    private static T Fill<T>(T row, IEnumerable<ReportLead> created, IEnumerable<ReportLead> sold) where T : SalesFiguresDto
     {
-        var endDate = query.EndDate.AsUtc() ?? DateTime.UtcNow;
-        DateTime startDate;
+        row.Leads = created.Count();
+        row.Conversions = sold.Count();
+        row.Revenue = sold.Sum(l => l.Value);
+        row.ConversionRate = WonRate(created);
+        return row;
+    }
 
-        if (query.Period == "custom" && query.StartDate.HasValue)
-        {
-            startDate = query.StartDate.Value.AsUtc();
-        }
-        else
-        {
-            startDate = query.Period switch
-            {
-                "7d" => endDate.AddDays(-7),
-                "30d" => endDate.AddDays(-30),
-                "90d" => endDate.AddDays(-90),
-                "1y" => endDate.AddYears(-1),
-                _ => endDate.AddDays(-30) // Default to 30 days
-            };
-        }
+    private static double WonRate(IEnumerable<ReportLead> created) => Percentage(created.Count(l => l.IsWon), created.Count());
 
-        // Ensure startDate is before endDate
-        if (startDate > endDate)
-        {
-            startDate = endDate.AddDays(-30);
-        }
+    private static double Percentage(int part, int total) => total == 0 ? 0 : Math.Round(part * 100.0 / total, 1);
 
-        return (Start: startDate, End: endDate);
+    private static decimal AverageSale(IEnumerable<ReportLead> sold) => sold.Any() ? sold.Average(l => l.Value) : 0;
+
+    private static string ToText(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private (DateOnly First, DateOnly Last) GetDays(AnalyticsQueryDto query, TimeZoneInfo zone)
+    {
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_clock.GetUtcNow(), zone).DateTime);
+        var last = query.EndDate.HasValue ? DateOnly.FromDateTime(query.EndDate.Value) : today;
+        var first = query.Period switch
+        {
+            "custom" => DateOnly.FromDateTime(query.StartDate!.Value),
+            "7d" => last.AddDays(-6),
+            "90d" => last.AddDays(-89),
+            "1y" => last.AddYears(-1).AddDays(1),
+            _ => last.AddDays(-29)
+        };
+
+        return (first > last ? last : first, last);
     }
 }
-

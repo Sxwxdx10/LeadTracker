@@ -242,49 +242,28 @@ Vous pouvez combiner plusieurs filtres pour affiner votre recherche. Par exemple
 
 ## Rapports et analyses
 
-### Accéder aux rapports
+### Ouvrir les statistiques
 
-1. Cliquez sur **"Rapports"** dans le menu latéral
-2. Vous verrez plusieurs types de rapports disponibles
+Cliquez sur **"Statistiques"** dans le menu. Choisissez une période (7, 30 ou 90 derniers jours, 12 derniers mois, ou vos propres dates) et, si vous êtes plusieurs, une personne. Tout ce qui est sur la page suit ces choix, et l'adresse de la page les garde.
 
-### Types de rapports
+### Ce que comptent les chiffres
 
-#### Pipeline Overview
+- **Nouveaux leads** : les leads ajoutés pendant la période
+- **Ventes** et **Revenus** : les leads gagnés pendant la période, même s'ils ont été ajoutés avant. Le montant est la valeur estimée du lead
+- **Taux de conversion** : parmi les nouveaux leads de la période, la part de ceux qui sont déjà gagnés
 
-Visualisez la répartition de vos leads par étape :
-- Graphique en barres montrant le nombre de leads par étape
-- Graphique circulaire montrant la valeur totale par étape
-- Tableau récapitulatif
+Les jours sont ceux du fuseau horaire de votre organisation. Pour les ventes conclues avant la mise à jour de décembre 2026, la date est celle de la dernière modification du lead.
 
-#### Performance des ventes
+### Les quatre onglets
 
-- **Taux de conversion** : Pourcentage de leads convertis en clients
-- **Valeur totale** : Montant total des deals gagnés
-- **Temps moyen dans le pipeline** : Durée moyenne avant conversion
-- **Taux de perte** : Pourcentage de leads perdus
+1. **Parcours des leads** : combien de leads sont arrivés à chaque étape, la part venue de l'étape précédente, et combien y sont maintenant. Cliquez sur ce dernier nombre pour voir ces leads. Un lead perdu ne compte qu'à la première étape
+2. **Sources** : leads, ventes et revenus de chaque source, y compris les leads sans source
+3. **Équipe** : les mêmes chiffres par personne, avec la vente moyenne et le nombre de jours jusqu'à la vente
+4. **Tendances** : leads, ventes, revenus et taux de conversion par jour, semaine ou mois
 
-#### Activité
+### Télécharger les statistiques
 
-- **Leads créés** : Nombre de nouveaux leads par période
-- **Activité par utilisateur** : Qui crée/modifie le plus de leads
-- **Tâches complétées** : Nombre de tâches accomplies
-
-### Période d'analyse
-
-Sélectionnez la période à analyser :
-- **Aujourd'hui**
-- **Cette semaine**
-- **Ce mois**
-- **Ce trimestre**
-- **Cette année**
-- **Personnalisé** : Choisissez une date de début et de fin
-
-### Exporter un rapport
-
-1. Configurez votre rapport (type, période, filtres)
-2. Cliquez sur **"Exporter"**
-3. Choisissez le format : **PDF** ou **CSV**
-4. Le fichier sera téléchargé
+Cliquez sur **PDF**, **Excel** ou **CSV** en haut de la page. Le fichier contient les chiffres des quatre onglets, pour la période et la personne choisies.
 
 ---
 

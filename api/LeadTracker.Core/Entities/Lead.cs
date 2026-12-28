@@ -61,6 +61,11 @@ public class Lead : TenantEntity
     public bool IsActive { get; set; } = true;
     
     public DateTime? LastContactedAt { get; set; }
+
+    /// <summary>When it was won or lost, for the reports. Set on save when the status changes; null while it is open.</summary>
+    public DateTime? ClosedAt { get; set; }
+
+    public bool IsClosed => Status is "Won" or "Lost";
     
     // Foreign Keys
     [Required]

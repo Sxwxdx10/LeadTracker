@@ -53,6 +53,9 @@ const savedFilterPayload = (overrides: Record<string, unknown> = {}) => ({
 })
 
 const analyticsPayload: AnalyticsResponse = {
+  startDate: '2024-01-01',
+  endDate: '2024-01-30',
+  users: [],
   globalMetrics: {
     totalLeads: 10,
     totalConversions: 4,
@@ -146,13 +149,13 @@ describe('useAnalytics', () => {
     expect(mockedGet).toHaveBeenCalledWith('/api/analytics?period=7d')
   })
 
-  it('surfaces the API error message when the request fails', async () => {
+  it('explains a failed request in the language of the user, whatever the API says', async () => {
     mockedGet.mockRejectedValue({ response: { data: { message: 'Analytics unavailable' } } })
 
     const { result } = renderHook(() => useAnalytics({ period: '90d' }))
 
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.error).toBe('Analytics unavailable')
+    expect(result.current.error).toBe("Les données n'ont pas pu être chargées")
     expect(result.current.data).toBeNull()
   })
 
@@ -162,6 +165,24 @@ describe('useAnalytics', () => {
     const { result } = renderHook(() => useAnalytics())
 
     await waitFor(() => expect(result.current.error).toBe("Les données n'ont pas pu être chargées"))
+  })
+
+  it('keeps the last choices when an earlier request answers late, and the old report until then', async () => {
+    const answers: ((value: unknown) => void)[] = []
+    mockedGet.mockImplementation(() => new Promise((resolve) => answers.push(resolve)) as never)
+    const report = (totalLeads: number) => ({ data: { ...analyticsPayload, globalMetrics: { ...analyticsPayload.globalMetrics, totalLeads } } })
+
+    const { result, rerender } = renderHook(({ period }) => useAnalytics({ period }), { initialProps: { period: '7d' as '7d' | '30d' | '1y' } })
+    await act(async () => answers[0]!(report(7)))
+    rerender({ period: '30d' })
+    rerender({ period: '1y' })
+    expect(result.current.data?.globalMetrics.totalLeads).toBe(7)
+    expect(result.current.loading).toBe(true)
+
+    await act(async () => answers[2]!(report(365)))
+    await act(async () => answers[1]!(report(30)))
+    expect(result.current.data?.globalMetrics.totalLeads).toBe(365)
+    expect(result.current.loading).toBe(false)
   })
 
   it('refetches analytics and updates data', async () => {
