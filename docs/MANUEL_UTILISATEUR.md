@@ -37,6 +37,7 @@ Relansly est une application web de gestion de leads (prospects) conçue spécia
 - ✅ **Recherche avancée** : Trouvez rapidement vos leads avec des filtres puissants
 - ✅ **Rapports** : Visualisez vos performances avec des graphiques et statistiques
 - ✅ **Import/Export CSV** : Importez vos données existantes ou exportez pour analyse
+- ✅ **Assistants IA** : Demandez à votre assistant de chercher ou d'ajouter un lead
 
 ---
 
@@ -431,6 +432,21 @@ Disponibles uniquement pour les administrateurs :
    - Cliquez sur la corbeille de l'étape, puis confirmez
    - ⚠️ Si l'étape a des leads, ils sont tous affichés et vous confirmez deux fois. Ils sont alors déplacés vers l'étape "Non assigné", avec le même statut : une vente reste comptée dans les rapports
    - "Non assigné" est créée au besoin, et ne peut être supprimée que lorsqu'elle est vide
+
+### Connecter un assistant IA
+
+Votre assistant IA peut chercher vos leads, en ajouter avec leur prochaine étape, et vous dire quelles relances sont dues.
+
+1. Cliquez sur votre nom (en haut à droite), puis sur **"Assistants IA"**
+2. Donnez un nom à l'assistant, puis cliquez sur **"Créer une clé"**
+3. Copiez la commande dans votre terminal si vous utilisez Claude Code. Sinon, donnez l'adresse et l'en-tête à un assistant qui accepte un serveur MCP
+4. Essayez : « Quelles sont mes relances en retard ? »
+
+- La clé n'est affichée qu'une fois. Gardez-la secrète, comme un mot de passe : qui l'a peut lire vos leads.
+- L'assistant voit les mêmes leads que vous. Il ne peut ni contacter un lead, ni modifier ou supprimer ce qui existe.
+- Un lead déjà présent (même email, ou même téléphone et même nom) n'est pas ajouté une deuxième fois, sauf si vous le confirmez.
+- Pour retirer l'accès, cliquez sur la corbeille de la clé. L'effet est immédiat.
+- Tant que Relansly n'est pas en ligne, seul un assistant installé sur le même ordinateur peut s'y connecter. Les assistants utilisés dans le navigateur, comme claude.ai, demandent aussi une connexion par OAuth, qui n'est pas encore faite.
 
 ### Notifications
 

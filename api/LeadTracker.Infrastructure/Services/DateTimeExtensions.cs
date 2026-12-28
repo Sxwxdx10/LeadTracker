@@ -5,7 +5,7 @@ namespace LeadTracker.Infrastructure.Services;
 /// <summary>
 /// PostgreSQL only accepts UTC dates, while a date in a request may come with another time zone or none.
 /// </summary>
-internal static class DateTimeExtensions
+public static class DateTimeExtensions
 {
     /// <summary>The same moment in UTC. A date without a time zone is taken as UTC.</summary>
     public static DateTime AsUtc(this DateTime date) => date.Kind == DateTimeKind.Unspecified

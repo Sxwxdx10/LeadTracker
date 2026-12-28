@@ -94,6 +94,7 @@ public class AccountRemover
             .Where(task => task.AssignedUserId == userId && ((task.IsRecurring && task.ParentTaskId == null) || (task.Status != "Completed" && task.Status != "Cancelled")))
             .ExecuteUpdateAsync(set => set.SetProperty(task => task.AssignedUserId, admin.Id));
         await _context.Notifications.Where(notification => notification.UserId == userId).ExecuteDeleteAsync();
+        await _context.AccessKeys.Where(key => key.UserId == userId).ExecuteDeleteAsync();
 
         var filters = _context.SavedSearchFilters.Where(filter => filter.CreatedByUserId == account.Id);
         await filters.Where(filter => !filter.IsShared).ExecuteDeleteAsync();
@@ -184,6 +185,7 @@ public class AccountRemover
         await _context.ImportHistories.Where(e => e.OrganizationId == organizationId).ExecuteDeleteAsync();
         await _context.SavedSearchFilters.Where(e => e.OrganizationId == organizationId).ExecuteDeleteAsync();
         await _context.UserInvitations.Where(e => e.OrganizationId == organizationId).ExecuteDeleteAsync();
+        await _context.AccessKeys.Where(e => e.OrganizationId == organizationId).ExecuteDeleteAsync();
         await _context.Users.Where(e => e.OrganizationId == organizationId).ExecuteDeleteAsync(); // With their sessions
         await _context.BusinessUsers.Where(e => e.OrganizationId == organizationId).ExecuteDeleteAsync();
         await _context.Organizations.Where(e => e.Id == organizationId).ExecuteDeleteAsync();

@@ -47,6 +47,7 @@ public class AccountDeletionTests : TwoOrganizationsTest
         (await context.UserRoles.AnyAsync(r => r.UserId == First.Member.Account.Id)).Should().BeFalse();
         (await context.RefreshTokens.AnyAsync(t => t.UserId == First.Member.Account.Id)).Should().BeFalse();
         (await context.Notifications.AnyAsync(n => n.UserId == left.Id)).Should().BeFalse();
+        (await context.AccessKeys.AnyAsync(k => k.UserId == left.Id)).Should().BeFalse();
         (await context.UserInvitations.AnyAsync(i => i.Email == First.Member.Account.Email)).Should().BeFalse();
 
         using var client = Fixture.CreateClient(First.Member);

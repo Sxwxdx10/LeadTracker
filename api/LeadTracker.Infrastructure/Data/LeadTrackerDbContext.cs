@@ -51,6 +51,7 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<Attachment> Attachments { get; set; }
     public DbSet<ImportHistory> ImportHistories { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
+    public DbSet<AccessKey> AccessKeys { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -562,6 +563,22 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
                   .OnDelete(DeleteBehavior.Cascade);
         });
 
+        // Configure AccessKey
+        builder.Entity<AccessKey>(entity =>
+        {
+            entity.ToTable("AccessKeys");
+            entity.HasIndex(e => e.KeyHash).IsUnique();
+            entity.HasIndex(e => new { e.OrganizationId, e.UserId });
+            entity.HasOne(e => e.Organization)
+                  .WithMany()
+                  .HasForeignKey(e => e.OrganizationId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.User)
+                  .WithMany()
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+
         // Apply global query filters for multi-tenant entities
         // Note: Tenant filtering is disabled in testing mode to allow test data access
         if (!IsTestingMode())
@@ -594,6 +611,7 @@ public class LeadTrackerDbContext : IdentityDbContext<ApplicationUser, IdentityR
         builder.Entity<ImportHistory>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
         builder.Entity<SavedSearchFilter>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
         builder.Entity<UserInvitation>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
+        builder.Entity<AccessKey>().HasQueryFilter(e => CurrentTenantId != null && e.OrganizationId == CurrentTenantId);
     }
 
     private Guid? CurrentTenantId => _tenantFilterService?.GetCurrentOrganizationId();

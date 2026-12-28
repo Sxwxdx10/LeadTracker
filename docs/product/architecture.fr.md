@@ -43,6 +43,7 @@ Conventions déjà dans le code, ratifiées ici :
 - Filtres EF Core dans `api/LeadTracker.Infrastructure/Data/LeadTrackerDbContext.cs`.
 - Cookie refresh : HttpOnly, `SameSite=Lax`, chemin `/api/auth` (`api/LeadTracker.Api/Security/RefreshTokenCookie.cs`). La doc technique qui dit `SameSite=Strict` est en retard sur le code.
 - Hub SignalR : `/kanbanhub`.
+- Assistants IA : `/mcp`, ouvert par une clé d’accès personnelle et par rien d’autre. Aucun outil ne contacte un lead, ni ne modifie ou supprime un enregistrement.
 - JSON camelCase. Routes `/api/...`.
 
 Les ADR [`docs/adr/001`](../adr/001-authentication-strategy.md) à [`008`](../adr/008-cicd-deployment-strategy.md) restent les décisions acceptées, à confirmer dans le code. ADR-008 et `deploy.yml` décrivent encore Azure ACR / App Service : cible à migrer.
@@ -225,6 +226,7 @@ Répertoires : `api/`, `web/`, `docs/`, `docs/adr/`, `docs/product/`.
 | Tenant JWT / X-Org-Id | live | socle | `TenantResolutionMiddleware.cs` |
 | REST `/api/...` | live | socle | contrôleurs `api/LeadTracker.Api/Controllers/` |
 | SignalR `/kanbanhub` | live | socle | `Program.cs` |
+| MCP `/mcp` + clés d’accès | live ; OAuth pour claude.ai non construit, attend l’hébergement | socle | `LeadTools.cs`, `AccessKeyAuthenticationHandler.cs`, `/api/access-keys` |
 | SMTP MailKit | live, SMTP local/dev | E02, E03 | `EmailService.cs` |
 | Capture review | live pour la capture d’écran, un courriel collé, une note vocale et les lignes CSV / Sheets ; courriel transféré non construit | E05 | `POST /api/leads/capture`, `CaptureReview.tsx`, `ImportReview.tsx` ; issues #53–#57 |
 | OpenAPI payloads | deferred | arch-epic | Swagger `/swagger` en Development |

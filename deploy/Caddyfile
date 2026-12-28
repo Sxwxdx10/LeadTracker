@@ -7,7 +7,7 @@
 		max_size 11MB
 	}
 
-	@api path /api/* /kanbanhub /kanbanhub/* /health
+	@api path /api/* /kanbanhub /kanbanhub/* /mcp /health
 	handle @api {
 		reverse_proxy api:8080
 	}
