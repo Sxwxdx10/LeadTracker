@@ -315,6 +315,10 @@ public class LeadSeederService : ILeadSeederService
                 UpdatedAt = DateTime.UtcNow.AddDays(-random.Next(0, 7))
             };
 
+            // Closed some time after it came in, and never in the future
+            if (lead.IsClosed)
+                lead.ClosedAt = lead.CreatedAt + (DateTime.UtcNow - lead.CreatedAt) * random.NextDouble();
+
             leads.Add(lead);
         }
 

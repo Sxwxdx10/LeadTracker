@@ -535,6 +535,9 @@ namespace LeadTracker.Infrastructure.Migrations
                     b.Property<Guid?>("AssignedUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Company")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -646,6 +649,8 @@ namespace LeadTracker.Infrastructure.Migrations
 
                     b.HasIndex("Title")
                         .HasDatabaseName("IX_Leads_Title_Search");
+
+                    b.HasIndex("OrganizationId", "ClosedAt");
 
                     b.HasIndex("OrganizationId", "IsActive");
 

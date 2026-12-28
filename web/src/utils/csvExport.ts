@@ -5,15 +5,15 @@ import { getLocale, t } from '@/lib/i18nScreens';
 /**
  * Escape a CSV field value
  */
-function escapeCsvField(value: string | null | undefined): string {
+export function escapeCsvField(value: string | null | undefined, separator = ','): string {
   if (value === null || value === undefined) {
     return '';
   }
   
   const stringValue = String(value);
   
-  // If the value contains comma, newline, or double quote, wrap it in quotes and escape quotes
-  if (stringValue.includes(',') || stringValue.includes('\n') || stringValue.includes('"')) {
+  // If the value contains the separator, newline, or double quote, wrap it in quotes and escape quotes
+  if (stringValue.includes(separator) || stringValue.includes('\n') || stringValue.includes('"')) {
     return `"${stringValue.replace(/"/g, '""')}"`;
   }
   
@@ -129,7 +129,13 @@ export function leadsToCsv(leads: Lead[]): string {
 export function downloadCsv(content: string, filename: string = 'leads_export.csv'): void {
   // Add BOM for UTF-8 to ensure Excel opens it correctly
   const BOM = '\uFEFF';
-  const blob = new Blob([BOM + content], { type: 'text/csv;charset=utf-8;' });
+  downloadFile(new Blob([BOM + content], { type: 'text/csv;charset=utf-8;' }), filename);
+}
+
+/**
+ * Give the user a file created in the browser
+ */
+export function downloadFile(blob: Blob, filename: string): void {
   const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
   

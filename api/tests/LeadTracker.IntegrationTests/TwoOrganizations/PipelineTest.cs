@@ -15,9 +15,9 @@ namespace LeadTracker.IntegrationTests.TwoOrganizations;
 /// Ada    Nouveau         Open        2000     10%   Website   member       1 day ago
 /// Bob    Qualifié        Qualified   3000     40%   Website   admin        2 days ago
 /// Cleo   Proposition     InProgress  (none)   60%   LinkedIn  member       3 days ago
-/// Dan    Fermé - Gagné   Won         5000    100%   Website   admin        5 days ago, last changed 2 days ago
+/// Dan    Fermé - Gagné   Won         5000    100%   Website   admin        5 days ago, won 2 days ago
 /// Finn   Fermé - Perdu   Lost         800      0%   (none)    nobody       5 days ago
-/// Eve    Fermé - Gagné   Won         1500.50 100%   LinkedIn  member       40 days ago, last changed 10 days ago
+/// Eve    Fermé - Gagné   Won         1500.50 100%   LinkedIn  member       40 days ago, won 10 days ago
 /// </code>
 /// The other organization has one more won lead, which no total may count.
 /// </summary>
@@ -54,9 +54,9 @@ public abstract class PipelineTest : TwoOrganizationsTest
         Add("Ada", "Lovelace", "Nouveau", "Open", 2000, 10, "Website", member, 1, company: "Analytical Engines");
         Add("Bob", "Kahn", "Qualifié", "Qualified", 3000, 40, "Website", admin, 2, company: "Packets");
         Add("Cleo", "Patra", "Proposition", "InProgress", null, 60, "LinkedIn", member, 3, company: "Packets");
-        Add("Dan", "Ingalls", "Fermé - Gagné", "Won", 5000, 100, "Website", admin, 5, changedDaysAgo: 2);
+        Add("Dan", "Ingalls", "Fermé - Gagné", "Won", 5000, 100, "Website", admin, 5, wonDaysAgo: 2);
         Add("Finn", "Hill", "Fermé - Perdu", "Lost", 800, 0, null, null, 5);
-        Add("Eve", "Online", "Fermé - Gagné", "Won", 1500.50m, 100, "LinkedIn", member, 40, changedDaysAgo: 10);
+        Add("Eve", "Online", "Fermé - Gagné", "Won", 1500.50m, 100, "LinkedIn", member, 40, wonDaysAgo: 10);
         context.Leads.Add(new Lead
         {
             OrganizationId = Second.Id, Title = "Not counted", FirstName = "Ada", LastName = "Lovelace", Company = "Packets",
@@ -65,14 +65,15 @@ public abstract class PipelineTest : TwoOrganizationsTest
         await context.SaveChangesAsync();
 
         void Add(string firstName, string lastName, string stage, string status, decimal? value, int probability, string? source,
-            Guid? assignedTo, int daysAgo, int? changedDaysAgo = null, string? company = null)
+            Guid? assignedTo, int daysAgo, int? wonDaysAgo = null, string? company = null)
         {
             var now = DateTime.UtcNow;
             var lead = new Lead
             {
                 OrganizationId = First.Id, Title = $"{firstName}'s project", FirstName = firstName, LastName = lastName, Company = company,
                 Status = status, EstimatedValue = value, Probability = probability, Source = source, AssignedUserId = assignedTo,
-                StageId = Stages[stage], CreatedAt = now.AddDays(-daysAgo), UpdatedAt = now.AddDays(-(changedDaysAgo ?? daysAgo))
+                StageId = Stages[stage], CreatedAt = now.AddDays(-daysAgo), UpdatedAt = now.AddDays(-(wonDaysAgo ?? daysAgo)),
+                ClosedAt = wonDaysAgo.HasValue ? now.AddDays(-wonDaysAgo.Value) : null
             };
             context.Leads.Add(lead);
             Leads[firstName] = lead.Id;

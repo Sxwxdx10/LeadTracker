@@ -6,6 +6,8 @@ allowBuilds:
   '@prisma/client': true
   unrs-resolver: true
   tesseract.js: false
+  # core-js postinstall only prints a funding notice (optional dependency of jspdf).
+  core-js: false
 minimumReleaseAgeExclude:
   - '@isaacs/nonrecursive-glob-match@1.1.10'
   - minimatch@11.0.22
