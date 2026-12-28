@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { tokenUtils } from '@/lib/auth';
 import { kanbanKeys } from './useKanban';
+import { leadKeys, stageKeys } from './useLeads';
 import { KanbanLead, KanbanColumn, KanbanMetrics } from '@/types/kanban';
 import { toast } from '@/lib/toast';
 import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
@@ -23,6 +24,18 @@ export const useSignalR = () => {
     }
 
     let stopped = false;
+    let reload: ReturnType<typeof setTimeout> | undefined;
+
+    // An import or a moved selection makes many changes at once: they are loaded together
+    const reloadSoon = () => {
+      if (stopped || reload) return;
+      reload = setTimeout(() => {
+        reload = undefined;
+        [leadKeys.all, stageKeys.all, kanbanKeys.all].forEach((queryKey) => {
+          void queryClient.invalidateQueries({ queryKey });
+        });
+      }, 300);
+    };
 
     const startConnection = async () => {
       try {
@@ -48,10 +61,16 @@ export const useSignalR = () => {
         connectionRef.current = connection;
 
         connection.onreconnecting(() => { if (!stopped) setIsConnected(false); });
-        connection.onreconnected(() => { if (!stopped) setIsConnected(true); });
+        connection.onreconnected(() => {
+          if (stopped) return;
+          setIsConnected(true);
+          reloadSoon(); // What changed meanwhile was not announced here
+        });
         connection.onclose(() => { if (!stopped) setIsConnected(false); });
 
         // Event handlers
+        connection.on('BoardChanged', reloadSoon);
+
         connection.on('LeadMoved', (lead: KanbanLead) => {
           console.log('Lead moved:', lead);
           toast.success(t('kanban.leadDeplaceVers', { title: lead.title, status: leadStatusLabels[lead.status] ?? lead.status }));
@@ -157,6 +176,7 @@ export const useSignalR = () => {
 
     return () => {
       stopped = true;
+      clearTimeout(reload);
       setIsConnected(false);
       if (connectionRef.current) {
         connectionRef.current.stop();

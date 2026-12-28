@@ -147,8 +147,7 @@ test.describe('Kanban - Real-time Updates', () => {
     await page2.goto('/kanban');
     await expect(page2.getByText(created.name).first()).toBeVisible();
 
-    // Lead creation is persisted for the other session after the board reloads.
-    await page.reload();
+    // The first page was not touched since
     await expect(page.getByText(created.name).first()).toBeVisible({ timeout: 10000 });
     
     await page2.close();

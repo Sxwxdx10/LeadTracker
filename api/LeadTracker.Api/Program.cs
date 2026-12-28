@@ -114,10 +114,11 @@ try
     builder.Services.AddScoped<ITenantFilterService, TenantFilterService>();
     
     // Database Configuration
-    builder.Services.AddDbContext<LeadTrackerDbContext>(options =>
+    builder.Services.AddDbContext<LeadTrackerDbContext>((services, options) =>
     {
         options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"),
             b => b.MigrationsAssembly("LeadTracker.Infrastructure"));
+        options.AddInterceptors(services.GetRequiredService<LeadTracker.Infrastructure.Data.BoardChangeInterceptor>());
 
         if (builder.Environment.IsDevelopment())
         {
@@ -376,7 +377,6 @@ try
         transcription.MaxResponseContentBufferSize = 5 * 1024 * 1024;
     });
     builder.Services.AddScoped<IKanbanService, LeadTracker.Infrastructure.Services.KanbanService>();
-    builder.Services.AddScoped<IKanbanNotificationService, LeadTracker.Api.Services.SimpleKanbanNotificationService>();
     builder.Services.AddScoped<IEmailService, LeadTracker.Infrastructure.Services.EmailService>();
     builder.Services.AddScoped<IUserInvitationService, LeadTracker.Infrastructure.Services.UserInvitationService>();
     builder.Services.AddScoped<ILeadSeederService, LeadTracker.Infrastructure.Services.LeadSeederService>();
@@ -386,7 +386,8 @@ try
     builder.Services.AddScoped<IOrganizationService, LeadTracker.Infrastructure.Services.OrganizationService>();
     // Kanban services
     builder.Services.AddScoped<IKanbanService, LeadTracker.Infrastructure.Services.KanbanService>();
-    builder.Services.AddScoped<IKanbanNotificationService, LeadTracker.Api.Services.KanbanNotificationService>();
+    builder.Services.AddSingleton<IBoardNotifier, LeadTracker.Api.Services.BoardNotifier>();
+    builder.Services.AddScoped<LeadTracker.Infrastructure.Data.BoardChangeInterceptor>();
     builder.Services.AddSingleton<LeadTracker.Api.Hubs.KanbanConnections>();
     
     // Activity, Comment, Attachment, and Task services
