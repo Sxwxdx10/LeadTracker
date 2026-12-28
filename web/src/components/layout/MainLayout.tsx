@@ -8,6 +8,13 @@ import { LanguageSelector } from '@/components/LanguageSelector';
 // The header pulls notifications, date-fns, and icon packs that login does not use.
 const AppHeader = lazy(() => import('./AppHeader').then((mod) => ({ default: mod.AppHeader })));
 
+/** Keeps the place of the header while it loads. Without it, the page moves down when the header comes, sometimes under a click. */
+const HeaderPlaceholder = () => (
+  <div data-testid="header-placeholder" aria-hidden="true" className="w-full bg-white shadow-sm border-b border-gray-200">
+    <div className="h-16" />
+  </div>
+);
+
 interface MainLayoutProps {
   children: React.ReactNode;
 }
@@ -32,7 +39,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   return (
     <>
       {showHeader ? (
-        <Suspense fallback={null}>
+        <Suspense fallback={<HeaderPlaceholder />}>
           <AppHeader />
         </Suspense>
       ) : null}

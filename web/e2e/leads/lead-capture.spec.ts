@@ -41,7 +41,8 @@ test.describe('Capture a lead from a screenshot', () => {
     await expect(page.getByLabel('Nom', { exact: true })).toHaveValue('Martin');
     await expect(page.getByLabel('Email')).toHaveValue('ada.martin@example.com');
     await expect(page.getByLabel('Téléphone')).toHaveValue('+33612345678');
-    await expect(page.getByLabel('Texte brut extrait')).toHaveValue(/6 12 34 56 78/);
+    // The whole text, also what is in no field. The reader sees the spaces of the number in some fonts only.
+    await expect(page.getByLabel('Texte brut extrait')).toHaveValue(/message appeler vidéo courriel\s[\s\S]*\+33 ?6 ?12 ?34 ?56 ?78/);
     await page.getByLabel('Email').fill(`ada+${suffix}@example.com`);
     await page.getByLabel('Nom', { exact: true }).fill(`Lovelace${suffix}`);
     await expect(page.getByLabel('Titre')).toHaveValue(`Relancer Ada Lovelace${suffix}`);

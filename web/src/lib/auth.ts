@@ -27,6 +27,9 @@ const REFRESH_REQUEST_CONFIG: AxiosRequestConfig = {
 // Flag pour éviter les redirections multiples
 let isAuthRedirecting = false;
 
+/** La page mène elle-même à /login : un 401 ne doit plus rediriger. */
+export const isLeavingSession = (): boolean => isAuthRedirecting;
+
 const clearLegacyTokenStorage = () => {
   if (typeof window === 'undefined') return;
   localStorage.removeItem('accessToken');
@@ -116,6 +119,13 @@ export const authApi = {
   // Renvoyer l'email de vérification
   resendVerificationEmail: async (data: { email: string; organizationDomain: string }): Promise<void> => {
     await authClient.post('/api/auth/resend-verification', data);
+  },
+
+  // Le compte vient d'être supprimé. La page reste ouverte pour le confirmer, puis redirige : les requêtes encore en cours,
+  // comme les notifications, reçoivent un 401 qui ne doit pas fermer cette confirmation.
+  endDeletedSession: (): void => {
+    isAuthRedirecting = true;
+    tokenUtils.clearTokens();
   },
 
   // Déconnexion
