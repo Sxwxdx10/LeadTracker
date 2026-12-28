@@ -184,6 +184,25 @@ describe('MainLayout', () => {
       expect(screen.queryByText('Relansly')).not.toBeInTheDocument()
     })
   })
+
+  it('keeps the place of the header until the session is known', () => {
+    mockedUseAuth.mockReturnValue(authValue({ isAuthenticated: false, isLoading: true, user: null }))
+    render(<MainLayout><p>Mes leads</p></MainLayout>)
+
+    expect(screen.getByText('Mes leads')).toBeInTheDocument()
+    expect(screen.getByTestId('header-placeholder')).toBeInTheDocument()
+  })
+
+  it.each(['/', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email'])(
+    'keeps no place for a header on %s, which has none',
+    (path) => {
+      mockPathname.current = path
+      mockedUseAuth.mockReturnValue(authValue({ isAuthenticated: false, isLoading: true, user: null }))
+      render(<MainLayout><p>Page publique</p></MainLayout>)
+
+      expect(screen.queryByTestId('header-placeholder')).not.toBeInTheDocument()
+    }
+  )
 })
 
 describe('navigation AppHeader', () => {
