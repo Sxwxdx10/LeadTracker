@@ -29,7 +29,7 @@ import { Lead, UpdateLeadDto, LeadStatus } from '@/types/lead';
 import { CreateLeadModal, FirstLeads, type LeadSource } from '@/components/leads/import';
 import { exportLeadsToCsv } from '@/utils/csvExport';
 import { leadsApi } from '@/lib/api';
-import { toast } from 'react-hot-toast';
+import { toast } from '@/lib/toast';
 import { t } from '@/lib/i18nScreens';
 
 function LeadsPageContent() {
@@ -109,10 +109,8 @@ function LeadsPageContent() {
   }, []);
 
   const handleExportCSV = async () => {
+    const loadingToast = toast.loading(t('leads.recuperationLeads'));
     try {
-      // Show loading toast
-      const loadingToast = toast.loading(t('leads.recuperationLeads'));
-      
       // Get all leads with current filters applied
       // First, get the total count to know how many leads to fetch
       const filterParams = {
@@ -152,7 +150,6 @@ function LeadsPageContent() {
       );
       
       if (filteredLeads.length === 0) {
-        toast.dismiss(loadingToast);
         toast.error(t('leads.aucunLeadExporterFiltresActuels'));
         return;
       }
@@ -160,11 +157,12 @@ function LeadsPageContent() {
       // Export to CSV
       exportLeadsToCsv(filteredLeads);
       
-      toast.dismiss(loadingToast);
       toast.success(t('leads.leadExporteSucces', { count: filteredLeads.length }));
     } catch (error: any) {
       console.error('Erreur lors de l\'export CSV:', error);
       toast.error(error.response?.data?.message || t('leads.erreurLorsExportCsv'));
+    } finally {
+      toast.dismiss(loadingToast);
     }
   };
 

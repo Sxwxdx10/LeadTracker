@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, lazy, Suspense, useCallback, useContext, useState } from 'react';
+import React, { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react';
+import { connectToasts } from '@/lib/toast';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 export type ToastPosition = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left' | 'top-center' | 'bottom-center';
@@ -65,6 +66,8 @@ export function ToastProvider({ children, defaultPosition = 'top-right' }: Toast
   const removeToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
+
+  useEffect(() => connectToasts(addToast, removeToast), [addToast, removeToast]);
 
   const removeAllToasts = useCallback(() => {
     setToasts([]);

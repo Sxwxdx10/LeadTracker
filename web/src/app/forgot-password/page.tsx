@@ -7,7 +7,6 @@ import { ResetPasswordRequest } from '@/types/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AuthLink, AuthShell, FormError } from '@/components/auth/AuthShell';
-import { toast } from 'react-hot-toast';
 import { t } from '@/lib/i18nScreens';
 
 export default function ForgotPasswordPage() {
@@ -55,14 +54,12 @@ export default function ForgotPasswordPage() {
     try {
       await authApi.requestPasswordReset(formData);
       setIsSuccess(true);
-      toast.success(t('forgotPassword.instructionsReinitialisationEnvoyees'));
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || 
         error.response?.data?.errors?.[0]?.description ||
         t('forgotPassword.erreurSurvenueLorsEnvoiDemande');
       
       setError(errorMessage);
-      toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
     }

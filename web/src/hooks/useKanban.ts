@@ -5,7 +5,7 @@ import { stageKeys } from '@/hooks/useLeads';
 import { getBoardStageId } from '@/utils/kanbanFilterUtils';
 import { DeleteStageConfirmation, Lead, LeadStats, Stage } from '@/types/lead';
 import { KanbanBoard, KanbanColumn, KanbanLead, KanbanMetrics, MoveLeadRequest, UpdateKanbanLeadRequest, CreateStageRequest, UpdateStageRequest } from '@/types/kanban';
-import { toast } from 'react-hot-toast';
+import { toast } from '@/lib/toast';
 import { t } from '@/lib/i18nScreens';
 import { stageColor } from '@/lib/stageColor';
 import { toDateInputValue } from '@/lib/utils';

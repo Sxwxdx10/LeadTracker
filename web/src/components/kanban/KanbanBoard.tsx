@@ -12,7 +12,7 @@ import { KanbanMetrics } from './KanbanMetrics';
 import { KanbanCustomization } from './KanbanCustomization';
 import { Button } from '@/components/ui/button';
 import { ArrowUturnLeftIcon, ArrowUturnRightIcon, XMarkIcon } from '@heroicons/react/24/outline';
-import { toast } from 'react-hot-toast';
+import { toast } from '@/lib/toast';
 import { useKanbanStore } from '@/stores/kanbanStore';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -245,7 +245,7 @@ export function KanbanBoard({ className = '', leads, stages, isConnected = false
         newPosition: 0
       }, {
         onError: (error) => {
-          toast.error(t('kanban.erreurLorsDeplacementLead', { leadId: move.leadId }));
+          // useMoveLead says it on the screen
           console.error('Move lead error:', error);
         },
       });

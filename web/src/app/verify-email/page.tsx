@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AuthLink, AuthShell } from '@/components/auth/AuthShell';
 import Loading from '@/components/ui/loading';
-import { toast } from 'react-hot-toast';
+import { toast } from '@/lib/toast';
 import { plural, t } from '@/lib/i18nScreens';
 
 type VerificationStatus = 'loading' | 'success' | 'error' | 'expired' | 'invalid';
@@ -47,7 +47,6 @@ function VerifyEmailForm() {
         });
         
         setStatus('success');
-        toast.success(t('verifyEmail.emailVerifieSucces'));
         
         // Démarrer le compte à rebours pour la redirection
         setRedirectCountdown(5);
@@ -59,7 +58,7 @@ function VerifyEmailForm() {
           setError(t('verifyEmail.lienVerificationExpireOuInvalide'));
         } else if (error.response?.status === 409) {
           setStatus('success'); // Email déjà vérifié
-          toast(t('verifyEmail.emailDejaVerifie'));
+          toast.info(t('verifyEmail.emailDejaVerifie'));
           setRedirectCountdown(3);
         } else {
           setStatus('error');
@@ -114,7 +113,6 @@ function VerifyEmailForm() {
         t('verifyEmail.erreurLorsEnvoiEmailVerification');
       
       setError(errorMessage);
-      toast.error(errorMessage);
     } finally {
       setIsResending(false);
     }

@@ -221,7 +221,6 @@
     "premiers": "{{title}} (top {{count}})"
   },
   "forgotPassword": {
-    "instructionsReinitialisationEnvoyees": "Reset instructions sent!",
     "erreurSurvenueLorsEnvoiDemande": "The reset request could not be sent",
     "emailEnvoye": "Email sent!",
     "nousAvonsEnvoyeInstructionsReinitialisation": "We sent the reset instructions to:",
@@ -249,7 +248,6 @@
     "etapeEteSupprimee": "The \"{{name}}\" stage was deleted.",
     "deplacer1LeadVers": "Move 1 lead to {{targetStageId}}",
     "deplacerLeadsVers": "Move {{count}} leads to {{targetStageId}}",
-    "erreurLorsDeplacementLead": "Lead {{leadId}} could not be moved",
     "actionAnnulee": "Action undone",
     "actionRefaite": "Action redone",
     "tempsReel": "Real time",
@@ -467,8 +465,6 @@
     "leadCreeSucces": "Lead created",
     "leadMisJourSucces": "Lead updated",
     "erreurLorsMiseJourLead": "The lead could not be updated",
-    "leadSupprimeSucces": "Lead deleted",
-    "erreurLorsSuppressionLead": "The lead could not be deleted",
     "fin": "End",
     "montantEntre": "${{min}} - ${{max}}",
     "tailleOctets": "{{size}} byte{{s}}",
@@ -686,7 +682,6 @@
     "moinsCaractereSpecial": "At least one special character",
     "nouveauMotPasseRequis": "The new password is required",
     "motPasseTropFaible": "Password too weak: {{strengthErrors}}",
-    "motPasseReinitialiseSucces": "Password reset!",
     "erreurSurvenueLorsReinitialisationMot": "The password could not be reset",
     "lienReinitialisationInvalideOuExpire": "The reset link is invalid or has expired. Please request a new link.",
     "demanderNouveauLien": "Request a new link",
@@ -838,7 +833,6 @@
   },
   "verifyEmail": {
     "lienVerificationInvalideParametresManquants": "Invalid verification link. Parameters are missing.",
-    "emailVerifieSucces": "Email verified!",
     "lienVerificationExpireOuInvalide": "The verification link has expired or is invalid.",
     "emailDejaVerifie": "Email already verified!",
     "erreurSurvenueLorsVerificationEmail": "The email could not be verified.",

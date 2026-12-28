@@ -39,13 +39,11 @@ import {
 import { leadsApi, stagesApi } from '@/lib/api'
 import apiClient from '@/lib/api'
 import { Lead, LeadStats, Stage } from '@/types/lead'
-import { toast } from 'react-hot-toast'
+import { toast } from '@/lib/toast'
 
-jest.mock('react-hot-toast', () => {
+jest.mock('@/lib/toast', () => {
   const toastMock = { success: jest.fn(), error: jest.fn() }
   return {
-    __esModule: true,
-    default: toastMock,
     toast: toastMock,
   }
 })
@@ -240,7 +238,7 @@ describe('useLeads hooks', () => {
     expect(queryClient.getQueryData(leadKeys.list())).toEqual({ totalCount: 0 })
   })
 
-  it('toasts update and delete failures', async () => {
+  it('toasts update failures, and leaves delete failures to the dialog', async () => {
     mockedLeadsApi.updateLead.mockRejectedValue({ response: { data: { message: 'Bad update' } } })
     mockedLeadsApi.deleteLead.mockRejectedValue({})
     const { Wrapper } = createWrapper()
@@ -251,11 +249,12 @@ describe('useLeads hooks', () => {
       await expect(update.result.current.mutateAsync({ id: 'lead-1', data: { title: 'x' } })).rejects.toBeTruthy()
     })
     expect(mockedToast.error).toHaveBeenCalledWith('Bad update')
+    mockedToast.error.mockClear()
 
     await act(async () => {
       await expect(remove.result.current.mutateAsync({ id: 'lead-1' })).rejects.toBeTruthy()
     })
-    expect(mockedToast.error).toHaveBeenCalledWith('Erreur lors de la suppression du lead')
+    expect(mockedToast.error).not.toHaveBeenCalled()
   })
 
   it('leaves it to the dialog when the lead still has tasks to confirm', async () => {
@@ -270,14 +269,17 @@ describe('useLeads hooks', () => {
     expect(mockedToast.error).not.toHaveBeenCalled()
   })
 
-  it('deletes a lead and toasts success', async () => {
-    const { Wrapper } = createWrapper()
+  it('deletes a lead, forgets it, and leaves the message to the dialog', async () => {
+    mockedToast.success.mockClear()
+    const { Wrapper, queryClient } = createWrapper()
+    queryClient.setQueryData(leadKeys.detail('lead-1'), lead)
     const { result } = renderHook(() => useDeleteLead(), { wrapper: Wrapper })
 
     await act(async () => {
       await result.current.mutateAsync({ id: 'lead-1' })
     })
-    expect(mockedToast.success).toHaveBeenCalledWith('Lead supprimé avec succès')
+    expect(queryClient.getQueryData(leadKeys.detail('lead-1'))).toBeUndefined()
+    expect(mockedToast.success).not.toHaveBeenCalled()
   })
 })
 

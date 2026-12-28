@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'react-hot-toast';
+import { toast } from '@/lib/toast';
 import { leadsApi, stagesApi } from '@/lib/api';
 import { LeadQueryParams, CreateLeadDto, UpdateLeadDto, Lead, DeleteLeadConfirmation } from '@/types/lead';
 import { t } from '@/lib/i18nScreens';
@@ -126,7 +126,7 @@ export function useUpdateLead() {
   });
 }
 
-// Hook pour supprimer un lead
+// Hook pour supprimer un lead. DeleteLeadDialog annonce le résultat.
 export function useDeleteLead() {
   const queryClient = useQueryClient();
 
@@ -140,8 +140,6 @@ export function useDeleteLead() {
       // Invalider les listes
       queryClient.invalidateQueries({ queryKey: leadKeys.lists() });
       queryClient.invalidateQueries({ queryKey: leadKeys.stats() });
-      
-      toast.success(t('leads.leadSupprimeSucces'));
     },
     onError: (error: any) => {
       if (error.response?.status === 409) {
@@ -149,7 +147,6 @@ export function useDeleteLead() {
         return;
       }
       console.error('Erreur lors de la suppression du lead:', error);
-      toast.error(error.response?.data?.message || t('leads.erreurLorsSuppressionLead'));
     },
   });
 }
