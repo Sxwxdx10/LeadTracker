@@ -3,13 +3,13 @@ import { login } from '../utils/auth-helpers';
 
 test('the interface is in French until English is chosen, and the choice is kept', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Gérez vos leads');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Chaque prospect, une prochaine action.');
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(page.getByRole('img', { name: 'Relansly : chaque prospect, une prochaine action' })).toHaveAttribute('src', '/badge-fr.svg');
 
   await page.getByRole('button', { name: 'Choisir la langue' }).click();
   await page.getByRole('menuitem', { name: 'English' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Manage your leads');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Every lead, a next action.');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   const badge = page.getByRole('img', { name: 'Relansly: every lead, a next step' });

@@ -336,7 +336,9 @@
     "leadMisJour": "Lead \"{{title}}\" updated",
     "etapeCreee": "Stage \"{{name}}\" created",
     "etapeMiseJour": "Stage \"{{name}}\" updated",
-    "erreurConnexionTempsReel": "Real-time connection error"
+    "erreurConnexionTempsReel": "Real-time connection error",
+    "affichage": "Display",
+    "aucun": "No leads"
   },
   "leads": {
     "erreurLorsChargementLead": "The lead could not be loaded",
@@ -716,7 +718,18 @@
     "ouCollezListe": "Or paste your list",
     "ouCollezListeAide": "Copy the cells in Excel or Google Sheets, then paste them here.",
     "lireListe": "Read the list",
-    "nomComplet": "Full name"
+    "nomComplet": "Full name",
+    "statLeads": "leads",
+    "statQualifies": "qualified",
+    "statValeur": "at stake",
+    "statGagnes": "won",
+    "autresActions": "Other actions",
+    "ouvrirLead": "Open {{title}}",
+    "titreForm": "Title",
+    "pasDeLeadDate": "First name",
+    "voirLeads": "See the leads",
+    "tachesTerminees": "Done ({{count}})",
+    "quelFichier": "Which file to choose?"
   },
   "myDay": {
     "echecChargementTaches": "The tasks could not be loaded",
@@ -769,7 +782,22 @@
     "rejoignezEquipesUtilisentRelanslyOptimiser": "Create your account, import your contact list and plan your first follow-up.",
     "creerCompteGratuit": "Create a free account",
     "relanslyTousDroitsReserves": "© {{getFullYear}} Relansly. All rights reserved.",
-    "sloganRelansly": "Relansly: every lead, a next step"
+    "sloganRelansly": "Relansly: every lead, a next step",
+    "titre": "Every lead, a next action.",
+    "sousTitre": "Relansly keeps your potential customers in one place and tells you who to follow up with, and when.",
+    "exemple": "Example",
+    "exempleAction": "Call Julie back about her quote",
+    "exempleQuand": "Today, 2:30 p.m.",
+    "exempleAppeler": "Call Julie",
+    "exempleEtape1": "New",
+    "exempleEtape2": "Quote sent",
+    "exempleEtape3": "Won",
+    "etape1": "Add your leads",
+    "etape1Comment": "Excel, photo, email or voice note.",
+    "etape2": "Plan the follow-up",
+    "etape2Comment": "A date is enough.",
+    "etape3": "Open your day",
+    "etape3Comment": "The next action is at the top."
   },
   "profile": {
     "veuillezSaisirMotPasseActuel": "Please enter your current password",
@@ -810,7 +838,11 @@
     "rapportsHebdomadaires": "Weekly reports",
     "resumeHebdomadaireActivites": "Weekly summary of your activities",
     "misesJourSysteme": "System updates",
-    "notificationsNouvellesFonctionnalites": "Notifications about new features"
+    "notificationsNouvellesFonctionnalites": "Notifications about new features",
+    "recevoirLien": "Change the password by email",
+    "lienEnvoye": "An email with the link is on its way to {{email}}.",
+    "lienNonEnvoye": "The email was not sent. Try again.",
+    "langue": "Language"
   },
   "register": {
     "lienInvitationInvalideOuExpire": "This invitation link is invalid or has expired.",
@@ -937,7 +969,8 @@
     "makeAdmin": "Make administrator",
     "makeAdminQuestion": "Make {{name}} an administrator? They will be able to manage everything, and to delete the organization.",
     "makeAdminDone": "{{name}} is now an administrator.",
-    "makeAdminFailure": "The role could not be changed."
+    "makeAdminFailure": "The role could not be changed.",
+    "changerLogo": "Change the logo"
   },
   "stages": {
     "impossibleChargerEtapes": "The stages could not be loaded.",
@@ -949,7 +982,8 @@
     "nouvelleEtape": "New stage",
     "chargementEtapes": "Loading stages...",
     "ordre": "Order {{order}}",
-    "supprimerEtape": "Delete the stage {{name}}"
+    "supprimerEtape": "Delete the stage {{name}}",
+    "nomEtape": "Name of the stage {{name}}"
   },
   "tasks": {
     "basse": "Low",
@@ -1103,7 +1137,11 @@
     "notesSupplementaires": "More notes...",
     "miseJour": "Updating...",
     "aHeure": "at {{time}}",
-    "terminerTache": "Complete: {{title}}"
+    "terminerTache": "Complete: {{title}}",
+    "aucunRappel": "No reminder",
+    "minutesAvant": "{{count}} minutes before",
+    "uneFois": "Only once",
+    "impossibleChargerLeads": "The leads could not be loaded."
   },
   "users": {
     "gestionUtilisateurs": "User management",
@@ -1142,7 +1180,11 @@
     "personneInvitee": "{{email}} was invited.",
     "roleManager": "Manager",
     "roleCommercial": "Sales rep",
-    "roleLectureSeule": "Read only"
+    "roleLectureSeule": "Read only",
+    "actionsPour": "Actions for {{name}}",
+    "inviter": "Invite",
+    "role": "Role",
+    "message": "Message"
   },
   "verifyEmail": {
     "lienVerificationInvalideParametresManquants": "Invalid verification link. Parameters are missing.",
@@ -1208,7 +1250,8 @@
     "filtrer2": "Filter {{toLowerCase}}...",
     "effacerFiltre": "Clear the filter",
     "lead2": "({{count}} lead{{s}})",
-    "leadsAffichesSurTotal": "{{count}} lead{{s}} of {{totalCount}} total"
+    "leadsAffichesSurTotal": "{{count}} lead{{s}} of {{totalCount}} total",
+    "regrouper": "Group the leads"
   },
   "forms": {
     "validation": {

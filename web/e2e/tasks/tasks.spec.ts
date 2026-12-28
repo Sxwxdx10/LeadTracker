@@ -7,9 +7,6 @@ test.use({ timezoneId: 'America/Toronto' });
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
 
-const todayInFrench = () =>
-  new Intl.DateTimeFormat('fr-CA', { timeZone: 'America/Toronto', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date());
-
 async function addTaskDueToday(page: Page, title: string) {
   await page.getByRole('tab', { name: 'Tâches' }).or(page.getByRole('button', { name: 'Tâches', exact: true })).first().click();
   await page.getByRole('button', { name: 'Nouvelle tâche' }).click();
@@ -39,13 +36,13 @@ test.describe('Tasks of a lead', () => {
     await expect(todaySection.getByText(title)).toBeVisible();
 
     await page.goto('/tasks');
-    const card = page.locator('div.border-l-4', { hasText: title });
-    await expect(card).toContainText(todayInFrench());
+    const card = page.getByRole('listitem').filter({ hasText: title });
+    await expect(card).toContainText('Aujourd\'hui');
     await card.getByTitle('Modifier').click();
     await expect(page.getByRole('dialog').locator('#dueDate')).toHaveValue(today());
     await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(card).toContainText(todayInFrench());
+    await expect(card).toContainText('Aujourd\'hui');
     await expect(card).toContainText(lead.name);
   });
 

@@ -7,6 +7,8 @@ import { DeleteStageConfirmation, Lead, LeadStats, Stage } from '@/types/lead';
 import { KanbanBoard, KanbanColumn, KanbanLead, KanbanMetrics, MoveLeadRequest, UpdateKanbanLeadRequest, CreateStageRequest, UpdateStageRequest } from '@/types/kanban';
 import { toast } from 'react-hot-toast';
 import { t } from '@/lib/i18nScreens';
+import { stageColor } from '@/lib/stageColor';
+import { toDateInputValue } from '@/lib/utils';
 
 // Query Keys
 export const kanbanKeys = {
@@ -42,7 +44,9 @@ export const transformLeadToKanbanLead = (lead: Lead): KanbanLead => {
     completedTaskCount: 0,
     createdAt: lead.createdAt,
     stageEnteredAt: lead.createdAt, // Use createdAt as fallback
-    isOverdue: false, // Calculate based on expectedCloseDate if needed
+    // Late once its closing day has passed, while the sale is still open
+    isOverdue: Boolean(lead.expectedCloseDate) && !['Won', 'Lost', 'Cancelled'].includes(lead.status)
+      && lead.expectedCloseDate!.slice(0, 10) < toDateInputValue(new Date()),
   };
 };
 
@@ -61,7 +65,7 @@ export const createVirtualColumns = (leads: Lead[], stages: Stage[]): KanbanColu
       id: stage.id,
       name: stage.name,
       description: stage.description || (stage.isWonStage ? t('kanban.leadsGagnes') : stage.isLostStage ? t('kanban.leadsPerdus') : ''),
-      color: stage.color || (stage.isWonStage ? '#10B981' : stage.isLostStage ? '#EF4444' : '#3B82F6'),
+      color: stageColor(stage),
       order: index + 1,
       isActive: true,
       isWonStage: Boolean(stage.isWonStage),

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Lead } from '@/types/lead';
-import { cn, formatAmount } from '@/lib/utils';
+import { cn, formatAmount, formatPhoneNumber, toDateInputValue } from '@/lib/utils';
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
 import { getLocale, t } from '@/lib/i18nScreens';
@@ -91,15 +91,9 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
   const getLeadsForDate = (date: Date | null) => {
     if (!date) return [];
     
-    return leads.filter(lead => {
-      if (!lead.expectedCloseDate) return false;
-      const leadDate = new Date(lead.expectedCloseDate);
-      return (
-        leadDate.getDate() === date.getDate() &&
-        leadDate.getMonth() === date.getMonth() &&
-        leadDate.getFullYear() === date.getFullYear()
-      );
-    });
+    // The day as it was chosen: read as a moment, it would be the day before in Montréal
+    const day = toDateInputValue(date);
+    return leads.filter(lead => lead.expectedCloseDate?.slice(0, 10) === day);
   };
 
   const today = new Date();
@@ -125,10 +119,10 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-white rounded-lg border border-gray-200">
+    <div className="flex flex-col h-full bg-white">
       {/* Calendar Header */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-200">
-        <div className="flex items-center space-x-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-gray-200">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h2 className="text-lg font-semibold text-gray-900">
             {calendarMode === 'month' && `${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`}
             {calendarMode === 'week' && (() => {
@@ -155,8 +149,8 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                 className={cn(
                   "px-3 py-1 rounded-md text-sm transition-colors capitalize",
                   calendarMode === mode
-                    ? "bg-brand-600 text-white"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                    ? "bg-gray-200 font-medium text-gray-900"
+                    : "text-gray-600 hover:bg-gray-100"
                 )}
               >
                 {mode === 'month' ? t('views.mois') : mode === 'week' ? t('views.semaine') : t('views.jour')}
@@ -177,7 +171,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
           
           <button
             onClick={goToToday}
-            className="px-3 py-1 rounded-md bg-brand-600 text-white text-sm hover:bg-brand-700 transition-colors"
+            className="px-3 py-1 rounded-md border border-gray-300 text-sm text-gray-800 hover:bg-gray-100 transition-colors"
           >
             {t('common.aujourdHui')}
           </button>
@@ -194,8 +188,8 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
 
       {/* Calendar Grid */}
       {calendarMode === 'month' && (
-        <div className="flex-1 overflow-auto p-4">
-          <div className="grid grid-cols-7 gap-2 mb-2">
+        <div className="flex-1 overflow-auto p-2 sm:p-4">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2">
             {dayNames.map((day) => (
               <div key={day} className="text-center text-sm font-semibold text-gray-600 py-2">
                 {day}
@@ -203,7 +197,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
             ))}
           </div>
           
-          <div className="grid grid-cols-7 gap-2">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {monthDays.map((date, index) => {
               const dateLeads = getLeadsForDate(date);
               
@@ -211,7 +205,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                 <div
                   key={index}
                   className={cn(
-                    "min-h-[100px] border border-gray-200 rounded-lg p-2",
+                    "min-h-[72px] min-w-0 sm:min-h-[100px] border border-gray-200 rounded-md p-1 sm:p-2",
                     "hover:bg-gray-50 transition-colors",
                     isToday(date) && "border-brand-500 border-2 bg-brand-50",
                     !date && "bg-gray-50"
@@ -272,8 +266,8 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
 
       {/* Week View */}
       {calendarMode === 'week' && (
-        <div className="flex-1 overflow-auto p-4">
-          <div className="grid grid-cols-7 gap-2 mb-2">
+        <div className="flex-1 overflow-auto p-2 sm:p-4">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2">
             {weekDays.map((date) => (
               <div 
                 key={date.toISOString()} 
@@ -297,7 +291,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
             ))}
           </div>
           
-          <div className="grid grid-cols-7 gap-2">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {weekDays.map((date) => {
               const dateLeads = getLeadsForDate(date);
               
@@ -305,7 +299,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                 <div
                   key={date.toISOString()}
                   className={cn(
-                    "min-h-[400px] border border-gray-200 rounded-lg p-2",
+                    "min-h-[400px] min-w-0 border border-gray-200 rounded-md p-1 sm:p-2",
                     "hover:bg-gray-50 transition-colors",
                     isToday(date) && "border-brand-500 border-2 bg-brand-50"
                   )}
@@ -367,7 +361,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
 
       {/* Day View */}
       {calendarMode === 'day' && (
-        <div className="flex-1 overflow-auto p-4">
+        <div className="flex-1 overflow-auto p-2 sm:p-4">
           <div className="max-w-4xl mx-auto">
             <div className="mb-4">
               <div className={cn(
@@ -449,7 +443,7 @@ export function CalendarView({ leads, onLeadClick }: CalendarViewProps) {
                             {lead.phoneNumber && (
                               <div>
                                 <span className="text-gray-500">{t('common.telephone2')}</span>{' '}
-                                <span className="font-medium">{lead.phoneNumber}</span>
+                                <span className="font-medium">{formatPhoneNumber(lead.phoneNumber)}</span>
                               </div>
                             )}
                             {lead.estimatedValue != null && (

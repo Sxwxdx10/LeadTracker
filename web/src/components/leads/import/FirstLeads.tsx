@@ -16,7 +16,7 @@ const CHOICES: { source: LeadSource; Icon: typeof CameraIcon; readonly title: st
 /** What a new account sees instead of empty numbers: every way to bring its first leads in. */
 export function FirstLeads({ onChoose }: { onChoose: (source: LeadSource) => void }) {
   return (
-    <section aria-labelledby="first-leads" className="mb-2 rounded-lg border border-brand-200 bg-white p-4 sm:p-6">
+    <section aria-labelledby="first-leads" className="rounded-lg border border-gold-300 bg-gold-50 p-4 sm:p-6">
       <h2 id="first-leads" className="text-xl font-semibold text-gray-900">{t('leads.ajoutezPremiersLeads')}</h2>
       <p className="mt-1 text-sm text-gray-600">{t('leads.ajoutezPremiersLeadsAide')}</p>
       <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -25,9 +25,9 @@ export function FirstLeads({ onChoose }: { onChoose: (source: LeadSource) => voi
             <button
               type="button"
               onClick={() => onChoose(source)}
-              className="flex h-full w-full items-start gap-3 rounded-lg border border-gray-200 p-4 text-left transition-colors hover:border-brand-400 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              className="flex h-full w-full items-start gap-3 rounded-lg border border-gray-200 bg-white p-4 text-left transition-colors hover:border-brand-400 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
-              <Icon className="h-6 w-6 flex-shrink-0 text-brand-600" aria-hidden="true" />
+              <Icon className="h-6 w-6 flex-shrink-0 text-brand-700" aria-hidden="true" />
               <span>
                 <span className="block font-medium text-gray-900">{title}</span>
                 <span className="mt-0.5 block text-sm text-gray-600">{help}</span>

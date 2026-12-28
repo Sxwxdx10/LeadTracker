@@ -16,7 +16,6 @@ interface SwimLaneProps {
   getLeadsForColumn: (columnId: string, laneId: string) => KanbanLead[];
   isOver?: boolean;
   cardSize?: 'small' | 'medium' | 'large';
-  cardLayout?: 'compact' | 'detailed';
   onLeadClick?: (lead: KanbanLead) => void;
   onLeadSelect?: (leadId: string, selected: boolean) => void;
   showSelectCheckboxes?: boolean;
@@ -29,7 +28,6 @@ export function SwimLane({
   getLeadsForColumn,
   isOver = false,
   cardSize = 'medium',
-  cardLayout = 'detailed',
   onLeadClick,
   onLeadSelect,
   showSelectCheckboxes = false,
@@ -119,8 +117,7 @@ export function SwimLane({
                                   key={lead.id}
                                   lead={lead}
                                   cardSize={cardSize}
-                                  cardLayout={cardLayout}
-                                  {...(onLeadClick ? { onDoubleClick: onLeadClick } : {})}
+                                  {...(onLeadClick ? { onOpen: onLeadClick } : {})}
                                   {...(onLeadSelect ? { onSelect: onLeadSelect } : {})}
                                   showSelectCheckbox={showSelectCheckboxes}
                                 />

@@ -336,7 +336,9 @@
     "leadMisJour": "Lead \"{{title}}\" mis à jour",
     "etapeCreee": "Étape \"{{name}}\" créée",
     "etapeMiseJour": "Étape \"{{name}}\" mise à jour",
-    "erreurConnexionTempsReel": "Erreur de connexion temps réel"
+    "erreurConnexionTempsReel": "Erreur de connexion temps réel",
+    "affichage": "Affichage",
+    "aucun": "Aucun lead"
   },
   "leads": {
     "erreurLorsChargementLead": "Erreur lors du chargement du lead",
@@ -716,7 +718,18 @@
     "ouCollezListe": "Ou collez votre liste",
     "ouCollezListeAide": "Copiez les cellules dans Excel ou Google Sheets, puis collez-les ici.",
     "lireListe": "Lire la liste",
-    "nomComplet": "Nom complet"
+    "nomComplet": "Nom complet",
+    "statLeads": "leads",
+    "statQualifies": "qualifiés",
+    "statValeur": "en jeu",
+    "statGagnes": "gagnés",
+    "autresActions": "Autres actions",
+    "ouvrirLead": "Ouvrir {{title}}",
+    "titreForm": "Titre",
+    "pasDeLeadDate": "Prénom",
+    "voirLeads": "Voir les leads",
+    "tachesTerminees": "Terminées ({{count}})",
+    "quelFichier": "Quel fichier choisir ?"
   },
   "myDay": {
     "echecChargementTaches": "Échec du chargement des tâches",
@@ -769,7 +782,22 @@
     "rejoignezEquipesUtilisentRelanslyOptimiser": "Créez votre compte, importez votre liste de contacts et planifiez votre première relance.",
     "creerCompteGratuit": "Créer un compte gratuit",
     "relanslyTousDroitsReserves": "© {{getFullYear}} Relansly. Tous droits réservés.",
-    "sloganRelansly": "Relansly : chaque prospect, une prochaine action"
+    "sloganRelansly": "Relansly : chaque prospect, une prochaine action",
+    "titre": "Chaque prospect, une prochaine action.",
+    "sousTitre": "Relansly garde vos clients potentiels au même endroit et vous dit qui relancer, et quand.",
+    "exemple": "Exemple",
+    "exempleAction": "Rappeler Julie pour sa soumission",
+    "exempleQuand": "Aujourd'hui, 14 h 30",
+    "exempleAppeler": "Appeler Julie",
+    "exempleEtape1": "Nouveau",
+    "exempleEtape2": "Soumission envoyée",
+    "exempleEtape3": "Gagné",
+    "etape1": "Ajoutez vos leads",
+    "etape1Comment": "Excel, photo, courriel ou note vocale.",
+    "etape2": "Planifiez la relance",
+    "etape2Comment": "Une date suffit.",
+    "etape3": "Ouvrez votre journée",
+    "etape3Comment": "La prochaine action est en haut."
   },
   "profile": {
     "veuillezSaisirMotPasseActuel": "Veuillez saisir votre mot de passe actuel",
@@ -810,7 +838,11 @@
     "rapportsHebdomadaires": "Rapports hebdomadaires",
     "resumeHebdomadaireActivites": "Résumé hebdomadaire de vos activités",
     "misesJourSysteme": "Mises à jour système",
-    "notificationsNouvellesFonctionnalites": "Notifications sur les nouvelles fonctionnalités"
+    "notificationsNouvellesFonctionnalites": "Notifications sur les nouvelles fonctionnalités",
+    "recevoirLien": "Changer le mot de passe par courriel",
+    "lienEnvoye": "Un courriel avec le lien est en route vers {{email}}.",
+    "lienNonEnvoye": "Le courriel n'est pas parti. Réessayez.",
+    "langue": "Langue"
   },
   "register": {
     "lienInvitationInvalideOuExpire": "Ce lien d'invitation est invalide ou a expiré.",
@@ -937,7 +969,8 @@
     "makeAdmin": "Nommer administrateur",
     "makeAdminQuestion": "Nommer {{name}} administrateur ? Cette personne pourra tout gérer, y compris supprimer l'organisation.",
     "makeAdminDone": "{{name}} a maintenant le rôle d'administrateur.",
-    "makeAdminFailure": "Le rôle n'a pas pu être changé."
+    "makeAdminFailure": "Le rôle n'a pas pu être changé.",
+    "changerLogo": "Changer le logo"
   },
   "stages": {
     "impossibleChargerEtapes": "Impossible de charger les étapes.",
@@ -949,7 +982,8 @@
     "nouvelleEtape": "Nouvelle étape",
     "chargementEtapes": "Chargement des étapes...",
     "ordre": "Ordre {{order}}",
-    "supprimerEtape": "Supprimer l'étape {{name}}"
+    "supprimerEtape": "Supprimer l'étape {{name}}",
+    "nomEtape": "Nom de l'étape {{name}}"
   },
   "tasks": {
     "basse": "Basse",
@@ -1103,7 +1137,11 @@
     "notesSupplementaires": "Notes supplémentaires...",
     "miseJour": "Mise à jour...",
     "aHeure": "à {{time}}",
-    "terminerTache": "Terminer : {{title}}"
+    "terminerTache": "Terminer : {{title}}",
+    "aucunRappel": "Aucun rappel",
+    "minutesAvant": "{{count}} minutes avant",
+    "uneFois": "Une seule fois",
+    "impossibleChargerLeads": "Impossible de charger les leads."
   },
   "users": {
     "gestionUtilisateurs": "Gestion des utilisateurs",
@@ -1142,7 +1180,11 @@
     "personneInvitee": "{{email}} a été invité.",
     "roleManager": "Manager",
     "roleCommercial": "Commercial",
-    "roleLectureSeule": "Lecture seule"
+    "roleLectureSeule": "Lecture seule",
+    "actionsPour": "Actions pour {{name}}",
+    "inviter": "Inviter",
+    "role": "Rôle",
+    "message": "Message"
   },
   "verifyEmail": {
     "lienVerificationInvalideParametresManquants": "Lien de vérification invalide. Paramètres manquants.",
@@ -1208,7 +1250,8 @@
     "filtrer2": "Filtrer {{toLowerCase}}...",
     "effacerFiltre": "Effacer le filtre",
     "lead2": "({{count}} lead{{s}})",
-    "leadsAffichesSurTotal": "{{count}} lead{{s}} sur {{totalCount}} total"
+    "leadsAffichesSurTotal": "{{count}} lead{{s}} sur {{totalCount}} total",
+    "regrouper": "Regrouper les leads"
   },
   "forms": {
     "validation": {

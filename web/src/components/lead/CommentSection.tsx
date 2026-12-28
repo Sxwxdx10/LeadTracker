@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowUturnLeftIcon, ChatBubbleLeftIcon, PaperAirplaneIcon, PencilIcon, TrashIcon, UserIcon, ClockIcon } from '@heroicons/react/24/outline';
+import { ArrowUturnLeftIcon, PaperAirplaneIcon, PencilIcon, TrashIcon, UserIcon, ClockIcon } from '@heroicons/react/24/outline';
 import { Comment } from '@/types/task';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -137,8 +137,6 @@ function CommentItem({ comment, ...actions }: { comment: Comment } & CommentActi
   );
 }
 
-const countAll = (comments: Comment[]): number => comments.reduce((total, comment) => total + 1 + countAll(comment.replies), 0);
-
 export function CommentSection({ comments, isLoading, ...actions }: CommentSectionProps) {
   if (isLoading) {
     return (
@@ -166,23 +164,12 @@ export function CommentSection({ comments, isLoading, ...actions }: CommentSecti
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center space-x-2">
-        <ChatBubbleLeftIcon className="h-5 w-5 text-gray-400" />
-        <h3 className="text-lg font-medium text-gray-900">
-          {t('leads.notesCommentaires2', { comments: countAll(comments) })}
-        </h3>
-      </div>
-
       <div className="rounded-lg border border-gray-200 bg-white p-4">
         <CommentForm label={t('leads.ajouterCommentaireOuNote')} submitLabel={t('common.add')} onSubmit={(content) => actions.onCreateComment(content)} />
       </div>
 
       {comments.length === 0 ? (
-        <div className="py-8 text-center">
-          <ChatBubbleLeftIcon className="mx-auto h-12 w-12 text-gray-400" />
-          <h3 className="mt-2 text-sm font-semibold text-gray-900">{t('leads.aucunCommentaire')}</h3>
-          <p className="mt-1 text-sm text-gray-500">{t('leads.ajoutezPremierCommentaireLead')}</p>
-        </div>
+        <p className="text-sm text-gray-600">{t('leads.aucunCommentaire')}</p>
       ) : (
         <ul className="space-y-6">
           {comments.map((comment) => <CommentItem key={comment.id} comment={comment} {...actions} />)}

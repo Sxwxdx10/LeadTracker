@@ -1,5 +1,4 @@
 import React from 'react';
-import { XMarkIcon, FunnelIcon } from '@heroicons/react/24/outline';
 import { FilterPill } from '@/components/ui/FilterPill';
 import { Button } from '@/components/ui/button';
 import { FilterState } from '@/hooks/useFilterPanel';
@@ -129,49 +128,23 @@ export function ActiveFiltersDisplay({
   }
 
   return (
-    <div className={cn(
-      'bg-white border border-gray-200 rounded-xl p-4 shadow-sm',
-      className
-    )}>
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <FunnelIcon className="h-5 w-5 text-gray-500" />
-          <h3 className="text-sm font-medium text-gray-900">
-            {t('leads.filtresActifs')}
-          </h3>
-          {resultsCount !== undefined && (
-            <span className="text-sm text-gray-500">
-              {t('leads.resultat3', { resultsCount, s: plural(resultsCount) })}
-            </span>
-          )}
-        </div>
-        
-        {activeFilters.length > 1 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onClearAll}
-            className="text-gray-500 hover:text-gray-700"
-          >
-            <XMarkIcon className="h-4 w-4 mr-1" />
-            {t('leads.effacerTout')}
-          </Button>
-        )}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {activeFilters.map((filter) => (
-          <FilterPill
-            key={`${filter.key}-${filter.value}`}
-            label={filter.label}
-            {...(filter.count !== undefined && { count: filter.count })}
-            variant="primary"
-            size="sm"
-            onRemove={() => onRemoveFilter(filter.key)}
-            className="animate-in fade-in-0 slide-in-from-left-2 duration-200"
-          />
-        ))}
-      </div>
+    <div role="group" aria-label={t('leads.filtresActifs')} className={cn('flex flex-wrap items-center gap-2 text-sm', className)}>
+      {activeFilters.map((filter) => (
+        <FilterPill
+          key={`${filter.key}-${filter.value}`}
+          label={filter.label}
+          {...(filter.count !== undefined && { count: filter.count })}
+          variant="primary"
+          size="sm"
+          onRemove={() => onRemoveFilter(filter.key)}
+        />
+      ))}
+      {resultsCount !== undefined && (
+        <span className="text-gray-600">{t('leads.resultat3', { resultsCount, s: plural(resultsCount) })}</span>
+      )}
+      {activeFilters.length > 1 && (
+        <Button variant="ghost" size="sm" onClick={onClearAll}>{t('leads.effacerTout')}</Button>
+      )}
     </div>
   );
 }

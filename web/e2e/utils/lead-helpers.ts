@@ -132,7 +132,7 @@ export async function editLead(page: Page, leadName: string, updates: Partial<ty
   await openLeadDetails(page, leadName);
   
   // Click edit button
-  await page.click('button:has-text("Modifier"), button:has-text("Edit")');
+  await page.getByRole('link', { name: 'Modifier' }).click();
   
   // Update fields
   if (updates.firstName) {
@@ -151,7 +151,7 @@ export async function editLead(page: Page, leadName: string, updates: Partial<ty
     await page.fill('#company, input[name="company"]', updates.company);
   }
 
-  await page.click('button[type="submit"]:has-text("Sauvegarder les modifications"), button[type="submit"]:has-text("Save"), button[type="submit"]:has-text("Update")');
+  await page.click('button[type="submit"]:has-text("Enregistrer"), button[type="submit"]:has-text("Save"), button[type="submit"]:has-text("Update")');
   
   // Wait for success
   await page.waitForTimeout(1000);

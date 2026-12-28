@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Check, Mail, Phone } from 'lucide-react';
+import { Check, Mail, Pencil, Phone, Trash2 } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { t } from '@/lib/i18nScreens';
 import { formatDue } from '@/lib/taskLabels';
@@ -47,13 +47,15 @@ interface NextActionCardProps {
   task: Task;
   lead?: Lead | undefined;
   onComplete: (task: Task) => void;
-  /** On the page of the lead, the contact buttons are already at the top */
+  onEdit?: (task: Task) => void;
+  onDelete?: (task: Task) => void;
+  /** On the page of the lead, its name is already at the top */
   onLeadPage?: boolean;
 }
 
-export function NextActionCard({ task, lead, onComplete, onLeadPage = false }: NextActionCardProps) {
+export function NextActionCard({ task, lead, onComplete, onEdit, onDelete, onLeadPage = false }: NextActionCardProps) {
   const isLate = new Date(task.dueDate) < new Date();
-  const canContact = !onLeadPage && Boolean(lead?.phoneNumber || lead?.email);
+  const canContact = Boolean(lead?.phoneNumber || lead?.email);
   const about = [task.leadTitle, lead?.company].filter((text, index, all) => text && all.indexOf(text) === index).join(', ');
 
   return (
@@ -72,6 +74,20 @@ export function NextActionCard({ task, lead, onComplete, onLeadPage = false }: N
           <Check className="mr-2 h-4 w-4" aria-hidden="true" />
           {t('nextAction.fait')}
         </Button>
+        {(onEdit || onDelete) && (
+          <div className="ml-auto flex">
+            {onEdit && (
+              <Button type="button" variant="ghost" size="icon" title={t('common.edit')} aria-label={t('tasks.modifierTache')} onClick={() => onEdit(task)}>
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            )}
+            {onDelete && (
+              <Button type="button" variant="ghost" size="icon" title={t('common.delete')} aria-label={t('tasks.supprimerTache')} onClick={() => onDelete(task)}>
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </GoldCard>
   );

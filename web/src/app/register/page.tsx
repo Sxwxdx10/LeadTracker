@@ -2,18 +2,17 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { CheckCircleIcon } from '@heroicons/react/24/solid';
+import { AuthLink, AuthShell, FormError } from '@/components/auth/AuthShell';
 import { useAuth } from '@/contexts/AuthContext';
 import { InvitationValidationResponse } from '@/types/auth';
 import { authApi } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordRules } from '@/components/auth/PasswordRules';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import Loading from '@/components/ui/loading';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { browserTimeZone } from '@/lib/timeZones';
-import { missingPasswordRules, passwordRules } from '@/lib/password';
+import { missingPasswordRules } from '@/lib/password';
 import { t } from '@/lib/i18nScreens';
 
 function RegisterForm() {
@@ -145,189 +144,126 @@ function RegisterForm() {
   const isInvitationMode = !!(invitationToken && invitationData);
 
   return (
-    <ProtectedRoute requireAuth={false}>
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-md w-full space-y-8">
-          <div>
-            <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-              {isInvitationMode ? t('register.accepterInvitation') : t('common.creerNouveauCompte')}
-            </h2>
-            <p className="mt-2 text-center text-sm text-gray-600">
-              {isInvitationMode ? (
-                <>
-                  {t('register.avezEteInviteRejoindre')} <strong>{invitationData?.organization.name}</strong>
-                </>
-              ) : (
-                <>
-                  {t('login.ou')}{' '}
-                  <Link
-                    href="/login"
-                    className="font-medium text-brand-600 hover:text-brand-500"
-                  >
-                    {t('register.connectezCompteExistant')}
-                  </Link>
-                </>
-              )}
-            </p>
+    <AuthShell
+      title={isInvitationMode ? t('register.accepterInvitation') : t('common.creerNouveauCompte')}
+      subtitle={isInvitationMode
+        ? <>{t('register.avezEteInviteRejoindre')} <strong>{invitationData?.organization.name}</strong></>
+        : <>{t('login.ou')} <AuthLink href="/login">{t('register.connectezCompteExistant')}</AuthLink></>}
+    >
+      {invitationError ? (
+        <div className="space-y-4">
+          <FormError>{invitationError}</FormError>
+          <AuthLink href="/register">{t('common.creerNouveauCompte')}</AuthLink>
+        </div>
+      ) : (
+        <form className="space-y-6" onSubmit={handleSubmit}>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="firstName" className="block text-sm font-medium text-gray-700">
+                  {t('common.prenom2')}
+                </label>
+                <Input
+                  id="firstName"
+                  name="firstName"
+                  type="text"
+                  autoComplete="given-name"
+                  required
+                  value={formData.firstName}
+                  onChange={handleChange}
+                  disabled={isInvitationMode}
+                  className="mt-1"
+                  placeholder={t('common.jean')}
+                />
+              </div>
+              
+              <div>
+                <label htmlFor="lastName" className="block text-sm font-medium text-gray-700">
+                  {t('common.nom')}
+                </label>
+                <Input
+                  id="lastName"
+                  name="lastName"
+                  type="text"
+                  autoComplete="family-name"
+                  required
+                  value={formData.lastName}
+                  onChange={handleChange}
+                  disabled={isInvitationMode}
+                  className="mt-1"
+                  placeholder={t('common.dupont')}
+                />
+              </div>
+            </div>
             
-            {isInvitationMode && (
-              <div className="mt-4 bg-brand-50 border border-brand-200 rounded-md p-3">
-                <div className="flex">
-                  <div className="flex-shrink-0">
-                    <span className="text-brand-400">ℹ️</span>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm text-brand-700">
-                      <strong>{t('register.invitationRecue')}</strong> {t('register.completezInscriptionRejoindreOrganisation')}
-                    </p>
-                  </div>
-                </div>
+            {!isInvitationMode && (
+              <div>
+                <label htmlFor="organizationName" className="block text-sm font-medium text-gray-700">
+                  {t('register.nomEntreprise')}
+                </label>
+                <Input
+                  id="organizationName"
+                  name="organizationName"
+                  type="text"
+                  autoComplete="organization"
+                  required
+                  value={formData.organizationName}
+                  onChange={handleChange}
+                  className="mt-1"
+                  placeholder={t('register.exempleEntreprise')}
+                />
               </div>
             )}
-          </div>
-          
-          {invitationError && (
-            <div className="bg-red-50 border border-red-200 rounded-md p-4">
-              <p className="text-sm text-red-600">{invitationError}</p>
-              <p className="text-sm text-red-600 mt-2">
-                <Link href="/register" className="underline">
-                  {t('common.creerNouveauCompte')}
-                </Link>
-              </p>
+
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+                {t('login.adresseEmail2')}
+              </label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={formData.email}
+                onChange={handleChange}
+                disabled={isInvitationMode}
+                className="mt-1"
+                placeholder={t('register.jeanDupontEmailCom')}
+              />
             </div>
-          )}
-          
-          {!invitationError && (
-            <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="firstName" className="block text-sm font-medium text-gray-700">
-                      {t('common.prenom2')}
-                    </label>
-                    <Input
-                      id="firstName"
-                      name="firstName"
-                      type="text"
-                      autoComplete="given-name"
-                      required
-                      value={formData.firstName}
-                      onChange={handleChange}
-                      disabled={isInvitationMode}
-                      className="mt-1"
-                      placeholder={t('common.jean')}
-                    />
-                  </div>
-                  
-                  <div>
-                    <label htmlFor="lastName" className="block text-sm font-medium text-gray-700">
-                      {t('common.nom')}
-                    </label>
-                    <Input
-                      id="lastName"
-                      name="lastName"
-                      type="text"
-                      autoComplete="family-name"
-                      required
-                      value={formData.lastName}
-                      onChange={handleChange}
-                      disabled={isInvitationMode}
-                      className="mt-1"
-                      placeholder={t('common.dupont')}
-                    />
-                  </div>
-                </div>
-                
-                {!isInvitationMode && (
-                  <div>
-                    <label htmlFor="organizationName" className="block text-sm font-medium text-gray-700">
-                      {t('register.nomEntreprise')}
-                    </label>
-                    <Input
-                      id="organizationName"
-                      name="organizationName"
-                      type="text"
-                      autoComplete="organization"
-                      required
-                      value={formData.organizationName}
-                      onChange={handleChange}
-                      className="mt-1"
-                      placeholder={t('register.exempleEntreprise')}
-                    />
-                  </div>
-                )}
+            
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                {t('login.libelleMotPasse')}
+              </label>
+              <PasswordInput
+                id="password"
+                name="password"
+                autoComplete="new-password"
+                required
+                value={formData.password}
+                onChange={handleChange}
+                aria-describedby="password-rules"
+              />
+              <PasswordRules id="password-rules" password={formData.password} />
+            </div>
+          </div>
 
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                    {t('login.adresseEmail2')}
-                  </label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={formData.email}
-                    onChange={handleChange}
-                    disabled={isInvitationMode}
-                    className="mt-1"
-                    placeholder={t('register.jeanDupontEmailCom')}
-                  />
-                </div>
-                
-                <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                    {t('login.libelleMotPasse')}
-                  </label>
-                  <PasswordInput
-                    id="password"
-                    name="password"
-                    autoComplete="new-password"
-                    required
-                    value={formData.password}
-                    onChange={handleChange}
-                    aria-describedby="password-rules"
-                  />
-                  <ul id="password-rules" className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
-                    {passwordRules(formData.password).map(({ label, isMet }) => (
-                      <li key={label} className={`flex items-center gap-1 ${isMet ? 'text-green-700' : 'text-gray-600'}`}>
-                        <CheckCircleIcon className={`h-4 w-4 flex-shrink-0 ${isMet ? '' : 'text-gray-300'}`} aria-hidden="true" />
-                        {label}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
+          {(error || passwordError) && <FormError>{error || passwordError}</FormError>}
 
-              {(error || passwordError) && (
-                <div className="bg-red-50 border border-red-200 rounded-md p-4">
-                  <div className="flex">
-                    <div className="flex-shrink-0">
-                      <span className="text-red-400">⚠️</span>
-                    </div>
-                    <div className="ml-3">
-                      <p className="text-sm text-red-600 font-medium">{error || passwordError}</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <Button
-                  type="submit"
-                  loading={isSubmitting}
-                  loadingText={isInvitationMode ? t('register.finalisationInscription') : t('register.creationCompte')}
-                  disabled={isSubmitting}
-                  className="w-full"
-                >
-                  {isInvitationMode ? t('register.finaliserInscription') : t('register.creerCompte')}
-                </Button>
-              </div>
-            </form>
-          )}
-        </div>
-      </div>
-    </ProtectedRoute>
+          <Button
+            type="submit"
+            loading={isSubmitting}
+            loadingText={isInvitationMode ? t('register.finalisationInscription') : t('register.creationCompte')}
+            disabled={isSubmitting}
+            className="w-full"
+          >
+            {isInvitationMode ? t('register.finaliserInscription') : t('register.creerCompte')}
+          </Button>
+        </form>
+      )}
+    </AuthShell>
   );
 }
 

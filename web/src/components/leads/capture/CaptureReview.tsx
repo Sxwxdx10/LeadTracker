@@ -269,8 +269,8 @@ export function CaptureReview({ extracted, sourceText, notes: firstNotes, notesL
         {file === null && <p className="text-sm text-gray-600">{fileTexts.cannotKeep}</p>}
       </fieldset>
 
-      <fieldset disabled={saving} className="space-y-4 rounded-lg border border-brand-200 bg-brand-50 p-4">
-        <legend className="px-1 font-medium text-brand-900">{t('leads.prochaineEtape')}</legend>
+      <fieldset disabled={saving} className="space-y-4 rounded-lg border border-gold-300 bg-gold-50 p-4">
+        <legend className="px-1 font-medium text-gold-800">{t('leads.prochaineEtape')}</legend>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Label htmlFor={`${id}-title`}>{t('common.titre')}</Label>

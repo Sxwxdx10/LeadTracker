@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, Trash2 } from 'lucide-react';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import { Page } from '@/components/layout/Page';
+import { SettingsNav } from '@/components/layout/SettingsNav';
 import { Button } from '@/components/ui/button';
 import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import { Input } from '@/components/ui/input';
@@ -28,7 +30,7 @@ function CopyableText({ label, text }: { label: string; text: string }) {
     <div>
       <p className="mb-1 text-sm font-medium text-gray-900">{label}</p>
       <div className="flex items-start gap-2">
-        <code className="min-w-0 flex-1 break-all rounded-md border border-gray-200 bg-gray-50 p-3 text-xs text-gray-900">{text}</code>
+        <code className="min-w-0 flex-1 break-all rounded-md border border-gray-200 bg-white p-3 text-xs text-gray-900">{text}</code>
         <Button type="button" variant="outline" size="sm" aria-label={t('assistants.copier', { label })} onClick={() => void copy()}>
           {copied ? <Check className="h-4 w-4 text-green-700" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
           <span className="ml-2" aria-live="polite">{copied ? t('assistants.copie') : t('assistants.copierBouton')}</span>
@@ -42,7 +44,7 @@ function Connection({ created }: { created: CreatedAccessKey }) {
   const address = assistantAddress();
   const header = `Authorization: Bearer ${created.key}`;
   return (
-    <section className="space-y-4 rounded-lg border border-brand-200 bg-white p-6" aria-labelledby="connection-title">
+    <section className="space-y-4 rounded-lg border border-gold-300 bg-gold-50 p-4 sm:p-6" aria-labelledby="connection-title">
       <div>
         <h2 id="connection-title" className="text-lg font-semibold text-gray-900">{t('assistants.connecter', { name: created.name })}</h2>
         <p className="text-sm text-gray-700">{t('assistants.cleAfficheeUneFois')}</p>
@@ -105,13 +107,9 @@ export default function AssistantsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-gray-50 p-6">
-        <div className="mx-auto max-w-3xl space-y-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">{t('assistants.titre')}</h1>
-            <p className="mt-1 text-sm text-gray-700">{t('assistants.intro')}</p>
-            <p className="mt-1 text-sm text-gray-700">{t('assistants.limites')}</p>
-          </div>
+      <SettingsNav />
+      <Page title={t('assistants.titre')} subtitle={t('assistants.intro')}>
+        <div className="space-y-6">
 
           <form onSubmit={(event) => void create(event)} className="flex flex-wrap items-end gap-2">
             <label className="min-w-0 flex-1 text-sm font-medium text-gray-900">
@@ -128,9 +126,9 @@ export default function AssistantsPage() {
             {failed && <p role="alert" className="text-sm text-red-700">{t('assistants.chargementImpossible')}</p>}
             {!failed && keys === null && <p className="text-sm text-gray-600">{t('common.loading')}</p>}
             {keys?.length === 0 && <p className="text-sm text-gray-600">{t('assistants.aucun')}</p>}
-            <ul className="space-y-2">
+            <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white empty:hidden">
               {keys?.map((key) => (
-                <li key={key.id} className="flex items-center gap-3 rounded-md border border-gray-200 bg-white p-3">
+                <li key={key.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-gray-900">{key.name}</p>
                     <p className="text-xs text-gray-600">
@@ -140,14 +138,15 @@ export default function AssistantsPage() {
                     </p>
                   </div>
                   <Button type="button" variant="ghost" size="sm" aria-label={t('assistants.retirer', { name: key.name })} title={t('common.delete')} onClick={() => setToDelete(key)}>
-                    <Trash2 className="h-4 w-4 text-red-600" aria-hidden="true" />
+                    <Trash2 className="h-4 w-4 text-gray-500" aria-hidden="true" />
                   </Button>
                 </li>
               ))}
             </ul>
           </section>
+          <p className="text-sm text-gray-600">{t('assistants.limites')}</p>
         </div>
-      </div>
+      </Page>
       {toDelete && (
         <ConfirmationModal
           isOpen

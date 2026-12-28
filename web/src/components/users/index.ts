@@ -1,4 +1,4 @@
 // Export des composants utilisateurs
-export { UsersTable } from './UsersTable';
+export { InvitationList, TeamList } from './TeamList';
 export { InviteUserModal } from './InviteUserModal';
 export { EditUserRolesModal } from './EditUserRolesModal';

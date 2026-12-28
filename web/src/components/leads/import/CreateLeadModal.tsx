@@ -47,9 +47,6 @@ export function CreateLeadModal({ isOpen, firstTab = 'manual', onClose, onSucces
       <DialogContent className="w-[min(56rem,90vw)] max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>{t('leads.creerLeads')}</DialogTitle>
-          <p className="text-sm text-gray-500 mt-1">
-            {t('leads.choisissezMethodeCreationConvient')}
-          </p>
         </DialogHeader>
 
         <Tabs

@@ -1,91 +1,35 @@
 'use client';
 
-import React from 'react';
-import { formatAmount } from '@/lib/utils';
-import { UserGroupIcon, CheckCircleIcon, CurrencyDollarIcon, ChartBarIcon } from '@heroicons/react/24/outline';
 import { useLeadStats } from '@/hooks/useLeads';
-import { SkeletonCard } from '@/components/ui/skeleton';
 import { t } from '@/lib/i18nScreens';
+import { formatAmount } from '@/lib/utils';
 
+/** The four numbers of the pipeline, on one line. */
 export function LeadStats() {
   const { data: stats, isLoading, error } = useLeadStats();
 
-  const formatCurrency = (value: number) => {
-    return formatAmount(value ?? 0, 0);
-  };
-
-  const formatPercentage = (value: number) => {
-    return `${(value ?? 0).toFixed(1)}%`;
-  };
-
   if (isLoading) {
-    return (
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {[...Array(4)].map((_, i) => (
-          <SkeletonCard key={i} className="h-32" />
-        ))}
-      </div>
-    );
+    return <div className="h-5 w-72 max-w-full animate-pulse rounded bg-gray-200" />;
   }
-
   if (error || !stats) {
     return null;
   }
 
-  const statCards = [
-    {
-      name: t('common.totalLeads'),
-      value: stats.totalLeads ?? 0,
-      icon: UserGroupIcon,
-      color: 'bg-brand-500',
-      format: (val: number) => (val ?? 0).toString(),
-    },
-    {
-      name: t('leads.leadsQualifies'),
-      value: stats.qualifiedLeads ?? 0,
-      icon: CheckCircleIcon,
-      color: 'bg-green-500',
-      format: (val: number) => (val ?? 0).toString(),
-    },
-    {
-      name: t('common.valeurTotale'),
-      value: stats.totalValue ?? 0,
-      icon: CurrencyDollarIcon,
-      color: 'bg-brand-500',
-      format: formatCurrency,
-    },
-    {
-      name: t('common.tauxConversion'),
-      value: stats.conversionRate ?? 0,
-      icon: ChartBarIcon,
-      color: 'bg-gold-500',
-      format: formatPercentage,
-    },
+  const numbers = [
+    { label: t('leads.statLeads'), value: stats.totalLeads ?? 0 },
+    { label: t('leads.statQualifies'), value: stats.qualifiedLeads ?? 0 },
+    { label: t('leads.statValeur'), value: formatAmount(stats.totalValue ?? 0, 0) },
+    { label: t('leads.statGagnes'), value: `${Math.round(stats.conversionRate ?? 0)} %` },
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      {statCards.map((stat) => (
-        <div
-          key={stat.name}
-          className="relative overflow-hidden rounded-lg bg-white px-4 py-5 shadow sm:px-6 sm:py-6 border border-gray-200"
-        >
-          <dt>
-            <div className={`absolute rounded-md ${stat.color} p-3`}>
-              <stat.icon className="h-6 w-6 text-white" aria-hidden="true" />
-            </div>
-            <p className="ml-16 truncate text-sm font-medium text-gray-500">
-              {stat.name}
-            </p>
-          </dt>
-          <dd className="ml-16 flex items-baseline">
-            <p className="text-2xl font-semibold text-gray-900">
-              {stat.format(stat.value)}
-            </p>
-          </dd>
+    <dl className="flex flex-wrap gap-x-4 gap-y-1 sm:gap-x-5 text-sm">
+      {numbers.map(({ label, value }) => (
+        <div key={label} className="flex flex-row-reverse items-baseline gap-1.5">
+          <dt className="text-gray-600">{label}</dt>
+          <dd className="font-semibold tabular-nums text-gray-900">{value}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }
-

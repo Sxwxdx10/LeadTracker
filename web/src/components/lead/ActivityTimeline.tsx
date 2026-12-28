@@ -18,11 +18,11 @@ interface ActivityTimelineProps {
 }
 
 const TYPES: Record<ActivityType, { label: string; icon: typeof PhoneIcon; color: string }> = {
-  Call: { get label() { return t('common.appel'); }, icon: PhoneIcon, color: 'bg-green-100 border-green-200 text-green-600' },
-  Email: { get label() { return t('common.email2'); }, icon: EnvelopeIcon, color: 'bg-brand-100 border-brand-200 text-brand-600' },
-  Meeting: { get label() { return t('common.reunion'); }, icon: CalendarIcon, color: 'bg-brand-100 border-brand-200 text-brand-500' },
-  Note: { get label() { return t('common.note'); }, icon: DocumentTextIcon, color: 'bg-gray-100 border-gray-200 text-gray-500' },
-  Task: { get label() { return t('leads.tache'); }, icon: ClipboardDocumentCheckIcon, color: 'bg-gold-100 border-gold-200 text-gold-500' },
+  Call: { get label() { return t('common.appel'); }, icon: PhoneIcon, color: 'bg-gray-100 text-gray-600' },
+  Email: { get label() { return t('common.email2'); }, icon: EnvelopeIcon, color: 'bg-gray-100 text-gray-600' },
+  Meeting: { get label() { return t('common.reunion'); }, icon: CalendarIcon, color: 'bg-gray-100 text-gray-600' },
+  Note: { get label() { return t('common.note'); }, icon: DocumentTextIcon, color: 'bg-gray-100 text-gray-600' },
+  Task: { get label() { return t('leads.tache'); }, icon: ClipboardDocumentCheckIcon, color: 'bg-gray-100 text-gray-600' },
 };
 
 const NEW_TYPES: ActivityType[] = ['Call', 'Email', 'Meeting', 'Note'];
@@ -53,7 +53,7 @@ function NewActivityForm({ onCreate }: Pick<ActivityTimelineProps, 'onCreate'>) 
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border border-gray-200 p-4">
+    <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
       <div className="grid gap-3 sm:grid-cols-[9rem_1fr_14rem]">
         <select
           aria-label={t('leads.typeActivite')}
@@ -68,7 +68,7 @@ function NewActivityForm({ onCreate }: Pick<ActivityTimelineProps, 'onCreate'>) 
       </div>
       <Textarea aria-label={t('leads.descriptionActivite')} placeholder={t('leads.descriptionFacultatif')} rows={2} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} />
       <div className="flex justify-end">
-        <Button type="submit" size="sm" disabled={!title.trim() || saving} className="flex items-center gap-2">
+        <Button type="submit" size="sm" variant="outline" disabled={!title.trim() || saving} className="flex items-center gap-2">
           <PlusIcon className="h-4 w-4" />
           {t('leads.ajouterActivite')}
         </Button>
@@ -123,7 +123,7 @@ function ActivityItem({ activity, onComplete, onDelete }: { activity: Activity }
 
   return (
     <li className="flex gap-3">
-      <div className={`h-9 w-9 flex-shrink-0 rounded-full border-2 p-1.5 ${color}`}>
+      <div className={`h-9 w-9 flex-shrink-0 rounded-full p-2 ${color}`}>
         <Icon className="h-full w-full" />
       </div>
       <div className="min-w-0 flex-1">
@@ -175,14 +175,9 @@ export function ActivityTimeline({ activities, isLoading, onCreate, onComplete, 
 
   return (
     <div className="space-y-6">
-      <h3 className="text-lg font-medium text-gray-900">{t('leads.activites2', { count: activities.length })}</h3>
       <NewActivityForm onCreate={onCreate} />
       {activities.length === 0 ? (
-        <div className="py-8 text-center">
-          <ClockIcon className="mx-auto h-12 w-12 text-gray-400" />
-          <h3 className="mt-2 text-sm font-semibold text-gray-900">{t('leads.aucuneActivite')}</h3>
-          <p className="mt-1 text-sm text-gray-500">{t('leads.ajoutezAppelEmailReunionOu')}</p>
-        </div>
+        <p className="text-sm text-gray-600">{t('leads.aucuneActivite')}</p>
       ) : (
         <ul className="space-y-6">
           {activities.map((activity) => (

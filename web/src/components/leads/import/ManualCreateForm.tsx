@@ -163,8 +163,8 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
         </div>
       </div>
 
-      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-brand-200 bg-brand-50 p-4">
-        <legend className="px-1 font-medium text-brand-900">{t('leads.prochaineEtape')}</legend>
+      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-gold-300 bg-gold-50 p-4">
+        <legend className="px-1 font-medium text-gold-800">{t('leads.prochaineEtape')}</legend>
         <label className="flex items-center gap-2 text-sm text-gray-900">
           <input
             type="checkbox"
@@ -187,8 +187,8 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
         </ul>
       )}
 
-      <div className="flex justify-end gap-3 border-t pt-4">
-        <Button type="button" variant="outline" onClick={onCancel}>{t('common.cancel')}</Button>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onCancel}>{t('common.cancel')}</Button>
         <Button type="submit" loading={saving}>{t('leads.creerLead')}</Button>
       </div>
     </form>

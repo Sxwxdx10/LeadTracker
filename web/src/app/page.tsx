@@ -1,258 +1,111 @@
 'use client';
 
-import Image from 'next/image';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/AuthContext';
 import { useEffect } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Phone } from 'lucide-react';
 import { LanguageSelector } from '@/components/LanguageSelector';
+import { buttonVariants } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
-import { Button } from '@/components/ui/button';
-import { ChartBarIcon, UserGroupIcon, ClipboardDocumentCheckIcon, ArrowTrendingUpIcon, ShieldCheckIcon, ClockIcon, FunnelIcon, DocumentArrowUpIcon, SparklesIcon } from '@heroicons/react/24/outline';
+import { useAuth } from '@/contexts/AuthContext';
 import { getLanguage, t } from '@/lib/i18nScreens';
+
+/** What a day looks like in the product, with invented people. Read as one picture. */
+function Example() {
+  const others = [
+    { name: 'Marc Gagnon', stage: t('home.exempleEtape1'), dot: 'bg-gray-400' },
+    { name: 'Sofia Rossi', stage: t('home.exempleEtape2'), dot: 'bg-brand-500' },
+    { name: 'Omar Diallo', stage: t('home.exempleEtape3'), dot: 'bg-brand-900' },
+  ];
+  return (
+    <figure className="w-full max-w-md justify-self-center lg:justify-self-end">
+      <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-xl shadow-gray-900/5">
+        <div className="rounded-lg border border-gold-300 bg-gold-50 p-5">
+          <p className="flex items-center gap-2 text-sm font-semibold text-gold-800">
+            <span className="h-2 w-2 rounded-full bg-gold-500" />
+            {t('nextAction.titre')}
+          </p>
+          <p className="mt-2 text-xl font-bold text-gray-900">{t('home.exempleAction')}</p>
+          <p className="mt-1 text-sm text-gray-700">{t('home.exempleQuand')}</p>
+          <span className="mt-4 inline-flex h-10 items-center rounded-md bg-brand-700 px-4 text-sm font-medium text-white">
+            <Phone className="mr-2 h-4 w-4" aria-hidden="true" />
+            {t('home.exempleAppeler')}
+          </span>
+        </div>
+        <ul className="divide-y divide-gray-100 px-2 pt-1 text-sm">
+          {others.map(({ name, stage, dot }) => (
+            <li key={name} className="flex items-center justify-between py-3">
+              <span className="font-medium text-gray-900">{name}</span>
+              <span className="flex items-center gap-2 text-gray-600">
+                <span className={`h-2 w-2 rounded-full ${dot}`} />
+                {stage}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <figcaption className="mt-2 text-center text-xs text-gray-600">{t('home.exemple')}</figcaption>
+    </figure>
+  );
+}
 
 export default function HomePage() {
   const router = useRouter();
   const { isAuthenticated, isLoading } = useAuth();
 
   useEffect(() => {
-    // Si l'utilisateur est déjà connecté, rediriger vers /leads
     if (!isLoading && isAuthenticated) {
       router.push('/leads');
     }
   }, [isAuthenticated, isLoading, router]);
 
-  const features = [
-    {
-      icon: FunnelIcon,
-      title: t('home.pipelineKanban'),
-      description: t('home.visualisezGerezLeadsTableauKanban'),
-      color: 'brand',
-    },
-    {
-      icon: UserGroupIcon,
-      title: t('home.gestionMultiTenant'),
-      description: t('home.separationCompleteDonneesOrganisationSecurite'),
-      color: 'secondary',
-    },
-    {
-      icon: ClipboardDocumentCheckIcon,
-      title: t('home.tachesRappels'),
-      description: t('home.organisezActionsTachesAssigneesRappels'),
-      color: 'brand',
-    },
-    {
-      icon: ChartBarIcon,
-      title: t('home.analysesStatistiques'),
-      description: t('home.suivezPerformancesTableauxBordMetriques'),
-      color: 'secondary',
-    },
-    {
-      icon: DocumentArrowUpIcon,
-      title: t('home.importLeads'),
-      description: t('home.importezLeadsMasseDepuisFichiers'),
-      color: 'brand',
-    },
-    {
-      icon: ArrowTrendingUpIcon,
-      title: t('home.conversionOptimisee'),
-      description: t('home.augmentezTauxConversionSuiviIntelligent'),
-      color: 'secondary',
-    },
-  ];
-
-  const benefits = [
-    {
-      icon: ClockIcon,
-      title: t('home.gainTemps'),
-      description: t('home.automatisezProcessusConcentrezCompteVraiment'),
-    },
-    {
-      icon: ShieldCheckIcon,
-      title: t('home.securiteRenforcee'),
-      description: t('home.architectureMultiTenantIsolationComplete'),
-    },
-    {
-      icon: ArrowTrendingUpIcon,
-      title: t('home.croissanceMesurable'),
-      description: t('home.suivezKpisOptimisezStrategiesCommerciales'),
-    },
+  const steps = [
+    { title: t('home.etape1'), how: t('home.etape1Comment') },
+    { title: t('home.etape2'), how: t('home.etape2Comment') },
+    { title: t('home.etape3'), how: t('home.etape3Comment') },
   ];
 
   return (
-    <div className="min-h-screen bg-white">
-      {/* Navigation */}
-      <nav className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Logo markClassName="sm:h-10 sm:w-10" wordClassName="max-[359px]:h-7 sm:h-10" />
-            <div className="flex items-center space-x-1 sm:space-x-4">
-              <LanguageSelector showFlag={false} className="max-sm:[&>button>span]:hidden" />
-              <Link
-                href="/login"
-                className="hidden text-gray-700 hover:text-brand-600 font-medium transition-colors sm:inline"
-              >
-                {t('home.connexion')}
-              </Link>
-              <Button
-                onClick={() => router.push('/register')}
-                className="bg-brand-500 hover:bg-brand-600 text-white shadow-md hover:shadow-lg transition-all"
-              >
-                {t('home.commencer')}
-              </Button>
-            </div>
-          </div>
+    <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-4 sm:px-6">
+      <header className="flex h-16 items-center justify-between gap-2">
+        <Logo />
+        <div className="flex items-center gap-1 sm:gap-3">
+          <LanguageSelector showFlag={false} />
+          <Link href="/login" className={buttonVariants({ variant: 'ghost', className: 'px-2 sm:px-4' })}>{t('home.connexion')}</Link>
         </div>
-      </nav>
+      </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-brand-50 via-white to-secondary-50">
-        <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-32">
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 mb-6 px-4 py-2 bg-brand-100 text-brand-700 rounded-full text-sm font-semibold">
-              <SparklesIcon className="w-4 h-4" />
-              <span>{t('home.solutionCrmModerne')}</span>
-            </div>
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold text-gray-900 mb-6 leading-tight">
-              {t('home.gerezLeads')}
-              <span className="block pb-2 bg-gradient-to-r from-brand-600 to-brand-700 bg-clip-text text-transparent">
-                {t('home.intelligenceSimplicite')}
-              </span>
+      <main className="flex flex-1 flex-col justify-center gap-14 py-10">
+        <div className="grid items-center gap-12 lg:grid-cols-2">
+          <div>
+            <h1 className="text-balance text-4xl font-bold leading-[1.1] tracking-tight text-gray-900 sm:text-5xl lg:text-6xl">
+              {t('home.titre')}
             </h1>
-            <p className="text-xl md:text-2xl text-gray-600 mb-10 max-w-3xl mx-auto leading-relaxed">
-              {t('home.plateformeGestionLeadsMultiTenant')}
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-              <Button
-                onClick={() => router.push('/register')}
-                size="lg"
-                className="bg-brand-500 hover:bg-brand-600 text-white px-8 py-6 text-lg font-semibold shadow-lg hover:shadow-xl transition-all transform hover:scale-105"
-              >
-                {t('home.creerCompteGratuit')}
-              </Button>
-              <Button
-                onClick={() => router.push('/login')}
-                size="lg"
-                variant="outline"
-                className="border-2 border-brand-500 text-brand-600 hover:bg-brand-50 px-8 py-6 text-lg font-semibold transition-all"
-              >
-                {t('login.seConnecter')}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              {t('home.fonctionnalitesPuissantes')}
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              {t('home.toutDontAvezBesoinGerer')}
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {features.map((feature, index) => {
-              const Icon = feature.icon;
-              const isBrand = feature.color === 'brand';
-              return (
-                <div
-                  key={index}
-                  className="group p-8 rounded-2xl bg-gradient-to-br from-white to-gray-50 border border-gray-200 hover:border-brand-300 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-2"
-                >
-                  <div
-                    className={`w-14 h-14 rounded-xl flex items-center justify-center mb-4 ${
-                      isBrand
-                        ? 'bg-brand-100 text-brand-600 group-hover:bg-brand-500 group-hover:text-white'
-                        : 'bg-secondary-100 text-secondary-600 group-hover:bg-secondary-500 group-hover:text-white'
-                    } transition-all duration-300`}
-                  >
-                    <Icon className="w-7 h-7" />
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">{feature.title}</h3>
-                  <p className="text-gray-600 leading-relaxed">{feature.description}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Benefits Section */}
-      <section className="py-24 bg-gradient-to-br from-brand-50 to-secondary-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              {t('home.pourquoiChoisirRelansly')}
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              {t('home.solutionConcueEquipesVeulentExceller')}
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {benefits.map((benefit, index) => {
-              const Icon = benefit.icon;
-              return (
-                <div
-                  key={index}
-                  className="text-center p-8 bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300"
-                >
-                  <div className="w-16 h-16 mx-auto mb-6 bg-gradient-to-br from-brand-500 to-brand-600 rounded-2xl flex items-center justify-center shadow-lg">
-                    <Icon className="w-8 h-8 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-gray-900 mb-4">{benefit.title}</h3>
-                  <p className="text-gray-600 leading-relaxed">{benefit.description}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-24 bg-gradient-to-r from-brand-600 to-brand-700">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
-            {t('home.pretTransformerGestionLeads')}
-          </h2>
-          <p className="text-xl text-brand-100 mb-10 max-w-2xl mx-auto">
-            {t('home.rejoignezEquipesUtilisentRelanslyOptimiser')}
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button
-              onClick={() => router.push('/register')}
-              size="lg"
-              className="bg-white text-brand-600 hover:bg-gray-100 px-8 py-6 text-lg font-semibold shadow-xl hover:shadow-2xl transition-all transform hover:scale-105"
-            >
+            <p className="mt-5 max-w-md text-lg text-gray-600">{t('home.sousTitre')}</p>
+            <Link href="/register" className={buttonVariants({ className: 'mt-8 h-12 px-6 text-base' })}>
               {t('home.creerCompteGratuit')}
-            </Button>
-            <Button
-              onClick={() => router.push('/login')}
-              size="lg"
-              variant="outline"
-              className="border-2 border-white bg-transparent text-white hover:bg-white/10 hover:text-white px-8 py-6 text-lg font-semibold transition-all"
-            >
-              {t('login.seConnecter')}
-            </Button>
+            </Link>
           </div>
+          <Example />
         </div>
-      </section>
 
-      {/* Footer */}
-      <footer className="bg-gray-900 text-gray-400 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row justify-between items-center">
-            <Logo className="mb-4 text-white md:mb-0" />
-            <Image unoptimized src={`/badge-${getLanguage()}.svg`} alt={t('home.sloganRelansly')} width={208} height={208} className="mb-4 md:mb-0" />
-            <div className="text-sm">
-              {t('home.relanslyTousDroitsReserves', { getFullYear: new Date().getFullYear() })}
-            </div>
-          </div>
-        </div>
+        <ol className="grid gap-6 border-t border-gray-200 pt-8 sm:grid-cols-3">
+          {steps.map(({ title, how }, index) => (
+            <li key={title} className="flex gap-3">
+              <span className="text-lg font-bold text-brand-700" aria-hidden="true">{index + 1}</span>
+              <div>
+                <h2 className="font-semibold leading-7 text-gray-900">{title}</h2>
+                <p className="text-sm text-gray-600">{how}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </main>
+
+      <footer className="flex items-center justify-between gap-4 border-t border-gray-200 py-4 text-sm text-gray-600">
+        <span>{t('home.relanslyTousDroitsReserves', { getFullYear: new Date().getFullYear() })}</span>
+        <Image unoptimized src={`/badge-${getLanguage()}.svg`} alt={t('home.sloganRelansly')} width={72} height={72} />
       </footer>
     </div>
   );

@@ -3,14 +3,18 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
+import { Page } from '@/components/layout/Page';
+import { SettingsNav } from '@/components/layout/SettingsNav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { stagesApi } from '@/lib/api';
 import { DeleteStageDialog } from '@/components/kanban/DeleteStageDialog';
 import { stageKeys } from '@/hooks/useLeads';
 import type { Stage } from '@/types/lead';
 import { useToast } from '@/hooks/useToast';
 import { t } from '@/lib/i18nScreens';
+import { stageColor } from '@/lib/stageColor';
 
 export default function StagesManagementPage() {
   const toast = useToast();
@@ -66,47 +70,50 @@ export default function StagesManagementPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t('common.etapesPipeline')}</h1>
-          <p className="text-sm text-gray-600">{t('stages.etapesViennentOrganisation')}</p>
+    <>
+      <SettingsNav />
+      <Page title={t('common.etapesPipeline')}>
+        <div className="space-y-4">
+          {loading && stages.length === 0 && <Skeleton className="h-64 w-full" />}
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+
+          {stages.length > 0 && (
+            <ol className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white">
+              {stages.map((stage) => (
+                <li key={stage.id} className="flex items-center gap-3 px-3 py-2 sm:px-4">
+                  <span className="h-3 w-3 flex-shrink-0 rounded-full" style={{ backgroundColor: stageColor(stage) }} aria-hidden="true" />
+                  <Input
+                    key={stage.name}
+                    aria-label={t('stages.nomEtape', { name: stage.name })}
+                    defaultValue={stage.name}
+                    className="border-transparent font-medium hover:border-gray-300 focus:border-gray-300"
+                    onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+                    onBlur={(event) => void renameStage(stage, event.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t('stages.supprimerEtape', { name: stage.name })}
+                    title={t('common.delete')}
+                    onClick={() => setStageToDelete(stage)}
+                  >
+                    <Trash2 className="h-4 w-4 text-gray-500" aria-hidden="true" />
+                  </Button>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void createStage(); }}>
+            <Input value={name} onChange={(event) => setName(event.target.value)} aria-label={t('stages.nouvelleEtape')} placeholder={t('stages.nouvelleEtape')} />
+            <Button type="submit" variant="outline" disabled={!name.trim()}>{t('common.add')}</Button>
+          </form>
         </div>
-
-        <div className="flex gap-2">
-          <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={t('stages.nouvelleEtape')} />
-          <Button type="button" onClick={() => void createStage()}>{t('common.add')}</Button>
-        </div>
-
-        {loading && <p className="text-sm text-gray-600">{t('stages.chargementEtapes')}</p>}
-        {error && <p className="text-sm text-red-600">{error}</p>}
-
-        <ul className="space-y-2">
-          {stages.map((stage) => (
-            <li key={stage.id} className="flex items-center gap-3 rounded-md border border-gray-200 bg-white p-3">
-              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: stage.color || '#3B82F6' }} />
-              <Input
-                defaultValue={stage.name}
-                onBlur={(event) => void renameStage(stage, event.target.value)}
-              />
-              <span className="whitespace-nowrap text-xs text-gray-500">{t('stages.ordre', { order: stage.order })}</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={t('stages.supprimerEtape', { name: stage.name })}
-                title={t('common.delete')}
-                onClick={() => setStageToDelete(stage)}
-              >
-                <Trash2 className="h-4 w-4 text-red-600" aria-hidden="true" />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </div>
+      </Page>
       {stageToDelete && (
         <DeleteStageDialog stage={stageToDelete} onClose={() => setStageToDelete(null)} onDeleted={() => void loadStages()} />
       )}
-    </div>
+    </>
   );
 }
