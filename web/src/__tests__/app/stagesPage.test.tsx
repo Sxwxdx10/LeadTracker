@@ -1,6 +1,6 @@
 import { AxiosError, AxiosResponse } from 'axios'
 import userEvent from '@testing-library/user-event'
-import { render, screen, waitFor, within } from '@/__tests__/utils/test-utils'
+import { act, render, screen, waitFor, within } from '@/__tests__/utils/test-utils'
 import StagesManagementPage from '@/app/settings/stages/page'
 import { ToastProvider } from '@/components/ui/toast'
 import apiClient, { leadsApi, stagesApi } from '@/lib/api'
@@ -105,5 +105,50 @@ describe('deleting a stage', () => {
 
     expect(await dialog.findByText(/Déplacez-les d'abord vers une autre étape/)).toBeInTheDocument()
     expect(dialog.queryByRole('button', { name: /Continuer|Supprimer/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('adding a stage', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it('opens the field only when the list is there', async () => {
+    let answer: (stages: unknown[]) => void = () => {}
+    getStages.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    render(<ToastProvider><StagesManagementPage /></ToastProvider>)
+    expect(screen.getByPlaceholderText('Nouvelle étape')).toBeDisabled()
+
+    answer([stage('s1', 'Nouveau', 1)])
+    await waitFor(() => expect(screen.getByPlaceholderText('Nouvelle étape')).toBeEnabled())
+  })
+
+  it('opens the field when the list could not be loaded', async () => {
+    getStages.mockRejectedValue(new Error('no answer'))
+    render(<ToastProvider><StagesManagementPage /></ToastProvider>)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Nouvelle étape')).toBeEnabled()
+  })
+
+  it('keeps the new stage when an older list arrives last', async () => {
+    const before = [stage('s1', 'Nouveau', 1)]
+    getStages.mockResolvedValueOnce(before)
+    ;(stagesApi.updateStage as jest.Mock).mockResolvedValue({})
+    ;(stagesApi.createStage as jest.Mock).mockResolvedValue({})
+    const user = userEvent.setup()
+    render(<ToastProvider><StagesManagementPage /></ToastProvider>)
+    const name = await screen.findByDisplayValue('Nouveau')
+
+    // Renaming asks for the list again, and that answer is late
+    let lateAnswer: (stages: unknown[]) => void = () => {}
+    getStages.mockReturnValueOnce(new Promise((resolve) => { lateAnswer = resolve }))
+    await user.type(name, ' lead{Enter}')
+    await waitFor(() => expect(getStages).toHaveBeenCalledTimes(2))
+
+    getStages.mockResolvedValueOnce([...before, stage('s2', 'Démo', 2)])
+    await user.type(screen.getByPlaceholderText('Nouvelle étape'), 'Démo')
+    await user.click(screen.getByRole('button', { name: 'Ajouter' }))
+    expect(await screen.findByDisplayValue('Démo')).toBeInTheDocument()
+
+    await act(async () => lateAnswer(before))
+    expect(screen.getByDisplayValue('Démo')).toBeInTheDocument()
   })
 })
