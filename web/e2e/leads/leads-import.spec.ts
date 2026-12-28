@@ -83,6 +83,7 @@ test.describe('Import a list of leads', () => {
     await expect(page.getByRole('row', { name: /Luc Roy/ })).toContainText('+14385559876');
     await expect(page.getByRole('row', { name: /zoé tremblay/ })).toContainText("même lead qu'à la ligne 1");
     await page.getByRole('button', { name: 'Importer 2 leads' }).click();
+    await expect(page.getByText(/2 leads créés/)).toBeVisible(); // Leaving the page earlier can cancel the import
     await verifyLeadExists(page, 'Zoé Tremblay');
     await expect(page.getByRole('heading', { name: 'Ajoutez vos premiers leads' })).toBeHidden();
   });
