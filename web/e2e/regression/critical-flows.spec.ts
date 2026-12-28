@@ -25,7 +25,7 @@ test.describe('Regression - Critical Flows', () => {
     
     // Step 3: Login again
     await login(page, newUser.email, newUser.password);
-    await expect(page).toHaveURL(/\/(leads|kanban|dashboard)/);
+    await expect(page).toHaveURL('/my-day');
     
     // Step 4: Create Lead
     const created = await createLead(page, testLeads.valid);

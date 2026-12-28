@@ -38,7 +38,7 @@ test.describe('Login', () => {
     await expect(page).toHaveURL(/\/login/);
     
     // Should show error message
-    await expect(page.locator('p.text-red-600')).toHaveText('Adresse email ou mot de passe incorrect.');
+    await expect(page.locator('p.text-red-600')).toHaveText('Adresse courriel ou mot de passe incorrect.');
   });
 
   test('should show validation errors for empty fields', async ({ page }) => {
