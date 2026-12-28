@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { organizationApi } from '@/lib/organization-api';
 import { usersApi } from '@/lib/users-api';
-import { tokenUtils } from '@/lib/auth';
+import { authApi } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import { t } from '@/lib/i18nScreens';
 
@@ -56,7 +56,7 @@ export function DeleteAccountSection({ target, organizationName = '' }: DeleteAc
       } else {
         await usersApi.deleteCurrentUser(password, takesOrganization);
       }
-      tokenUtils.clearTokens();
+      authApi.endDeletedSession();
       setIsDone(true);
     } catch (err) {
       const code = isAxiosError(err) ? err.response?.data?.code : undefined;

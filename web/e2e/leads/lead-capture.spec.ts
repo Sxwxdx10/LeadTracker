@@ -2,8 +2,9 @@ import { test, expect, Page } from '@playwright/test';
 import { login } from '../utils/auth-helpers';
 import { goToLeadsPage, openLeadDetails, verifyLeadExists } from '../utils/lead-helpers';
 
+// Without the viewport, a phone browser lays the page out for a computer and shrinks its text
 const PHONE_STYLE =
-  '<style>body{font:17px/1.6 sans-serif;width:390px;margin:0;padding:16px}h1{font-size:28px;margin:12px 0}p{margin:10px 0}</style>';
+  '<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font:17px/1.6 sans-serif;width:390px;margin:0;padding:16px}h1{font-size:28px;margin:12px 0}p{margin:10px 0}</style>';
 
 /** A picture of the given screen, as a phone takes it. The app then really reads it. */
 async function screenshotOf(page: Page, html: string): Promise<Buffer> {
@@ -40,7 +41,8 @@ test.describe('Capture a lead from a screenshot', () => {
     await expect(page.getByLabel('Nom', { exact: true })).toHaveValue('Martin');
     await expect(page.getByLabel('Courriel')).toHaveValue('ada.martin@example.com');
     await expect(page.getByLabel('Téléphone')).toHaveValue('+33612345678');
-    await expect(page.getByLabel('Texte brut extrait')).toHaveValue(/6 12 34 56 78/);
+    // The whole text, also what is in no field. The reader sees the spaces of the number in some fonts only.
+    await expect(page.getByLabel('Texte brut extrait')).toHaveValue(/message appeler vidéo courriel\s[\s\S]*\+33 ?6 ?12 ?34 ?56 ?78/);
     await page.getByLabel('Courriel').fill(`ada+${suffix}@example.com`);
     await page.getByLabel('Nom', { exact: true }).fill(`Lovelace${suffix}`);
     await expect(page.getByLabel('Titre')).toHaveValue(`Relancer Ada Lovelace${suffix}`);

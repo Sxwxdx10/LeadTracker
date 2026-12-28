@@ -144,7 +144,7 @@ describe('MainLayout', () => {
     mockedUseAuth.mockReturnValue(authValue())
   })
 
-  it('shows children first, then the header after mount for authenticated app pages', async () => {
+  it('shows children first, under the place of the header, then the header after mount for authenticated app pages', async () => {
     render(
       <MainLayout>
         <p>Contenu principal</p>
@@ -152,7 +152,9 @@ describe('MainLayout', () => {
     )
 
     expect(screen.getByText('Contenu principal')).toBeInTheDocument()
+    expect(screen.getByTestId('header-placeholder')).toBeInTheDocument()
     expect(await screen.findByText('Relansly')).toBeInTheDocument()
+    expect(screen.queryByTestId('header-placeholder')).not.toBeInTheDocument()
   })
 
   it('omits the header on authentication pages', async () => {
