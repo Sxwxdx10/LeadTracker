@@ -52,7 +52,7 @@ function LeadsPageContent() {
   });
 
   // Initialize SignalR connection for real-time updates
-  useSignalR();
+  const { isConnected } = useSignalR();
 
   // Filter panel hooks
   const filterPanel = useFilterPanel();
@@ -346,7 +346,7 @@ function LeadsPageContent() {
             />
             </div>
           ) : viewMode === 'kanban' ? (
-            <KanbanBoard leads={boardLeads} stages={stagesData || []} showCustomization={showCustomization} />
+            <KanbanBoard leads={boardLeads} stages={stagesData || []} isConnected={isConnected} showCustomization={showCustomization} />
           ) : viewMode === 'timeline' ? (
             <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
               <TimelineView leads={boardLeads} onLeadClick={(lead) => router.push(`/leads/${lead.id}`)} />

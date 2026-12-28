@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,8 +10,10 @@ import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
 import { t } from '@/lib/i18nScreens';
 import { API_BASE_URL } from '@/lib/apiUrl';
 
+/** Each call opens its own connection and shows its own notifications: one per page is enough. */
 export const useSignalR = () => {
   const connectionRef = useRef<HubConnection | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
   const queryClient = useQueryClient();
   const { organization, isAuthenticated } = useAuth();
 
@@ -44,6 +46,10 @@ export const useSignalR = () => {
           .build();
         // Known before it is started, so that leaving the page meanwhile stops it too
         connectionRef.current = connection;
+
+        connection.onreconnecting(() => { if (!stopped) setIsConnected(false); });
+        connection.onreconnected(() => { if (!stopped) setIsConnected(true); });
+        connection.onclose(() => { if (!stopped) setIsConnected(false); });
 
         // Event handlers
         connection.on('LeadMoved', (lead: KanbanLead) => {
@@ -134,6 +140,8 @@ export const useSignalR = () => {
 
         // Start connection
         await connection.start();
+        if (stopped) return;
+        setIsConnected(true);
         console.log('SignalR Connected');
 
         // Join tenant room
@@ -149,6 +157,7 @@ export const useSignalR = () => {
 
     return () => {
       stopped = true;
+      setIsConnected(false);
       if (connectionRef.current) {
         connectionRef.current.stop();
         console.log('SignalR Disconnected');
@@ -158,6 +167,6 @@ export const useSignalR = () => {
 
   return {
     connection: connectionRef.current,
-    isConnected: connectionRef.current?.state === 'Connected',
+    isConnected,
   };
 };

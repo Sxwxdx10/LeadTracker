@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, DragOverEvent, PointerSensor, useSensor, useSensors, closestCorners, pointerWithin, type CollisionDetection } from '@dnd-kit/core';
 import { useMoveLead, transformLeadToKanbanLead, createVirtualColumns, transformStatsToKanbanMetrics } from '@/hooks/useKanban';
 import { getBoardStageId } from '@/utils/kanbanFilterUtils';
-import { useSignalR } from '@/hooks/useSignalR';
 import { useLeadStats } from '@/hooks/useLeads';
 import { Lead, Stage } from '@/types/lead';
 import { KanbanColumnComponent } from './KanbanColumn';
@@ -23,12 +22,14 @@ interface KanbanBoardProps {
   className?: string;
   leads?: Lead[];
   stages?: Stage[];
+  /** Whether the page receives live updates */
+  isConnected?: boolean;
   /** The size of the cards and columns, above the board */
   showCustomization?: boolean;
 }
 
 
-export function KanbanBoard({ className = '', leads, stages, showCustomization = false }: KanbanBoardProps) {
+export function KanbanBoard({ className = '', leads, stages, isConnected = false, showCustomization = false }: KanbanBoardProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeIds, setActiveIds] = useState<string[]>([]); // Multiple selected cards
   const [overId, setOverId] = useState<string | null>(null);
@@ -74,7 +75,6 @@ export function KanbanBoard({ className = '', leads, stages, showCustomization =
   })() : null;
   
   const moveLeadMutation = useMoveLead();
-  const { isConnected } = useSignalR();
   // Connecting takes a moment: it is not the same as being offline
   const [hasWaited, setHasWaited] = useState(false);
   useEffect(() => {
