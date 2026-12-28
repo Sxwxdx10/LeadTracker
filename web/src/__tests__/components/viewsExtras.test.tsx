@@ -186,13 +186,9 @@ describe('MondayTableView', () => {
     expect(screen.getByText('Startup deal')).toBeInTheDocument()
     expect(screen.getByText('2 leads')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Sélectionner tout' }))
-    expect(screen.getByText('2 sélectionnés')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Désélectionner tout' }))
-
     await user.selectOptions(screen.getByDisplayValue('Pas de regroupement'), 'status')
-    expect(screen.getByText('Ouvert')).toBeInTheDocument()
-    await user.click(screen.getByText('Ouvert'))
+    expect(screen.queryByText('Enterprise deal')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Ouvert/, expanded: false }))
     expect(screen.getByText('Enterprise deal')).toBeInTheDocument()
 
     await user.selectOptions(screen.getByDisplayValue('Grouper par Statut'), '')

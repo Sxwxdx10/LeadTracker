@@ -371,7 +371,7 @@ export function MondayTableView({
                       />
                     ))}
 
-                                        <th className="w-32 border-b border-gray-200 px-3 py-2">
+                    <th className="w-32 border-b border-gray-200 px-3 py-2">
                       <span className="sr-only">{t('common.actions')}</span>
                     </th>
                   </tr>

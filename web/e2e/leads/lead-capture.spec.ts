@@ -89,7 +89,7 @@ test.describe('Capture a lead from a screenshot', () => {
     await verifyLeadExists(page, `Acme ${suffix}`);
     await openLeadDetails(page, `Acme ${suffix}`);
     await page.getByRole('tab', { name: 'Pièces jointes' }).or(page.getByRole('button', { name: 'Pièces jointes', exact: true })).first().click();
-    await expect(page.getByText('Pièces jointes (0)')).toBeVisible();
+    await expect(page.getByText('Aucune pièce jointe')).toBeVisible();
   });
 
   test('a Maps card in English fills the business, its website and its phone, with files from the app only', async ({ page }) => {

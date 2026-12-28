@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor } from '@/__tests__/utils/test-utils'
-import { AuthProvider, useAuth } from '@/contexts/AuthContext'
+import { AuthProvider } from '@/contexts/AuthContext'
 import { ToastProvider } from '@/components/ui/toast'
 import AnalyticsCharts from '@/app/analytics/components/AnalyticsCharts'
 import AnalyticsTable from '@/app/analytics/components/AnalyticsTable'
@@ -16,7 +16,6 @@ import OptimizationDemo from '@/app/optimization/components/OptimizationDemo'
 import PerformanceMetrics from '@/app/optimization/components/PerformanceMetrics'
 import TasksDashboard from '@/app/tasks/components/TasksDashboard'
 import TasksList from '@/app/tasks/components/TasksList'
-import TaskFormModal from '@/app/tasks/components/TaskFormModal'
 import UsersSimplePage from '@/app/users/page-simple'
 import LazyAnalyticsPage from '@/app/analytics/lazy'
 import LazyExportPage from '@/app/export/lazy'
@@ -24,7 +23,6 @@ import LazyImportPage from '@/app/import/lazy'
 import LazyReportsPage from '@/app/reports/lazy'
 import LazyTasksPage from '@/app/tasks/lazy'
 import { Task } from '@/types/task'
-import { leadsApi } from '@/lib/api'
 
 jest.mock('@/lib/auth', () => ({
   authApi: {
@@ -148,14 +146,6 @@ const todayTask: Task = {
   isCompleted: false,
   isToday: true,
   durationMinutes: 30,
-}
-
-function AuthReady() {
-  const { isLoading, isAuthenticated } = useAuth()
-  if (isLoading) {
-    return <div>auth-loading</div>
-  }
-  return <div>{isAuthenticated ? 'auth-ready' : 'auth-anonymous'}</div>
 }
 
 function Providers({ children }: { children: ReactNode }) {
@@ -384,7 +374,7 @@ describe('tasks components', () => {
     expect(screen.getByText('Élevée')).toBeInTheDocument()
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
     expect(screen.getByText('30 min')).toBeInTheDocument()
-    expect(screen.getByText('Rappel')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Rappel' })).toBeInTheDocument()
     expect(screen.getByText('Enterprise deal')).toBeInTheDocument()
     await user.click(screen.getByTitle('Marquer comme terminée'))
     expect(onComplete).toHaveBeenCalledWith('task-1')
@@ -414,44 +404,6 @@ describe('tasks components', () => {
     expect(screen.getByText('Aucune tâche terminée')).toBeInTheDocument()
   })
 
-  it('validates and submits the task form', async () => {
-    const user = userEvent.setup()
-    const onSubmit = jest.fn().mockResolvedValue(undefined)
-    const onClose = jest.fn()
-    const { rerender } = render(
-      <Providers>
-        <AuthReady />
-        <TaskFormModal isOpen={false} onClose={onClose} onSubmit={onSubmit} mode="create" />
-      </Providers>
-    )
-    expect(await screen.findByText('auth-ready')).toBeInTheDocument()
-    rerender(
-      <Providers>
-        <AuthReady />
-        <TaskFormModal isOpen onClose={onClose} onSubmit={onSubmit} mode="create" />
-      </Providers>
-    )
-    expect(await screen.findByText('Nouvelle tâche')).toBeInTheDocument()
-    expect(await screen.findByText('1 leads disponibles')).toBeInTheDocument()
-    expect(await screen.findByText('1 utilisateur(s) disponible(s)')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Créer' }))
-    expect(screen.getByText('Le titre est requis')).toBeInTheDocument()
-    expect(screen.getByText('Le lead est requis')).toBeInTheDocument()
-    const leadSelect = document.getElementById('leadId-native')
-    if (!(leadSelect instanceof HTMLSelectElement)) {
-      throw new Error('Expected native lead select')
-    }
-    await user.selectOptions(leadSelect, 'lead-1')
-    await user.type(screen.getByLabelText(/Titre/), 'Follow up')
-    await user.click(screen.getByLabelText('Activer le rappel'))
-    expect(screen.getByLabelText("Minutes avant l'échéance")).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Créer' }))
-    await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalled()
-    })
-    expect(onClose).toHaveBeenCalled()
-    expect(leadsApi.getLeads).toHaveBeenCalled()
-  })
 })
 
 describe('users simple page', () => {

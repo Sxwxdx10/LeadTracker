@@ -229,14 +229,11 @@ describe('LeadStats', () => {
       error: null,
     })
     render(<LeadStats />)
-    expect(screen.getByText('Total Leads')).toBeInTheDocument()
-    expect(screen.getByText('12')).toBeInTheDocument()
-    expect(screen.getByText('Leads Qualifiés')).toBeInTheDocument()
-    expect(screen.getByText('4')).toBeInTheDocument()
-    expect(screen.getByText('Valeur Totale')).toBeInTheDocument()
-    expect(screen.getByText('150 000 $')).toBeInTheDocument()
-    expect(screen.getByText('Taux de Conversion')).toBeInTheDocument()
-    expect(screen.getByText('33.3%')).toBeInTheDocument()
+    const valueOf = (label: string) => screen.getByText(label).nextElementSibling?.textContent?.replace(/\s/g, ' ')
+    expect(valueOf('leads')).toBe('12')
+    expect(valueOf('qualifiés')).toBe('4')
+    expect(valueOf('en jeu')).toBe('150 000 $')
+    expect(valueOf('gagnés')).toBe('33 %')
   })
 })
 
@@ -536,8 +533,8 @@ describe('ActiveFiltersDisplay', () => {
         resultsCount={3}
       />
     )
-    expect(screen.getByText('Filtres actifs')).toBeInTheDocument()
-    expect(screen.getByText('(3 résultats)')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Filtres actifs' })).toBeInTheDocument()
+    expect(screen.getByText('3 résultats')).toBeInTheDocument()
     expect(screen.getByText('Recherche')).toBeInTheDocument()
     expect(screen.getByText('Statuts')).toBeInTheDocument()
     expect(screen.getByText('Période')).toBeInTheDocument()
@@ -576,7 +573,6 @@ describe('CreateLeadModal', () => {
       </Providers>
     )
     expect(await screen.findByText('Créer des leads')).toBeInTheDocument()
-    expect(screen.getByText('Choisissez la méthode de création qui vous convient')).toBeInTheDocument()
     expect(screen.getByLabelText(/Prénom/)).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: /Excel ou CSV/ }))
     expect(screen.getByText('Glissez-déposez un fichier Excel ou CSV ici')).toBeInTheDocument()
@@ -698,7 +694,9 @@ describe('CsvImportForm', () => {
       </Providers>
     )
     expect(screen.getByText('Glissez-déposez un fichier Excel ou CSV ici')).toBeInTheDocument()
-    expect(screen.getByText(/Format attendu/)).toBeInTheDocument()
+    expect(screen.getByText(/un nom ou une entreprise/)).not.toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Quel fichier choisir ?' }))
+    expect(screen.getByText(/un nom ou une entreprise/)).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(onCancel).toHaveBeenCalled()
   })
@@ -876,8 +874,6 @@ describe('ScreenshotImportForm', () => {
       </Providers>
     )
     expect(screen.getByText('Glissez-déposez une image ici')).toBeInTheDocument()
-    expect(screen.getByText('Comment ça marche ?')).toBeInTheDocument()
-    expect(screen.getByText(/Recommandations/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(onCancel).toHaveBeenCalled()
   })

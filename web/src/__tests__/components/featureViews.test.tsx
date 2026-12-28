@@ -11,7 +11,7 @@ import { TaskList } from '@/components/lead/TaskList'
 import { InviteUserModal } from '@/components/users/InviteUserModal'
 import { KanbanFilters } from '@/components/kanban/KanbanFilters'
 import { LeadFiltersPanel } from '@/components/leads/LeadFiltersPanel'
-import TaskFormModal from '@/app/tasks/components/TaskFormModal'
+import { TaskFormModal } from '@/components/tasks/TaskFormModal'
 import { Lead } from '@/types/lead'
 import { Task } from '@/types/task'
 import { KanbanLead } from '@/types/kanban'
@@ -100,7 +100,7 @@ describe('feature views', () => {
       <Providers>
         <TasksDashboard stats={{ total: 1, completed: 0, inProgress: 1, overdue: 0, today: 1 }} />
         <TasksList tasks={[task]} onEdit={() => undefined} onDelete={() => undefined} onComplete={() => undefined} />
-        <TaskList tasks={[task]} leadId="lead-1" />
+        <TaskList tasks={[task]} onCreate={jest.fn()} onComplete={jest.fn()} onEdit={jest.fn()} onDelete={jest.fn()} />
       </Providers>
     )
     expect(screen.getAllByText('Call Ada').length).toBeGreaterThan(0)
@@ -134,7 +134,6 @@ describe('feature views', () => {
           isOpen
           onClose={() => undefined}
           onSubmit={async () => undefined}
-          mode="create"
         />
       </Providers>
     )

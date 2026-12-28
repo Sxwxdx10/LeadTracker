@@ -91,7 +91,7 @@ test.describe('Leads - CRUD Operations', () => {
       await expect(page.getByText(created.email, { exact: true })).toBeVisible();
       await expect(page.getByText(created.company ?? testLeads.valid.company, { exact: true })).toBeVisible();
       if (created.phone) {
-        await expect(page.getByText(created.phone, { exact: true })).toBeVisible();
+        await expect(page.getByRole('link', { name: '555 123-4567' })).toHaveAttribute('href', `tel:${created.phone}`);
       }
     });
 
@@ -116,12 +116,12 @@ test.describe('Leads - CRUD Operations', () => {
       });
 
       await expect(page.getByText('Updated Company', { exact: true })).toBeVisible();
-      await expect(page.getByText('+15551111111', { exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: '555 111-1111' })).toHaveAttribute('href', 'tel:+15551111111');
     });
 
     test('should cancel lead update', async ({ page }) => {
       await openLeadDetails(page, created.name);
-      await page.click('button:has-text("Modifier"), button:has-text("Edit")');
+      await page.getByRole('link', { name: 'Modifier' }).click();
 
       await page.fill('#company, input[name="company"]', 'Should Not Save');
 
@@ -217,7 +217,7 @@ test.describe('Leads - Pagination', () => {
     await nextButton.scrollIntoViewIfNeeded();
     await expect(nextButton).toBeEnabled();
     await nextButton.click();
-    const currentPage = page.locator('[aria-current="page"]').filter({ visible: true });
+    const currentPage = page.getByRole('navigation', { name: 'Pagination' }).locator('[aria-current="page"]').filter({ visible: true });
     await expect(currentPage).toHaveCount(1);
     await expect(currentPage).toBeVisible();
     await expect(currentPage).toHaveText(/^(2|Page 2 \/ \d+)$/);

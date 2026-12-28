@@ -5,6 +5,8 @@ import StagesManagementPage from '@/app/settings/stages/page'
 import { ToastProvider } from '@/components/ui/toast'
 import apiClient, { leadsApi, stagesApi } from '@/lib/api'
 
+jest.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me', roles: ['Admin'] } }) }))
+jest.mock('next/navigation', () => ({ usePathname: () => '/settings/stages' }))
 jest.mock('@/lib/api', () => ({
   __esModule: true,
   default: { delete: jest.fn() },

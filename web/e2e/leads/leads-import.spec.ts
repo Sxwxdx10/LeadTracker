@@ -62,7 +62,7 @@ test.describe('Import a list of leads', () => {
     await page.getByRole('button', { name: 'Importer 2 leads' }).click();
     await expect(page.getByText('2 leads créés, 2 prochaines étapes créées, 1 doublon ignoré')).toBeVisible();
 
-    for (const [name, day] of [[`Café ${suffix}`, '3 avr. 2030, 23 h 59'], [`Quincaillerie ${suffix}`, '6 mai 2030, 23 h 59']] as const) {
+    for (const [name, day] of [[`Café ${suffix}`, 'mer. 3 avr. 2030'], [`Quincaillerie ${suffix}`, 'lun. 6 mai 2030']] as const) {
       await openLeadDetails(page, name);
       await page.getByRole('tab', { name: 'Tâches' }).or(page.getByRole('button', { name: 'Tâches', exact: true })).first().click();
       await expect(page.getByText(`Relancer ${name}`)).toBeVisible();

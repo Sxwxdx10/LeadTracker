@@ -15,9 +15,16 @@ test('deleting a stage shows its leads, asks twice, and moves them to "Non assig
 
   // The lead goes in the new stage
   await openLeadDetails(page, lead.name);
-  const leadStage = page.getByLabel('Étape du lead');
   const saved = page.waitForResponse((response) => response.request().method() === 'PUT' && response.ok());
-  await leadStage.selectOption({ label: stage });
+  // The steps are side by side, or a list when there is no room for them
+  const step = page.getByRole('group', { name: 'Étapes' }).getByRole('button', { name: stage });
+  const list = page.getByLabel('Étape du lead');
+  await expect(step.or(list).filter({ visible: true }).first()).toBeVisible();
+  if (await list.isVisible()) {
+    await list.selectOption({ label: stage });
+  } else {
+    await step.click();
+  }
   await saved;
 
   const dialog = page.getByRole('dialog');
