@@ -2,8 +2,9 @@ import { test, expect, Page } from '@playwright/test';
 import { login } from '../utils/auth-helpers';
 import { goToLeadsPage, openLeadDetails, verifyLeadExists } from '../utils/lead-helpers';
 
+// Without the viewport, a phone browser lays the page out for a computer and shrinks its text
 const PHONE_STYLE =
-  '<style>body{font:17px/1.6 sans-serif;width:390px;margin:0;padding:16px}h1{font-size:28px;margin:12px 0}p{margin:10px 0}</style>';
+  '<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font:17px/1.6 sans-serif;width:390px;margin:0;padding:16px}h1{font-size:28px;margin:12px 0}p{margin:10px 0}</style>';
 
 /** A picture of the given screen, as a phone takes it. The app then really reads it. */
 async function screenshotOf(page: Page, html: string): Promise<Buffer> {
