@@ -1,10 +1,6 @@
-import { render, screen, within } from '@/__tests__/utils/test-utils'
+import { act, render, screen, within } from '@/__tests__/utils/test-utils'
 import { KanbanBoard } from '@/components/kanban/KanbanBoard'
 import { Lead, Stage } from '@/types/lead'
-
-jest.mock('@/hooks/useSignalR', () => ({
-  useSignalR: () => ({ isConnected: false, connection: null }),
-}))
 
 jest.mock('@/lib/api', () => ({
   leadsApi: {
@@ -53,6 +49,21 @@ describe('KanbanBoard', () => {
     render(<KanbanBoard leads={[lead]} stages={stages} />)
     expect(await screen.findByText('Enterprise deal')).toBeInTheDocument()
     expect(screen.getByText('Nouveau')).toBeInTheDocument()
+  })
+
+  it('says whether the page receives live updates', () => {
+    jest.useFakeTimers()
+    try {
+      const { rerender } = render(<KanbanBoard leads={[lead]} stages={stages} isConnected />)
+      expect(screen.getByText('Temps réel')).toBeInTheDocument()
+
+      rerender(<KanbanBoard leads={[lead]} stages={stages} />)
+      act(() => { jest.advanceTimersByTime(5000) })
+      expect(screen.queryByText('Temps réel')).not.toBeInTheDocument()
+      expect(screen.getByText('Hors ligne')).toBeInTheDocument()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('says what is next with each open lead', () => {

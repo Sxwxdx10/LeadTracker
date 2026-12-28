@@ -47,6 +47,9 @@ const mockConnection = {
   on: jest.fn((event: string, handler: HubHandler) => {
     hubHandlers[event] = handler
   }),
+  onreconnecting: jest.fn(),
+  onreconnected: jest.fn(),
+  onclose: jest.fn(),
   start: jest.fn(),
   invoke: jest.fn(),
   stop: jest.fn(),
@@ -574,6 +577,20 @@ describe('useSignalR', () => {
     })
 
     expect(queryClient.getQueryData(kanbanKeys.board())).toBeUndefined()
+  })
+
+  it('follows the state of the connection', async () => {
+    const { Wrapper } = createWrapper()
+    const { result } = renderHook(() => useSignalR(), { wrapper: Wrapper })
+    expect(result.current.isConnected).toBe(false)
+    await waitFor(() => expect(result.current.isConnected).toBe(true))
+
+    act(() => mockConnection.onreconnecting.mock.calls[0]?.[0]())
+    expect(result.current.isConnected).toBe(false)
+    act(() => mockConnection.onreconnected.mock.calls[0]?.[0]())
+    expect(result.current.isConnected).toBe(true)
+    act(() => mockConnection.onclose.mock.calls[0]?.[0]())
+    expect(result.current.isConnected).toBe(false)
   })
 
   it('toasts when the hub connection fails', async () => {
