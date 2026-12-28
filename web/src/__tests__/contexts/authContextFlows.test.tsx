@@ -242,6 +242,26 @@ describe('AuthContext remaining flows', () => {
     })
     expect(result.current.error).toBe('Compte bloqué')
 
+    // A refusal by the validation of the API, which has no message for people
+    mockedAuthApi.login.mockRejectedValueOnce({
+      response: {
+        status: 400, statusText: 'Bad Request',
+        data: { title: 'One or more validation errors occurred.', errors: { OrganizationDomain: ['The OrganizationDomain field is required.'] } },
+      },
+    })
+    await act(async () => {
+      await expect(result.current.login({ email: 'ada@example.com', password: 'bad' })).rejects.toBeTruthy()
+    })
+    expect(result.current.error).toBe("Relansly n'a pas pu traiter votre demande. Réessayez dans un instant.")
+
+    mockedAuthApi.login.mockRejectedValueOnce({
+      response: { status: 500, statusText: 'Internal Server Error', data: { message: 'An unexpected error occurred' } },
+    })
+    await act(async () => {
+      await expect(result.current.login({ email: 'ada@example.com', password: 'bad' })).rejects.toBeTruthy()
+    })
+    expect(result.current.error).toBe("Relansly n'a pas pu traiter votre demande. Réessayez dans un instant.")
+
     mockedAuthApi.login.mockRejectedValueOnce({ response: { statusText: 'Unauthorized', data: {} } })
     await act(async () => {
       await expect(result.current.login({
@@ -250,7 +270,7 @@ describe('AuthContext remaining flows', () => {
         organizationDomain: 'acme',
       })).rejects.toBeTruthy()
     })
-    expect(result.current.error).toBe('Unauthorized')
+    expect(result.current.error).toBe("Relansly n'a pas pu traiter votre demande. Réessayez dans un instant.")
 
     mockedAuthApi.login.mockRejectedValueOnce({ code: 'ERR_NETWORK' })
     await act(async () => {
@@ -260,7 +280,7 @@ describe('AuthContext remaining flows', () => {
         organizationDomain: 'acme',
       })).rejects.toBeTruthy()
     })
-    expect(result.current.error).toContain('port 8080')
+    expect(result.current.error).toBe('Impossible de joindre Relansly. Vérifiez votre connexion internet, puis réessayez.')
 
     mockedAuthApi.login.mockRejectedValueOnce({ message: 'Network Error' })
     await act(async () => {
@@ -270,7 +290,7 @@ describe('AuthContext remaining flows', () => {
         organizationDomain: 'acme',
       })).rejects.toBeTruthy()
     })
-    expect(result.current.error).toContain('port 8080')
+    expect(result.current.error).toBe('Impossible de joindre Relansly. Vérifiez votre connexion internet, puis réessayez.')
 
     mockedAuthApi.login.mockRejectedValueOnce({ message: 'Délai dépassé' })
     await act(async () => {
@@ -308,19 +328,19 @@ describe('AuthContext remaining flows', () => {
     await act(async () => {
       await expect(result.current.register(registerPayload)).rejects.toBeTruthy()
     })
-    expect(result.current.error).toBe('Conflict')
+    expect(result.current.error).toBe("Relansly n'a pas pu traiter votre demande. Réessayez dans un instant.")
 
     mockedAuthApi.register.mockRejectedValueOnce({ code: 'ERR_NETWORK' })
     await act(async () => {
       await expect(result.current.register(registerPayload)).rejects.toBeTruthy()
     })
-    expect(result.current.error).toContain('Postgres/Redis')
+    expect(result.current.error).toBe('Impossible de joindre Relansly. Vérifiez votre connexion internet, puis réessayez.')
 
     mockedAuthApi.register.mockRejectedValueOnce({ message: 'Network Error' })
     await act(async () => {
       await expect(result.current.register(registerPayload)).rejects.toBeTruthy()
     })
-    expect(result.current.error).toContain('Postgres/Redis')
+    expect(result.current.error).toBe('Impossible de joindre Relansly. Vérifiez votre connexion internet, puis réessayez.')
 
     mockedAuthApi.register.mockRejectedValueOnce({ message: 'Mot de passe trop faible' })
     await act(async () => {
@@ -371,19 +391,19 @@ describe('AuthContext remaining flows', () => {
     await act(async () => {
       await expect(result.current.registerWithInvitation(invitationPayload)).rejects.toBeTruthy()
     })
-    expect(result.current.error).toBe('Gone')
+    expect(result.current.error).toBe("Relansly n'a pas pu traiter votre demande. Réessayez dans un instant.")
 
     mockedAuthApi.registerWithInvitation.mockRejectedValueOnce({ code: 'ERR_NETWORK' })
     await act(async () => {
       await expect(result.current.registerWithInvitation(invitationPayload)).rejects.toBeTruthy()
     })
-    expect(result.current.error).toContain('port 8080')
+    expect(result.current.error).toBe('Impossible de joindre Relansly. Vérifiez votre connexion internet, puis réessayez.')
 
     mockedAuthApi.registerWithInvitation.mockRejectedValueOnce({ message: 'Network Error' })
     await act(async () => {
       await expect(result.current.registerWithInvitation(invitationPayload)).rejects.toBeTruthy()
     })
-    expect(result.current.error).toContain('port 8080')
+    expect(result.current.error).toBe('Impossible de joindre Relansly. Vérifiez votre connexion internet, puis réessayez.')
 
     mockedAuthApi.registerWithInvitation.mockRejectedValueOnce({ message: 'Invitation déjà utilisée' })
     await act(async () => {

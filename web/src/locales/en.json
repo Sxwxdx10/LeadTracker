@@ -1,9 +1,9 @@
 {
   "auth": {
     "erreurConnexion": "Sign-in error",
-    "impossibleJoindreServeurVerifiezApi": "The server could not be reached. Check that the API is running (port 8080).",
+    "serveurInjoignable": "Relansly could not be reached. Check your internet connection, then try again.",
+    "demandeNonTraitee": "Relansly could not process your request. Try again in a moment.",
     "erreurInscription": "Registration error",
-    "impossibleJoindreServeurVerifiezApi2": "The server could not be reached. Check that the API is running (port 8080) and that Postgres/Redis are available.",
     "erreurInscriptionViaInvitation": "Invitation registration error",
     "utilisateur": "User",
     "identifiantsIncorrects": "Wrong email address or password.",
