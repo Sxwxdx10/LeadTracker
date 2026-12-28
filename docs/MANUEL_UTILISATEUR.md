@@ -44,23 +44,15 @@ Relansly est une application web de gestion de leads (prospects) conçue spécia
 
 ### Créer un compte
 
-1. Accédez à la page d'inscription de Relansly
-2. Remplissez le formulaire :
-   - **Email** : Votre adresse email professionnelle
-   - **Mot de passe** : Minimum 8 caractères avec majuscules, minuscules et chiffres
-   - **Prénom et nom** : Votre nom complet
-   - **Nom de l'organisation** : Le nom de votre entreprise/association
-   - **Domaine** : Un identifiant unique pour votre organisation (ex: `mon-entreprise`)
-3. Cliquez sur **"Créer mon compte"**
-4. Vérifiez votre email (un lien de confirmation vous sera envoyé)
-5. Connectez-vous avec vos identifiants
+1. Sur la page d'accueil, cliquez sur **"Commencer"**
+2. Remplissez le formulaire : prénom, nom, nom de l'entreprise, adresse email et mot de passe. Les règles du mot de passe se cochent pendant que vous l'écrivez, et l'œil l'affiche
+3. Cliquez sur **"Créer le compte"** : vous êtes connecté
+
+Ensuite, votre adresse email et votre mot de passe suffisent pour vous connecter.
 
 ### Première connexion
 
-Lors de votre première connexion, vous verrez :
-- Un tableau Kanban vide avec des étapes par défaut
-- Un menu de navigation sur le côté gauche
-- Un bouton **"Créer un lead"** pour commencer
+Tant que vous n'avez aucun lead, la page **Leads** propose toutes les façons d'en ajouter : importer une liste, ajouter à la main, lire une photo, coller un courriel, dicter une note vocale ou lire une feuille Google Sheets. Votre pipeline est juste en dessous, avec ses étapes par défaut.
 
 ### Interface principale
 
@@ -78,25 +70,13 @@ L'interface de Relansly est organisée en plusieurs sections :
 
 #### Méthode 1 : Création manuelle
 
-1. Cliquez sur le bouton **"Créer un lead"** (en haut à droite)
-2. Remplissez le formulaire :
-   - **Informations de base** :
-     - Prénom et nom
-     - Email (obligatoire)
-     - Téléphone
-   - **Entreprise** :
-     - Nom de l'entreprise
-     - Titre du contact
-   - **Commercial** :
-     - Valeur estimée (montant en dollars)
-     - Source du lead (Site web, Référence, Email, etc.)
-     - Statut (Nouveau, Qualifié, Perdu, Gagné)
-     - Étape du pipeline
-     - Assigné à (vous ou un autre membre de l'équipe)
-   - **Notes** : Informations complémentaires
-3. Cliquez sur **"Enregistrer"**
+1. Cliquez sur le bouton **"Nouveau lead"** (en haut à droite)
+2. Entrez un nom ou une entreprise : c'est tout ce qui est obligatoire. Le téléphone s'écrit comme vous voulez, par exemple `514 555-1234`
+3. Au besoin, ouvrez **"Plus de détails"** pour le titre, le poste, la source, la valeur estimée et la probabilité
+4. Choisissez la date où Relansly doit vous rappeler de relancer ce lead, ou décochez la case
+5. Cliquez sur **"Créer le lead"**
 
-#### Méthode 2 : Import CSV
+#### Méthode 2 : Importer une liste Excel ou CSV
 
 Voir la section [Import et export](#import-et-export)
 
@@ -317,20 +297,20 @@ Sélectionnez la période à analyser :
 
 ## Import et export
 
-### Importer des leads depuis un CSV
+### Importer une liste Excel ou CSV
 
-1. Dans **Leads**, cliquez sur **"Nouveau lead"**, puis sur l'onglet **CSV**
-2. Déposez votre fichier ou cliquez pour le choisir : l'aperçu s'affiche
+1. Dans **Leads**, cliquez sur **"Nouveau lead"**, puis sur l'onglet **Excel ou CSV**
+2. Déposez votre fichier (.xlsx, .xls ou .csv), ou copiez les cellules de votre tableur et collez-les dans la case : l'aperçu s'affiche
 3. Vérifiez les noms, les montants et les erreurs, indiquées avec leur numéro de ligne
 4. Cliquez sur **"Importer"** : seules les lignes valides sont importées
 
 #### Format du fichier
 
-La première ligne contient les en-têtes, en français ou en anglais. Relansly trouve lui-même les colonnes et le séparateur (virgule, point-virgule ou tabulation), et lit les accents d'un fichier enregistré par Excel.
+La première ligne peut contenir les titres des colonnes, en français ou en anglais. Sans titres, Relansly devine les colonnes d'après leur contenu, et vous corrigez au besoin. Dans un fichier Excel, la première feuille qui contient des données est lue.
 
 Chaque ligne doit contenir :
 - **Courriel** ou **Téléphone**
-- **Entreprise**, ou bien **Prénom** et **Nom**
+- **Entreprise**, **Prénom**, **Nom** ou **Nom complet** : un seul suffit
 
 Colonnes optionnelles :
 - **Titre** (poste)
@@ -339,7 +319,7 @@ Colonnes optionnelles :
 - **Source**
 - **Notes**
 
-Une ligne en erreur n'est pas importée, et son numéro est affiché. Un courriel déjà présent dans vos leads, ou plus haut dans le fichier, est un doublon : sa ligne est ignorée. Si l'import est interrompu, aucun lead n'est enregistré et vous pouvez recommencer avec le même fichier.
+Une ligne en erreur n'est pas importée, et son numéro est affiché. Un lead déjà présent dans vos leads, ou plus haut dans le fichier, est un doublon : sa ligne est ignorée. Relansly le reconnaît à son courriel ou, sans courriel, à son téléphone et à son nom. Si l'import est interrompu, aucun lead n'est enregistré et vous pouvez recommencer avec le même fichier.
 
 #### Exemple de CSV
 
@@ -482,7 +462,7 @@ R: Oui, chaque organisation a son propre espace isolé. Vos données ne sont acc
 R: Oui, Relansly est une application web responsive qui fonctionne sur mobile, tablette et ordinateur.
 
 **Q: Puis-je synchroniser mes données avec d'autres outils ?**  
-R: Actuellement, Relansly supporte l'import/export CSV. Les intégrations avec d'autres outils (Google Sheets, etc.) sont prévues pour une version future.
+R: Relansly importe les fichiers Excel et CSV, les lignes copiées d'un tableur et les feuilles Google Sheets partagées, et exporte en CSV.
 
 **Q: Que se passe-t-il si j'oublie mon mot de passe ?**  
 R: Cliquez sur "Mot de passe oublié" sur la page de connexion. Vous recevrez un email avec un lien pour réinitialiser votre mot de passe.

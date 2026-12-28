@@ -11,7 +11,7 @@ public class ImportPreviewDto
     public int ValidRows { get; set; }
 
     /// <summary>
-    /// Valid rows whose email is already in the leads, or higher in the file
+    /// Valid rows already in the leads, or higher in the file: same email, or same phone number and name without one
     /// </summary>
     public int DuplicateRows { get; set; }
 
@@ -121,10 +121,10 @@ public class ImportRowDto
     public List<string> ValidationErrors { get; set; } = new();
     public List<ImportProblemDto> Problems { get; set; } = new();
 
-    /// <summary>The email is already in the leads, or higher in the file</summary>
+    /// <summary>The lead is already saved, or higher in the file: same email, or same phone number and name without one</summary>
     public bool IsDuplicate { get; set; }
 
-    /// <summary>The row of the file with the same email. Null when a lead already has it.</summary>
+    /// <summary>The row of the file with the same lead. Null when it is already saved.</summary>
     public int? DuplicateOfRow { get; set; }
 }
 

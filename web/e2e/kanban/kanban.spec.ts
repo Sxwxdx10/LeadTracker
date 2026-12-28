@@ -102,7 +102,8 @@ test.describe('Kanban Board', () => {
   });
 
   test('should display kanban metrics', async ({ page }) => {
-    // Look for metrics/stats section
+    // Hidden until they are asked for
+    await page.getByRole('button', { name: 'Métriques' }).click();
     await expect(page.getByRole('heading', { name: 'Métriques du Pipeline' })).toBeVisible();
   });
 

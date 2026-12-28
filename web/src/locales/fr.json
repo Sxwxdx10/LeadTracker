@@ -5,7 +5,11 @@
     "erreurInscription": "Erreur d'inscription",
     "impossibleJoindreServeurVerifiezApi2": "Impossible de joindre le serveur. Vérifiez que l'API est démarrée (port 8080) et que Postgres/Redis sont disponibles.",
     "erreurInscriptionViaInvitation": "Erreur d'inscription via invitation",
-    "utilisateur": "Utilisateur"
+    "utilisateur": "Utilisateur",
+    "identifiantsIncorrects": "Adresse email ou mot de passe incorrect.",
+    "compteVerrouille": "Trop d'essais : ce compte est bloqué pour quelques minutes. Réessayez plus tard ou réinitialisez votre mot de passe.",
+    "compteExistant": "Un compte existe déjà avec cette adresse email. Connectez-vous, ou réinitialisez votre mot de passe.",
+    "tropTentatives": "Trop d'essais en peu de temps. Réessayez dans une minute."
   },
   "login": {
     "retourPageAccueil": "Retour à la page d'accueil",
@@ -22,7 +26,9 @@
     "demoCorp": "demo-corp",
     "identifiantOrganisationExDemoCorp": "L'identifiant de votre organisation (ex: demo-corp)",
     "seConnecter": "Se connecter",
-    "libelleMotPasse": "Mot de passe"
+    "libelleMotPasse": "Mot de passe",
+    "afficherMotPasse": "Afficher le mot de passe",
+    "masquerMotPasse": "Masquer le mot de passe"
   },
   "ui": {
     "continuer": "Continuer",

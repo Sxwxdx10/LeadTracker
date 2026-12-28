@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { toast } from 'react-hot-toast';
+import { missingPasswordRules } from '@/lib/password';
 import { t } from '@/lib/i18nScreens';
 
 function ResetPasswordForm() {
@@ -49,29 +50,6 @@ function ResetPasswordForm() {
     }));
   }, [searchParams]);
 
-  // Validation de la force du mot de passe
-  const validatePasswordStrength = (password: string): string[] => {
-    const errors: string[] = [];
-    
-    if (password.length < 8) {
-      errors.push(t('resetPassword.moins8Caracteres'));
-    }
-    if (!/[A-Z]/.test(password)) {
-      errors.push(t('resetPassword.moinsMajuscule'));
-    }
-    if (!/[a-z]/.test(password)) {
-      errors.push(t('resetPassword.moinsMinuscule'));
-    }
-    if (!/\d/.test(password)) {
-      errors.push(t('resetPassword.moinsChiffre'));
-    }
-    if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
-      errors.push(t('resetPassword.moinsCaractereSpecial'));
-    }
-    
-    return errors;
-  };
-
   // Validation côté client
   const validateForm = (): boolean => {
     const errors: typeof formErrors = {};
@@ -87,7 +65,7 @@ function ResetPasswordForm() {
     if (!formData.newPassword.trim()) {
       errors.newPassword = t('resetPassword.nouveauMotPasseRequis');
     } else {
-      const strengthErrors = validatePasswordStrength(formData.newPassword);
+      const strengthErrors = missingPasswordRules(formData.newPassword);
       if (strengthErrors.length > 0) {
         errors.newPassword = t('resetPassword.motPasseTropFaible', { strengthErrors: strengthErrors.join(', ') });
       }

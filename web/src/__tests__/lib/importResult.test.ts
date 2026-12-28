@@ -31,8 +31,8 @@ describe('describeImport', () => {
 describe('describeProblem', () => {
   const problems: [ImportProblem, string, string][] = [
     [{ code: 'contactRequired' }, 'Il manque un courriel ou un téléphone', 'An email or a phone number is missing'],
-    [{ code: 'nameRequired', column: 'Nom' }, "« Nom » est vide, et la ligne n'a pas d'entreprise", '"Nom" is empty, and the row has no company'],
-    [{ code: 'nameRequired' }, "Aucune colonne ne donne le nom complet ou l'entreprise", 'No column gives the full name or the company'],
+    [{ code: 'nameRequired', column: 'Nom' }, 'Il manque un nom ou une entreprise', 'A name or a company is missing'],
+    [{ code: 'nameRequired' }, "Aucune colonne ne donne le nom ou l'entreprise", 'No column gives the name or the company'],
     [{ code: 'emailInvalid', column: 'Mail', value: 'x' }, "Mail : « x » n'est pas une adresse courriel", 'Mail: "x" is not an email address'],
     [{ code: 'amountInvalid', column: 'Prix', value: 'x' }, "Prix : « x » n'est pas un montant", 'Prix: "x" is not an amount'],
     [{ code: 'probabilityInvalid', column: 'P', value: '200' }, "P : « 200 » n'est pas un nombre entier de 0 à 100", 'P: "200" is not a whole number from 0 to 100'],

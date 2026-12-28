@@ -21,14 +21,14 @@ export const transformLeadToKanbanLead = (lead: Lead): KanbanLead => {
   return {
     id: lead.id,
     title: lead.title,
-    contactName: `${lead.firstName} ${lead.lastName}`,
+    contactName: [lead.firstName, lead.lastName].filter(Boolean).join(' '),
     company: lead.company || '',
     email: lead.email || '',
     phoneNumber: lead.phoneNumber || '',
     estimatedValue: lead.estimatedValue || 0,
     probability: lead.probability || 0,
     expectedCloseDate: lead.expectedCloseDate || '',
-    lastContactedAt: lead.updatedAt, // Use updatedAt as fallback
+    ...(lead.lastContactedAt && { lastContactedAt: lead.lastContactedAt }),
     status: lead.status,
     stageId: lead.stageId || '',
     stageName: lead.stage?.name,

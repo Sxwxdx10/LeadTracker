@@ -17,6 +17,7 @@ const showDate = (date: string) => new Date(`${date}T00:00`).toLocaleDateString(
 
 /** What a column of the file can fill, and how the preview shows it */
 const FIELDS: { name: ImportField; readonly label: string; show: (row: ImportRow) => React.ReactNode }[] = [
+  { name: 'fullname', get label() { return t('leads.nomComplet'); }, show: (row) => [row.firstName, row.lastName].filter(Boolean).join(' ') },
   { name: 'firstname', get label() { return t('common.prenom2'); }, show: (row) => row.firstName },
   { name: 'lastname', get label() { return t('common.nom'); }, show: (row) => row.lastName },
   { name: 'company', get label() { return t('leads.societe'); }, show: (row) => row.company },
@@ -51,7 +52,7 @@ interface ImportReviewProps {
 }
 
 /**
- * The last step of a CSV or Google Sheets import: what each column fills, the rows that will be created or
+ * The last step of an Excel, CSV or Google Sheets import: what each column fills, the rows that will be created or
  * skipped, and the next step of the leads. Nothing is saved before the user confirms.
  */
 export function ImportReview({ firstPreview, loadPreview, runImport, restart, onImported, onCancel }: ImportReviewProps) {

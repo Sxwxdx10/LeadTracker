@@ -59,7 +59,7 @@ export function KanbanBoard({ className = '', leads, stages }: KanbanBoardProps)
   const { data: leadStats } = useLeadStats();
   
   // Get customization settings with defaults
-  const showMetrics = customization.showMetrics ?? true;
+  const showMetrics = customization.showMetrics ?? false;
   const cardSize = customization.cardSize ?? 'medium';
   const columnWidth = customization.columnWidth ?? 320;
   const colorScheme = customization.colorScheme ?? 'default';

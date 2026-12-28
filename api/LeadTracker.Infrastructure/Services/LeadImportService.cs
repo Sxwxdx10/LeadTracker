@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using LeadTracker.Core;
 using LeadTracker.Core.DTOs;
 using LeadTracker.Core.Entities;
 using LeadTracker.Core.Services;
@@ -45,7 +46,7 @@ public class LeadImportService : ILeadImportService
         try
         {
             var file = await ReadFileAsync(fileStream, mapping);
-            var rows = file.Rows.Select((row, index) => MapToImportRow(row, index + (mapping.SkipFirstRow ? 2 : 1), mapping)).ToList();
+            var rows = file.Rows.Select(row => MapToImportRow(row.Values, row.Number, mapping)).ToList();
             var valid = rows.Where(row => row.IsValid).ToList();
             await FindDuplicatesAsync(valid);
 
@@ -59,7 +60,7 @@ public class LeadImportService : ILeadImportService
             {
                 Name = header,
                 Field = mapping.ColumnMapping.TryGetValue(header, out var field) && field.Length > 0 ? field.ToLowerInvariant() : null,
-                Sample = file.Rows.Select(row => row[header]).FirstOrDefault(value => value.Length > 0)
+                Sample = file.Rows.Select(row => row.Values[header]).FirstOrDefault(value => value.Length > 0)
             }).Where(column => column.Sample != null || !column.Name.StartsWith('#')).ToList();
 
             var numericDates = NextStepDates(file, mapping).Where(ImportedDate.IsNumeric).ToList();
@@ -77,7 +78,7 @@ public class LeadImportService : ILeadImportService
             if (preview.DuplicateRows > 0)
             {
                 var plural = preview.DuplicateRows > 1 ? "s" : "";
-                preview.Warnings.Add($"{preview.DuplicateRows} doublon{plural} : courriel déjà présent dans vos leads ou plus haut dans le fichier"
+                preview.Warnings.Add($"{preview.DuplicateRows} doublon{plural} : déjà dans vos leads ou plus haut dans le fichier"
                     + (mapping.SkipDuplicates ? $", ligne{plural} ignorée{plural} à l'import" : ""));
             }
         }
@@ -105,7 +106,7 @@ public class LeadImportService : ILeadImportService
             try
             {
                 var file = await ReadFileAsync(fileStream, mapping);
-                return file.Rows.Select((row, index) => ToLine(row, index + (mapping.SkipFirstRow ? 2 : 1), source, mapping, timeZone)).ToList();
+                return file.Rows.Select(row => ToLine(row.Values, row.Number, source, mapping, timeZone)).ToList();
             }
             finally
             {
@@ -206,10 +207,10 @@ public class LeadImportService : ILeadImportService
                 ?? throw new InvalidOperationException("No stages found. Please create at least one stage before importing leads.");
 
             await using var transaction = await _context.Database.BeginTransactionAsync();
-            var knownEmails = skipDuplicates ? await LoadKnownEmailsAsync() : null;
+            var known = skipDuplicates ? await LoadKnownLeadsAsync() : null;
             foreach (var line in lines)
             {
-                await SaveLineAsync(line, defaultStageId.Value, knownEmails, result, tasks);
+                await SaveLineAsync(line, defaultStageId.Value, known, result, tasks);
             }
 
             history.SuccessCount = result.SuccessCount;
@@ -243,12 +244,13 @@ public class LeadImportService : ILeadImportService
         return result;
     }
 
-    private async System.Threading.Tasks.Task SaveLineAsync(ImportLine line, Guid defaultStageId, HashSet<string>? knownEmails, ImportResultDto result, List<TaskResponseDto> tasks)
+    private async System.Threading.Tasks.Task SaveLineAsync(ImportLine line, Guid defaultStageId, HashSet<string>? known, ImportResultDto result, List<TaskResponseDto> tasks)
     {
         var error = line.Error;
         if (line.Lead is { } lead)
         {
-            if (knownEmails != null && IsDuplicate(lead.Email, knownEmails))
+            var identity = IdentityOf(lead.Email, lead.PhoneNumber, lead.FirstName, lead.LastName, lead.Company);
+            if (known != null && identity != null && !known.Add(identity))
             {
                 result.DuplicateCount++;
                 return;
@@ -280,9 +282,9 @@ public class LeadImportService : ILeadImportService
             {
                 _logger.LogWarning(ex, "Row {RowNumber} was refused by the database", line.RowNumber);
                 error = $"Ligne {line.RowNumber}: Les données de cette ligne ne peuvent pas être enregistrées";
-                if (!string.IsNullOrWhiteSpace(lead.Email))
+                if (identity != null)
                 {
-                    knownEmails?.Remove(lead.Email.Trim());
+                    known?.Remove(identity);
                 }
             }
             finally
@@ -304,36 +306,56 @@ public class LeadImportService : ILeadImportService
         await _context.SaveChangesAsync();
     }
 
-    private async Task<HashSet<string>> LoadKnownEmailsAsync()
+    /// <summary>
+    /// What makes two leads the same: the email, else the phone number and the name, since colleagues can share a
+    /// number. Null when a lead has neither.
+    /// </summary>
+    private static string? IdentityOf(string? email, string? phoneNumber, string? firstName, string? lastName, string? company)
     {
-        var emails = await _context.Leads.Where(lead => lead.Email != null && lead.Email != "").Select(lead => lead.Email!).ToListAsync();
-        return new HashSet<string>(emails.Select(email => email.Trim()), StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            return email.Trim().ToLowerInvariant();
+        }
+
+        var digits = string.Concat((phoneNumber ?? string.Empty).Where(char.IsAsciiDigit));
+        if (digits.Length == 0)
+        {
+            return null;
+        }
+
+        var name = $"{firstName} {lastName}".Trim();
+        // +1 514 555 1234 and 514-555-1234 are the same number
+        return $"{(digits.Length > 10 ? digits[^10..] : digits)} {(name.Length > 0 ? name : company?.Trim())}".ToLowerInvariant();
     }
 
-    /// <summary>
-    /// Whether the email belongs to a lead or to an earlier row. If not, it does from now on.
-    /// </summary>
-    private static bool IsDuplicate(string? email, HashSet<string> knownEmails) =>
-        !string.IsNullOrWhiteSpace(email) && !knownEmails.Add(email.Trim());
+    private async Task<HashSet<string>> LoadKnownLeadsAsync()
+    {
+        var leads = await _context.Leads.Select(lead => new { lead.Email, lead.PhoneNumber, lead.FirstName, lead.LastName, lead.Company }).ToListAsync();
+        return leads.Select(lead => IdentityOf(lead.Email, lead.PhoneNumber, lead.FirstName, lead.LastName, lead.Company)).OfType<string>().ToHashSet();
+    }
 
     /// <summary>
     /// Marks the rows the import would find as duplicates, and what they repeat.
     /// </summary>
     private async System.Threading.Tasks.Task FindDuplicatesAsync(List<ImportRowDto> rows)
     {
-        var emailsOfLeads = await LoadKnownEmailsAsync();
-        var emailsOfRows = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (var row in rows.Where(row => !string.IsNullOrWhiteSpace(row.Email)))
+        var known = await LoadKnownLeadsAsync();
+        var rowsOfFile = new Dictionary<string, int>();
+        foreach (var row in rows)
         {
-            var email = row.Email!.Trim();
-            if (emailsOfLeads.Contains(email))
+            if (IdentityOf(row.Email, row.PhoneNumber, row.FirstName, row.LastName, row.Company) is not { } identity)
+            {
+                continue;
+            }
+
+            if (known.Contains(identity))
             {
                 row.IsDuplicate = true;
             }
-            else if (!emailsOfRows.TryAdd(email, row.RowNumber))
+            else if (!rowsOfFile.TryAdd(identity, row.RowNumber))
             {
                 row.IsDuplicate = true;
-                row.DuplicateOfRow = emailsOfRows[email];
+                row.DuplicateOfRow = rowsOfFile[identity];
             }
         }
     }
@@ -516,7 +538,9 @@ public class LeadImportService : ILeadImportService
         var file = await ImportedFile.ReadAsync(fileStream, mapping.Delimiter, mapping.SkipFirstRow);
         if (mapping.ColumnMapping == null || mapping.ColumnMapping.Count == 0)
         {
-            mapping.ColumnMapping = ImportedColumns.Detect(file.Headers);
+            mapping.ColumnMapping = file.HasHeaders
+                ? ImportedColumns.Detect(file.Headers)
+                : ImportedColumns.Guess(file.Headers, file.Rows.ConvertAll(row => row.Values));
         }
 
         mapping.DayFirst ??= ImportedDate.FindDayFirst(NextStepDates(file, mapping)) ?? true;
@@ -526,9 +550,22 @@ public class LeadImportService : ILeadImportService
     private static IEnumerable<string> NextStepDates(ImportedFile file, CsvMappingDto mapping)
     {
         var column = mapping.ColumnMapping.FirstOrDefault(entry => entry.Value.Equals("nextstepdate", StringComparison.OrdinalIgnoreCase)).Key;
-        return column == null ? [] : file.Rows.Select(row => row.GetValueOrDefault(column, string.Empty));
+        return column == null ? [] : file.Rows.Select(row => row.Values.GetValueOrDefault(column, string.Empty));
     }
     
+    /// <summary>"Marie-Ève Côté Roy" and "Côté Roy, Marie-Ève" are the same person.</summary>
+    private static (string FirstName, string LastName) SplitName(string name)
+    {
+        var comma = name.IndexOf(',');
+        if (comma >= 0)
+        {
+            return (name[(comma + 1)..].Trim(), name[..comma].Trim());
+        }
+
+        var space = name.IndexOf(' ');
+        return space < 0 ? (name, string.Empty) : (name[..space], name[(space + 1)..].Trim());
+    }
+
     private ImportRowDto MapToImportRow(Dictionary<string, string> row, int rowNumber, CsvMappingDto mapping)
     {
         var importRow = new ImportRowDto
@@ -557,12 +594,15 @@ public class LeadImportService : ILeadImportService
                     case "lastname":
                         importRow.LastName = value;
                         break;
+                    case "fullname":
+                        (importRow.FirstName, importRow.LastName) = SplitName(value);
+                        break;
                     case "email":
                         importRow.Email = value;
                         break;
                     case "phonenumber":
                     case "phone":
-                        importRow.PhoneNumber = value;
+                        importRow.PhoneNumber = PhoneNumbers.Normalize(value);
                         break;
                     case "company":
                         importRow.Company = value;
@@ -620,7 +660,7 @@ public class LeadImportService : ILeadImportService
         // Validate required fields
         // Rule:
         // - Lead must have at least one contact info: Email OR PhoneNumber
-        // - FirstName/LastName are required only if Company is missing
+        // - A first name, a last name or a company
         var hasEmail = !string.IsNullOrWhiteSpace(importRow.Email);
         var hasPhone = !string.IsNullOrWhiteSpace(importRow.PhoneNumber);
 
@@ -646,16 +686,11 @@ public class LeadImportService : ILeadImportService
         
         if (!hasCompany)
         {
-            if (string.IsNullOrWhiteSpace(importRow.FirstName))
+            // One of the two is enough: many lists only have a first name, or one column for the whole name
+            if (string.IsNullOrWhiteSpace(importRow.FirstName) && string.IsNullOrWhiteSpace(importRow.LastName))
             {
-                var firstNameColumn = GetColumnName("firstname");
-                Refuse($"Ligne {rowNumber}, colonne '{firstNameColumn}': FirstName est requis lorsque Company est vide", "nameRequired", ColumnOf("firstname"));
-            }
-            
-            if (string.IsNullOrWhiteSpace(importRow.LastName))
-            {
-                var lastNameColumn = GetColumnName("lastname");
-                Refuse($"Ligne {rowNumber}, colonne '{lastNameColumn}': LastName est requis lorsque Company est vide", "nameRequired", ColumnOf("lastname"));
+                var nameColumn = ColumnOf("fullname") ?? ColumnOf("lastname") ?? ColumnOf("firstname");
+                Refuse($"Ligne {rowNumber}: Un nom ou une entreprise est requis", "nameRequired", nameColumn);
             }
         }
         

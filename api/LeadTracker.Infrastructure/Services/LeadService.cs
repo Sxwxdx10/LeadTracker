@@ -306,7 +306,7 @@ public class LeadService : ILeadService
         if (updateDto.LastName != null)
             lead.LastName = updateDto.LastName;
         if (updateDto.Email != null)
-            lead.Email = updateDto.Email;
+            lead.Email = updateDto.Email.Length == 0 ? null : updateDto.Email;
         if (updateDto.PhoneNumber != null)
             lead.PhoneNumber = updateDto.PhoneNumber;
         if (updateDto.Website != null)

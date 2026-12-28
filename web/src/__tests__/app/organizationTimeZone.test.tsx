@@ -53,14 +53,14 @@ describe('time zone of the organization', () => {
     jest.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone: 'America/Toronto' } as Intl.ResolvedDateTimeFormatOptions)
     const { container } = render(<RegisterPage />)
     const values: Record<string, string> = {
-      firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.test', organizationName: 'Relansly', organizationDomain: 'relansly',
-      password: 'Test-only-1!', confirmPassword: 'Test-only-1!',
+      firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.test', organizationName: 'Relansly',
+      password: 'Test-only-1!',
     }
     for (const [name, value] of Object.entries(values)) {
       fireEvent.change(container.querySelector(`[name="${name}"]`)!, { target: { name, value } })
     }
     fireEvent.submit(container.querySelector('form')!)
 
-    await waitFor(() => expect(mockRegister).toHaveBeenCalledWith(expect.objectContaining({ ...values, timeZone: 'America/Toronto' })))
+    await waitFor(() => expect(mockRegister).toHaveBeenCalledWith(expect.objectContaining({ ...values, confirmPassword: 'Test-only-1!', timeZone: 'America/Toronto' })))
   })
 })

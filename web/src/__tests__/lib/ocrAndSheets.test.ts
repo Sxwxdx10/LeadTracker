@@ -119,7 +119,7 @@ describe('ocrService', () => {
     expect(validateCapturedLead({ firstName: '  ', company: '' })).toEqual([noName])
     expect(validateCapturedLead({ firstName: 'Ada', email: 'not-an-email' })).toEqual(['Format email invalide'])
     expect(validateCapturedLead({ firstName: 'Ada', phoneNumber: '123' })).toEqual([
-      'Format de téléphone invalide. Format attendu : + et 8 à 15 chiffres',
+      'Numéro de téléphone invalide. Exemple : 514 555-1234',
     ])
   })
 })

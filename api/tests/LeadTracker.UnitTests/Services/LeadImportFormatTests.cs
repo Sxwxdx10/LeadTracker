@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Text;
 using FluentAssertions;
 using LeadTracker.Core.DTOs;
@@ -124,9 +125,7 @@ public class LeadImportFormatTests : TestBase
     [InlineData("Pre\u0301nom", nameof(ImportRowDto.FirstName))]
     [InlineData("FirstName", nameof(ImportRowDto.FirstName))]
     [InlineData("first_name", nameof(ImportRowDto.FirstName))]
-    [InlineData("Nom", nameof(ImportRowDto.LastName))]
     [InlineData("Nom de famille", nameof(ImportRowDto.LastName))]
-    [InlineData("Nom complet", nameof(ImportRowDto.LastName))]
     [InlineData("Last Name", nameof(ImportRowDto.LastName))]
     [InlineData("Nom de l'entreprise", nameof(ImportRowDto.Company))]
     [InlineData("Nom de l’entreprise", nameof(ImportRowDto.Company))]
@@ -173,6 +172,74 @@ public class LeadImportFormatTests : TestBase
             [nameof(row.Probability)] = row.Probability,
         }.Where(entry => entry.Value != null).Select(entry => entry.Key);
         filled.Should().Equal(field == null ? [] : [field]);
+    }
+
+    [Theory]
+    [InlineData("Nom complet", "Zoé Tremblay", "Zoé", "Tremblay")]
+    [InlineData("Nom", "Zoé Tremblay", "Zoé", "Tremblay")]
+    [InlineData("Name", "Marie-Ève Côté Roy", "Marie-Ève", "Côté Roy")]
+    [InlineData("Full Name", "Côté Roy, Marie-Ève", "Marie-Ève", "Côté Roy")]
+    [InlineData("Nom du client", "Zoé", "Zoé", null)]
+    public async Task WholeNameInOneColumn_IsSplit(string header, string written, string first, string? last)
+    {
+        var row = await PreviewOneAsync($"{header};Téléphone\n{written};514 555-1234");
+
+        row.Should().BeEquivalentTo(new { IsValid = true, FirstName = first });
+        (string.IsNullOrEmpty(row.LastName) ? null : row.LastName).Should().Be(last);
+    }
+
+    [Fact]
+    public async Task Nom_BesidePrenom_IsTheFamilyName()
+    {
+        var row = await PreviewOneAsync("Nom;Prénom;Téléphone\nCôté Roy;Zoé;514 555-1234");
+
+        row.Should().BeEquivalentTo(new { FirstName = "Zoé", LastName = "Côté Roy" });
+    }
+
+    [Fact]
+    public async Task PastedCells_WithoutTitles_KeepTheirFirstLead()
+    {
+        var preview = await PreviewAsync("Zoé Tremblay\t514 555-1234\tzoe@example.test\nLuc Roy\t(438) 555-9876\t");
+
+        preview.PreviewRows.Select(row => (row.RowNumber, row.FirstName, row.LastName, row.PhoneNumber, row.IsValid)).Should().Equal(
+            (1, "Zoé", "Tremblay", "+15145551234", true), (2, "Luc", "Roy", "+14385559876", true));
+        preview.Columns.Select(column => (column.Name, column.Field)).Should().Equal(("#1", "fullname"), ("#2", "phonenumber"), ("#3", "email"));
+    }
+
+    [Fact]
+    public async Task LeadsWithoutEmail_AreDuplicates_WhenPhoneAndNameAreTheSame()
+    {
+        var preview = await PreviewAsync("Nom;Téléphone\nZoé Tremblay;514 555-1234\nzoé tremblay;+1 (514) 555-1234\nLuc Roy;514 555-1234");
+
+        preview.PreviewRows.Select(row => row.DuplicateOfRow).Should().Equal(null, 2, null);
+    }
+
+    [Fact]
+    public async Task ExcelFile_IsRead_WhateverItsName()
+    {
+        // 46055 is February 2nd, 2026 for Excel
+        var file = Excel("""
+            <row r="1"><c r="A1" t="inlineStr"><is><t>Nom</t></is></c><c r="B1" t="inlineStr"><is><t>Téléphone</t></is></c><c r="C1" t="inlineStr"><is><t>Montant</t></is></c><c r="D1" t="inlineStr"><is><t>Probabilité</t></is></c><c r="E1" t="inlineStr"><is><t>Date de relance</t></is></c></row>
+            <row r="4"><c r="A4" t="inlineStr"><is><t>Zoé Tremblay</t></is></c><c r="B4"><v>5145551234</v></c><c r="C4"><v>1234.56</v></c><c r="D4" s="1"><v>0.75</v></c><c r="E4" s="2"><v>46055</v></c></row>
+            """);
+
+        var preview = await _import.PreviewCsvImportAsync(file, "leads.csv", new CsvMappingDto());
+
+        preview.Errors.Should().BeEmpty();
+        preview.PreviewRows.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            RowNumber = 4, FirstName = "Zoé", LastName = "Tremblay", PhoneNumber = "+15145551234", EstimatedValue = 1234.56m, Probability = 75,
+            NextStepDate = new DateOnly(2026, 2, 2), IsValid = true
+        });
+    }
+
+    [Fact]
+    public async Task DamagedExcelFile_IsReportedOnce()
+    {
+        var preview = await _import.PreviewCsvImportAsync(new MemoryStream([.. "PK\x03\x04"u8, 1, 2, 3]), "leads.xlsx", new CsvMappingDto());
+
+        preview.PreviewRows.Should().BeEmpty();
+        preview.Errors.Should().ContainSingle().Which.Should().Contain("Excel");
     }
 
     [Fact]
@@ -412,6 +479,31 @@ public class LeadImportFormatTests : TestBase
     {
         CultureInfo.CurrentCulture = _serverLanguage;
         base.Dispose();
+    }
+
+    /// <summary>The smallest workbook Excel would open: style 1 is a percentage, style 2 a date.</summary>
+    private static MemoryStream Excel(string rows)
+    {
+        const string main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        const string relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        const string package = "http://schemas.openxmlformats.org/package/2006";
+        var file = new MemoryStream();
+        using (var zip = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            void Add(string name, string xml)
+            {
+                using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+                writer.Write(xml);
+            }
+
+            Add("_rels/.rels", $"""<Relationships xmlns="{package}/relationships"><Relationship Id="r1" Type="{relationships}/officeDocument" Target="xl/workbook.xml"/></Relationships>""");
+            Add("xl/workbook.xml", $"""<workbook xmlns="{main}" xmlns:r="{relationships}"><sheets><sheet name="Leads" sheetId="1" r:id="r1"/></sheets></workbook>""");
+            Add("xl/_rels/workbook.xml.rels", $"""<Relationships xmlns="{package}/relationships"><Relationship Id="r1" Type="{relationships}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="r2" Type="{relationships}/styles" Target="styles.xml"/></Relationships>""");
+            Add("xl/styles.xml", $"""<styleSheet xmlns="{main}"><cellXfs count="3"><xf numFmtId="0"/><xf numFmtId="9" applyNumberFormat="1"/><xf numFmtId="14" applyNumberFormat="1"/></cellXfs></styleSheet>""");
+            Add("xl/worksheets/sheet1.xml", $"""<worksheet xmlns="{main}"><sheetData>{rows}</sheetData></worksheet>""");
+        }
+        file.Position = 0;
+        return file;
     }
 
     private static MemoryStream File(string csv) => new(Encoding.UTF8.GetBytes(csv));

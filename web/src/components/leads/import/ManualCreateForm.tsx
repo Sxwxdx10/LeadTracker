@@ -1,331 +1,196 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useStages } from '@/hooks/useLeads';
 import { useToast } from '@/hooks/useToast';
 import { leadsApi } from '@/lib/api';
-import { useStages } from '@/hooks/useLeads';
+import { nextWorkingDay, toDueDate } from '@/lib/dueDate';
 import { t } from '@/lib/i18nScreens';
+import { normalizePhoneNumber } from '@/lib/leadText';
+import { validateCapturedLead } from '@/lib/ocrService';
+import type { CreateLeadDto } from '@/types/lead';
 
 interface ManualCreateFormProps {
   onSuccess: () => void;
   onCancel: () => void;
 }
 
-interface FormData {
-  title: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phoneNumber: string;
-  company: string;
-  jobTitle: string;
-  estimatedValue: string;
-  probability: string;
-  source: string;
-  notes: string;
-}
+const EMPTY = {
+  firstName: '', lastName: '', company: '', phoneNumber: '', email: '', notes: '',
+  title: '', jobTitle: '', estimatedValue: '', probability: '', source: '',
+};
 
+type Field = keyof typeof EMPTY;
+
+/** The API refuses longer texts */
+const MAX_LENGTH: Partial<Record<Field, number>> = {
+  firstName: 100, lastName: 100, company: 200, phoneNumber: 30, email: 255, notes: 10000, title: 200, jobTitle: 100, source: 50,
+};
+
+/** A lead typed by hand: a name or a company is enough. The rest can wait. */
 export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps) {
+  const id = useId();
   const router = useRouter();
   const toast = useToast();
-  const [loading, setLoading] = useState(false);
   const { data: stages } = useStages();
+  const [saving, setSaving] = useState(false);
+  const [values, setValues] = useState(EMPTY);
+  const [showDetails, setShowDetails] = useState(false);
+  const [remindMe, setRemindMe] = useState(true);
+  const [dueDate, setDueDate] = useState(nextWorkingDay);
+  /** Nothing is red before the first try */
+  const [wasTried, setWasTried] = useState(false);
 
-  // Determine a sensible default stage for new leads
-  const defaultStageId = useMemo(() => {
-    if (!stages || stages.length === 0) return undefined;
-    // Try to find a stage named "Nouveau" (FR) or "New"
-    const preferred = stages.find(
-      (s) =>
-        s.name.toLowerCase().includes('nouveau') ||
-        s.name.toLowerCase().includes('new')
-    );
-    return (preferred || stages[0])?.id;
-  }, [stages]);
-  const [formData, setFormData] = useState<FormData>({
-    title: '',
-    firstName: '',
-    lastName: '',
-    email: '',
-    phoneNumber: '',
-    company: '',
-    jobTitle: '',
-    estimatedValue: '',
-    probability: '',
-    source: '',
-    notes: '',
-  });
+  const probability = values.probability ? Number(values.probability) : undefined;
+  const isProbabilityWrong = probability !== undefined && !(probability >= 0 && probability <= 100);
+  const errors = [
+    ...validateCapturedLead(values),
+    ...(isProbabilityWrong ? [t('leads.probabiliteDoitEtreEntre0')] : []),
+    ...(remindMe && !dueDate ? [t('tasks.dateEcheanceRequise')] : []),
+  ];
 
-  const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
+  const input = (name: Field, label: string, props: React.ComponentProps<typeof Input> = {}, className = '') => (
+    <div className={className}>
+      <Label htmlFor={name}>{label}</Label>
+      <Input
+        id={name}
+        value={values[name]}
+        maxLength={MAX_LENGTH[name]}
+        onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))}
+        {...props}
+      />
+    </div>
+  );
 
-  const validateForm = (): boolean => {
-    const newErrors: Partial<Record<keyof FormData, string>> = {};
-
-    // Required fields validation
-    if (!formData.firstName.trim()) {
-      newErrors.firstName = t('common.prenomRequis');
-    }
-    if (!formData.lastName.trim()) {
-      newErrors.lastName = t('common.nomRequis');
-    }
-    if (!formData.email.trim()) {
-      newErrors.email = t('common.emailRequis');
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = t('leads.emailInvalide');
-    }
-
-    // Numeric validations
-    if (formData.estimatedValue && isNaN(Number(formData.estimatedValue))) {
-      newErrors.estimatedValue = t('leads.valeurNumeriqueInvalide');
-    }
-    if (formData.probability) {
-      const prob = Number(formData.probability);
-      if (isNaN(prob) || prob < 0 || prob > 100) {
-        newErrors.probability = t('leads.probabiliteDoitEtreEntre0');
-      }
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleChange = (field: keyof FormData, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    // Clear error when user starts typing
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!defaultStageId) {
-      // Back-end requires a StageId, so we block creation if none is available
-      toast.error(
-        t('leads.configurationRequise'),
-        t('leads.aucuneEtapePipelineDisponibleCreer')
-      );
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (saving) return;
+    setWasTried(true);
+    if (errors.length > 0) {
+      if (isProbabilityWrong) setShowDetails(true);
       return;
     }
 
-    if (!validateForm()) {
+    const stage = stages?.find((s) => /nouveau|new/i.test(s.name)) ?? stages?.[0];
+    if (!stage) {
+      toast.error(t('leads.configurationRequise'), t('leads.aucuneEtapePipelineDisponibleCreer'));
       return;
     }
 
-    setLoading(true);
+    const { title, estimatedValue, probability: _, phoneNumber, ...texts } = values;
+    const leadName = `${values.firstName.trim()} ${values.lastName.trim()}`.trim() || values.company.trim();
+    const lead: CreateLeadDto = {
+      ...Object.fromEntries(Object.entries(texts).map(([name, value]) => [name, value.trim()]).filter(([, value]) => value)),
+      title: title.trim() || leadName.slice(0, 200),
+      stageId: stage.id,
+      ...(phoneNumber.trim() && { phoneNumber: normalizePhoneNumber(phoneNumber) ?? phoneNumber.trim() }),
+      ...(estimatedValue && { estimatedValue: Number(estimatedValue) }),
+      ...(probability !== undefined && { probability }),
+    };
+
+    setSaving(true);
     try {
-      const leadData = {
-        title: formData.title || `${formData.firstName} ${formData.lastName}`,
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        email: formData.email,
-        phoneNumber: formData.phoneNumber || undefined,
-        company: formData.company || undefined,
-        jobTitle: formData.jobTitle || undefined,
-        estimatedValue: formData.estimatedValue ? Number(formData.estimatedValue) : undefined,
-        probability: formData.probability ? Number(formData.probability) : undefined,
-        source: formData.source || undefined,
-        notes: formData.notes || undefined,
-        stageId: defaultStageId,
-      };
-
-      // Use leads API to create a single lead (same base path as the rest of the app)
-      await leadsApi.createLead(leadData as any);
-      
-      toast.success(t('common.success'), t('leads.leadEteCreeSucces'));
-
+      if (remindMe) {
+        await leadsApi.captureLead({
+          lead,
+          nextStep: {
+            title: t('leads.relancerLead', { leadName }).slice(0, 200),
+            type: lead.phoneNumber ? 'Call' : lead.email ? 'Email' : 'Follow-up',
+            dueDate: toDueDate(dueDate),
+          },
+        });
+      } else {
+        await leadsApi.createLead(lead);
+      }
+      toast.success(t('common.success'), remindMe ? t('leads.leadEtProchaineEtapeEnregistres') : t('leads.leadEteCreeSucces'));
       onSuccess();
       router.refresh();
     } catch (error: any) {
       console.error('Error creating lead:', error);
-      toast.error(
-        t('common.error'),
-        error?.response?.data?.message ||
-          error?.message ||
-          t('leads.erreurLorsCreationLead')
-      );
+      toast.error(t('common.error'), error?.response?.data?.message || error?.message || t('leads.erreurLorsCreationLead'));
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-2 gap-4">
-        {/* Title */}
-        <div className="col-span-2">
-          <Label htmlFor="title">
-            {t('common.titre')} <span className="text-gray-500 text-xs">{t('leads.optionnel')}</span>
-          </Label>
-          <Input
-            id="title"
-            value={formData.title}
-            onChange={(e) => handleChange('title', e.target.value)}
-            placeholder={t('leads.exLeadConferenceTech2024')}
-          />
-        </div>
-
-        {/* First Name */}
-        <div>
-          <Label htmlFor="firstName">
-            {t('common.prenom2')} <span className="text-red-500">*</span>
-          </Label>
-          <Input
-            id="firstName"
-            value={formData.firstName}
-            onChange={(e) => handleChange('firstName', e.target.value)}
-            placeholder={t('common.jean')}
-            className={errors.firstName ? 'border-red-500' : ''}
-          />
-          {errors.firstName && (
-            <p className="text-red-500 text-sm mt-1">{errors.firstName}</p>
-          )}
-        </div>
-
-        {/* Last Name */}
-        <div>
-          <Label htmlFor="lastName">
-            {t('common.nom')} <span className="text-red-500">*</span>
-          </Label>
-          <Input
-            id="lastName"
-            value={formData.lastName}
-            onChange={(e) => handleChange('lastName', e.target.value)}
-            placeholder={t('common.dupont')}
-            className={errors.lastName ? 'border-red-500' : ''}
-          />
-          {errors.lastName && (
-            <p className="text-red-500 text-sm mt-1">{errors.lastName}</p>
-          )}
-        </div>
-
-        {/* Email */}
-        <div>
-          <Label htmlFor="email">
-            {t('common.email2')} <span className="text-red-500">*</span>
-          </Label>
-          <Input
-            id="email"
-            type="email"
-            value={formData.email}
-            onChange={(e) => handleChange('email', e.target.value)}
-            placeholder={t('leads.jeanDupontExampleCom')}
-            className={errors.email ? 'border-red-500' : ''}
-          />
-          {errors.email && (
-            <p className="text-red-500 text-sm mt-1">{errors.email}</p>
-          )}
-        </div>
-
-        {/* Phone */}
-        <div>
-          <Label htmlFor="phoneNumber">{t('common.telephone')}</Label>
-          <Input
-            id="phoneNumber"
-            type="tel"
-            value={formData.phoneNumber}
-            onChange={(e) => handleChange('phoneNumber', e.target.value)}
-            placeholder="+33612345678"
-          />
-        </div>
-
-        {/* Company */}
-        <div>
-          <Label htmlFor="company">{t('leads.societe')}</Label>
-          <Input
-            id="company"
-            value={formData.company}
-            onChange={(e) => handleChange('company', e.target.value)}
-            placeholder={t('leads.acmeCorp')}
-          />
-        </div>
-
-        {/* Job Title */}
-        <div>
-          <Label htmlFor="jobTitle">{t('common.poste')}</Label>
-          <Input
-            id="jobTitle"
-            value={formData.jobTitle}
-            onChange={(e) => handleChange('jobTitle', e.target.value)}
-            placeholder={t('leads.directeurCommercial2')}
-          />
-        </div>
-
-        {/* Estimated Value */}
-        <div>
-          <Label htmlFor="estimatedValue">{t('leads.valeurEstimee')}</Label>
-          <Input
-            id="estimatedValue"
-            type="number"
-            step="0.01"
-            value={formData.estimatedValue}
-            onChange={(e) => handleChange('estimatedValue', e.target.value)}
-            placeholder="10000"
-            className={errors.estimatedValue ? 'border-red-500' : ''}
-          />
-          {errors.estimatedValue && (
-            <p className="text-red-500 text-sm mt-1">{errors.estimatedValue}</p>
-          )}
-        </div>
-
-        {/* Probability */}
-        <div>
-          <Label htmlFor="probability">{t('common.probabilite')}</Label>
-          <Input
-            id="probability"
-            type="number"
-            min="0"
-            max="100"
-            value={formData.probability}
-            onChange={(e) => handleChange('probability', e.target.value)}
-            placeholder="50"
-            className={errors.probability ? 'border-red-500' : ''}
-          />
-          {errors.probability && (
-            <p className="text-red-500 text-sm mt-1">{errors.probability}</p>
-          )}
-        </div>
-
-        {/* Source */}
-        <div className="col-span-2">
-          <Label htmlFor="source">{t('common.source')}</Label>
-          <Input
-            id="source"
-            value={formData.source}
-            onChange={(e) => handleChange('source', e.target.value)}
-            placeholder={t('leads.exLinkedinConferenceSiteWeb')}
-          />
-        </div>
-
-        {/* Notes */}
-        <div className="col-span-2">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
+      <p className="text-sm text-gray-600">{t('leads.nomOuEntrepriseSuffit')}</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {input('firstName', t('common.prenom2'), { placeholder: t('common.jean') })}
+        {input('lastName', t('common.nom'), { placeholder: t('common.dupont') })}
+        {input('phoneNumber', t('common.telephone'), { type: 'tel', placeholder: '514 555-1234' })}
+        {input('email', t('common.email2'), { type: 'email', placeholder: t('leads.jeanDupontExampleCom') })}
+        {input('company', t('leads.societe'), { placeholder: t('leads.acmeCorp') }, 'sm:col-span-2')}
+        <div className="sm:col-span-2">
           <Label htmlFor="notes">{t('common.notes')}</Label>
           <Textarea
             id="notes"
-            value={formData.notes}
-            onChange={(e) => handleChange('notes', e.target.value)}
-            placeholder={t('leads.informationsSupplementaires')}
-            rows={4}
+            rows={3}
+            value={values.notes}
+            maxLength={MAX_LENGTH.notes}
+            onChange={(event) => setValues((current) => ({ ...current, notes: event.target.value }))}
+            placeholder={t('leads.exempleNotes')}
           />
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="flex justify-end gap-3 pt-4 border-t">
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t('common.cancel')}
-        </Button>
-        <Button type="submit" loading={loading}>
-          {t('leads.creerLead')}
-        </Button>
+      <div>
+        <button
+          type="button"
+          aria-expanded={showDetails}
+          aria-controls={`${id}-details`}
+          onClick={() => setShowDetails(!showDetails)}
+          className="flex items-center gap-1 rounded text-sm font-medium text-brand-700 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+        >
+          <ChevronDownIcon className={`h-4 w-4 transition-transform ${showDetails ? 'rotate-180' : ''}`} aria-hidden="true" />
+          {t('leads.plusDetails')}
+        </button>
+        <div id={`${id}-details`} hidden={!showDetails} className="mt-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {input('title', t('common.titre'), { placeholder: t('leads.exNouveauClientPotentiel') }, 'sm:col-span-2')}
+            {input('jobTitle', t('common.poste'), { placeholder: t('leads.directeurCommercial2') })}
+            {input('source', t('common.source'), { placeholder: t('leads.exempleSource') })}
+            {input('estimatedValue', t('leads.valeurEstimee'), { type: 'number', min: 0, step: '0.01', placeholder: '10000' })}
+            {input('probability', t('common.probabilite'), { type: 'number', min: 0, max: 100, placeholder: '50' })}
+          </div>
+        </div>
+      </div>
+
+      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-brand-200 bg-brand-50 p-4">
+        <legend className="px-1 font-medium text-brand-900">{t('leads.prochaineEtape')}</legend>
+        <label className="flex items-center gap-2 text-sm text-gray-900">
+          <input
+            type="checkbox"
+            className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
+            checked={remindMe}
+            onChange={(event) => setRemindMe(event.target.checked)}
+          />
+          {t('leads.rappelerRelancer')}
+        </label>
+        {remindMe && (
+          <div className="w-44">
+            <Input type="date" aria-label={t('leads.dateRelance')} value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+          </div>
+        )}
+      </fieldset>
+
+      {wasTried && errors.length > 0 && (
+        <ul role="alert" className="space-y-1 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          {errors.map((error) => <li key={error}>{error}</li>)}
+        </ul>
+      )}
+
+      <div className="flex justify-end gap-3 border-t pt-4">
+        <Button type="button" variant="outline" onClick={onCancel}>{t('common.cancel')}</Button>
+        <Button type="submit" loading={saving}>{t('leads.creerLead')}</Button>
       </div>
     </form>
   );
 }
-

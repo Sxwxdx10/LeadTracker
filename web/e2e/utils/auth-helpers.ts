@@ -1,27 +1,13 @@
 import { Page, expect } from '@playwright/test';
 import { testUsers } from '../fixtures/test-data';
 
-function organizationDomainFor(email: string, explicitDomain?: string) {
-  if (explicitDomain) {
-    return explicitDomain;
-  }
-  if (email === testUsers.admin.email) {
-    return testUsers.admin.organizationDomain;
-  }
-  if (email === testUsers.user.email) {
-    return testUsers.user.organizationDomain;
-  }
-  return testUsers.user.organizationDomain;
-}
-
 /**
  * Login with credentials
  */
 export async function login(
   page: Page,
   email: string = testUsers.user.email,
-  password: string = testUsers.user.password,
-  organizationDomain?: string
+  password: string = testUsers.user.password
 ) {
   await page.goto('/login');
   const emailInput = page.locator('input[name="email"]');
@@ -36,7 +22,6 @@ export async function login(
   await emailInput.waitFor({ state: 'visible', timeout: 10000 });
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', password);
-  await page.fill('input[name="organizationDomain"]', organizationDomainFor(email, organizationDomain));
   await page.click('button[type="submit"]');
 
   await page.waitForURL(/\/(leads|kanban|dashboard)/, { timeout: 10000 });
@@ -47,7 +32,7 @@ export async function login(
  * Login as admin
  */
 export async function loginAsAdmin(page: Page) {
-  await login(page, testUsers.admin.email, testUsers.admin.password, testUsers.admin.organizationDomain);
+  await login(page, testUsers.admin.email, testUsers.admin.password);
 }
 
 /**
@@ -60,9 +45,7 @@ export async function register(page: Page, userData = testUsers.newUser) {
   await page.fill('input[name="lastName"]', userData.lastName);
   await page.fill('input[name="email"]', userData.email);
   await page.fill('input[name="password"]', userData.password);
-  await page.fill('input[name="confirmPassword"]', userData.password);
   await page.fill('input[name="organizationName"]', userData.organizationName);
-  await page.fill('input[name="organizationDomain"]', userData.organizationDomain);
 
   await page.click('button[type="submit"]');
 

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { register, expectAuthenticatedPage } from '../utils/auth-helpers';
+import { login, logout, register, expectAuthenticatedPage } from '../utils/auth-helpers';
 import { testUsers } from '../fixtures/test-data';
 
 test.describe('Registration', () => {
@@ -17,7 +17,6 @@ test.describe('Registration', () => {
     await expect(page.locator('input[name="email"]')).toBeVisible();
     await expect(page.locator('input[name="password"]')).toBeVisible();
     await expect(page.locator('input[name="organizationName"]')).toBeVisible();
-    await expect(page.locator('input[name="organizationDomain"]')).toBeVisible();
     await expect(page.locator('button[type="submit"]')).toBeVisible();
   });
 
@@ -25,7 +24,6 @@ test.describe('Registration', () => {
     const newUser = {
       ...testUsers.newUser,
       email: `test-${Date.now()}@example.com`,
-      organizationDomain: `test-org-${Date.now()}`,
     };
     
     await register(page, newUser);
@@ -52,9 +50,7 @@ test.describe('Registration', () => {
     await page.fill('input[name="lastName"]', 'Doe');
     await page.fill('input[name="email"]', 'invalid-email');
     await page.fill('input[name="password"]', testUsers.newUser.password);
-    await page.fill('input[name="confirmPassword"]', testUsers.newUser.password);
     await page.fill('input[name="organizationName"]', 'Test Org');
-    await page.fill('input[name="organizationDomain"]', 'test-org');
     
     await page.click('button[type="submit"]');
     
@@ -67,14 +63,12 @@ test.describe('Registration', () => {
     await page.fill('input[name="lastName"]', 'Doe');
     await page.fill('input[name="email"]', 'john@example.com');
     await page.fill('input[name="password"]', '123'); // Weak password
-    await page.fill('input[name="confirmPassword"]', '123');
     await page.fill('input[name="organizationName"]', 'Test Org');
-    await page.fill('input[name="organizationDomain"]', 'test-org');
     
     await page.click('button[type="submit"]');
     
     // Should show password validation error
-    await expect(page.locator('p.text-red-600')).toContainText(/mot de passe doit contenir au moins 8 caractères/i);
+    await expect(page.locator('p.text-red-600')).toContainText(/au moins 8 caractères/i);
   });
 
   test('should show error for existing email', async ({ page }) => {
@@ -83,14 +77,12 @@ test.describe('Registration', () => {
     await page.fill('input[name="lastName"]', 'User');
     await page.fill('input[name="email"]', testUsers.user.email); // Existing email
     await page.fill('input[name="password"]', testUsers.newUser.password);
-    await page.fill('input[name="confirmPassword"]', testUsers.newUser.password);
     await page.fill('input[name="organizationName"]', 'Test Org');
-    await page.fill('input[name="organizationDomain"]', `test-${Date.now()}`);
     
     await page.click('button[type="submit"]');
     
     // Should show error about existing email
-    await expect(page.locator('p.text-red-600')).toBeVisible();
+    await expect(page.locator('p.text-red-600')).toContainText('Un compte existe déjà avec cette adresse email');
   });
 
   test('should have link to login page', async ({ page }) => {
@@ -103,44 +95,26 @@ test.describe('Registration', () => {
 
   test('should toggle password visibility', async ({ page }) => {
     const passwordInput = page.locator('input[name="password"]');
-    const toggleButton = page.locator('button[aria-label*="password"], button:has([data-icon="eye"])');
-    
-    // Initially should be password type
     await expect(passwordInput).toHaveAttribute('type', 'password');
-    
-    // Click toggle if it exists
-    if (await toggleButton.count() > 0) {
-      await toggleButton.click();
-      await expect(passwordInput).toHaveAttribute('type', 'text');
-      
-      // Toggle back
-      await toggleButton.click();
-      await expect(passwordInput).toHaveAttribute('type', 'password');
-    }
+
+    await page.getByRole('button', { name: 'Afficher le mot de passe' }).click();
+    await expect(passwordInput).toHaveAttribute('type', 'text');
+
+    await page.getByRole('button', { name: 'Masquer le mot de passe' }).click();
+    await expect(passwordInput).toHaveAttribute('type', 'password');
   });
 
-  test('should auto-generate organization domain from name', async ({ page }) => {
-    await page.fill('input[name="organizationName"]', 'My Test Company');
-    
-    // Check if domain is auto-filled (if feature exists)
-    const domainInput = page.locator('input[name="organizationDomain"]');
-    const domainValue = await domainInput.inputValue();
-    
-    // May be auto-filled or empty depending on implementation
-    if (domainValue) {
-      expect(domainValue).toMatch(/my-test-company|mytestcompany/i);
-    }
-  });
+  test('two customers can have the same company name, and sign in again with only their email', async ({ page }) => {
+    const id = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    const user = (name: string) => ({ ...testUsers.newUser, email: `${name}-${id}@example.com`, organizationName: `Paysages Côté ${id}` });
 
-  test('should sanitize organization domain', async ({ page }) => {
-    await page.fill('input[name="organizationDomain"]', 'Test Org! @#$');
-    await page.fill('input[name="organizationDomain"]', 'test-org-123');
-    
-    const domainInput = page.locator('input[name="organizationDomain"]');
-    const domainValue = await domainInput.inputValue();
-    
-    // Should contain only allowed characters
-    expect(domainValue).toMatch(/^[a-z0-9-]+$/);
+    await register(page, user('first'));
+    await logout(page);
+    await register(page, user('second'));
+    await logout(page);
+
+    await login(page, user('first').email, testUsers.newUser.password);
+    await expectAuthenticatedPage(page);
   });
 });
 
@@ -155,7 +129,6 @@ test.describe('Registration - Security', () => {
     const newUser = {
       ...testUsers.newUser,
       email: `test-${Date.now()}@example.com`,
-      organizationDomain: `test-org-${Date.now()}`,
     };
     
     await page.goto('/register');
@@ -164,7 +137,6 @@ test.describe('Registration - Security', () => {
     await page.fill('input[name="email"]', newUser.email);
     await page.fill('input[name="password"]', newUser.password);
     await page.fill('input[name="organizationName"]', newUser.organizationName);
-    await page.fill('input[name="organizationDomain"]', newUser.organizationDomain);
     await page.click('button[type="submit"]');
     
     // Check that password is not in URL
@@ -188,7 +160,6 @@ test.describe('Registration - Demo Mode', () => {
     const newUser = {
       ...testUsers.newUser,
       email: `demo-${Date.now()}@example.com`,
-      organizationDomain: `demo-org-${Date.now()}`,
     };
     
     await register(page, newUser);

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -13,17 +13,25 @@ import { EmailCaptureForm } from './EmailCaptureForm';
 import { VoiceCaptureForm } from './VoiceCaptureForm';
 import { t } from '@/lib/i18nScreens';
 
+/** The ways to add leads, one per tab */
+export type LeadSource = 'manual' | 'csv' | 'sheets' | 'screenshot' | 'email' | 'voice';
+
 interface CreateLeadModalProps {
   isOpen: boolean;
+  firstTab?: LeadSource;
   onClose: () => void;
   onSuccess?: () => void;
 }
 
-export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalProps) {
-  const [activeTab, setActiveTab] = useState('manual');
+export function CreateLeadModal({ isOpen, firstTab = 'manual', onClose, onSuccess }: CreateLeadModalProps) {
+  const [activeTab, setActiveTab] = useState<string>(firstTab);
   const queryClient = useQueryClient();
   // A capture closes the window once saved: leaving it before that would close the next one instead
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) setActiveTab(firstTab);
+  }, [isOpen, firstTab]);
 
   const handleSuccess = () => {
     // Manual create and imports call the API directly, so the leads page cache
@@ -61,7 +69,7 @@ export function CreateLeadModal({ isOpen, onClose, onSuccess }: CreateLeadModalP
               value="csv"
               icon={<DocumentTextIcon className="w-4 h-4" />}
             >
-              {t('common.csv')}
+              {t('leads.excelOuCsv')}
             </TabsTrigger>
             <TabsTrigger
               value="sheets"

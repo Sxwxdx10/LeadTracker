@@ -19,7 +19,7 @@ async function captureScreenshot(page: Page, image: Buffer) {
   await login(page);
   await goToLeadsPage(page);
   await page.getByRole('button', { name: 'Nouveau lead' }).click();
-  await page.getByRole('tab', { name: 'Screenshot' }).click();
+  await page.getByRole('tab', { name: 'Photo' }).click();
   await page.locator('input[type="file"]').setInputFiles({ name: 'screenshot.png', mimeType: 'image/png', buffer: image });
   await expect(page.getByRole('group', { name: 'Prochaine étape' })).toBeVisible({ timeout: 30000 });
 }

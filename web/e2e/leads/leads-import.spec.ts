@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { login } from '../utils/auth-helpers';
+import { testUsers } from '../fixtures/test-data';
+import { login, register } from '../utils/auth-helpers';
 import { goToLeadsPage, openLeadDetails, verifyLeadExists } from '../utils/lead-helpers';
 
-test.describe('Import leads from a CSV file', () => {
+test.describe('Import a list of leads', () => {
   test('a French Excel file shows its amounts and errors, then creates its valid leads', async ({ page }) => {
     const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
     const csv = [
@@ -14,7 +15,7 @@ test.describe('Import leads from a CSV file', () => {
     await login(page);
     await goToLeadsPage(page);
     await page.getByRole('button', { name: 'Nouveau lead' }).click();
-    await page.getByRole('tab', { name: 'CSV' }).or(page.getByRole('button', { name: 'CSV', exact: true })).first().click();
+    await page.getByRole('tab', { name: 'Excel ou CSV' }).click();
     // Excel saves a plain CSV in Windows-1252, which is the same as Latin-1 for these letters.
     await page.locator('input[type="file"]').setInputFiles({ name: 'leads.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'latin1') });
 
@@ -42,13 +43,13 @@ test.describe('Import leads from a CSV file', () => {
     await login(page);
     await goToLeadsPage(page);
     await page.getByRole('button', { name: 'Nouveau lead' }).click();
-    await page.getByRole('tab', { name: 'CSV' }).or(page.getByRole('button', { name: 'CSV', exact: true })).first().click();
+    await page.getByRole('tab', { name: 'Excel ou CSV' }).click();
     await page.locator('input[type="file"]').setInputFiles({ name: 'leads.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
 
     // Without the company, every row lacks a name.
     await page.getByLabel('Compte', { exact: true }).selectOption({ label: 'Société' });
     await page.getByLabel('Contact', { exact: true }).selectOption({ label: 'Notes' });
-    await expect(page.getByRole('row', { name: new RegExp(`Encore ${suffix}`) })).toContainText("même courriel qu'à la ligne 2");
+    await expect(page.getByRole('row', { name: new RegExp(`Encore ${suffix}`) })).toContainText("même lead qu'à la ligne 2");
     const cafe = page.getByRole('row', { name: new RegExp(`Café ${suffix}`) });
     await expect(cafe).toContainText('4 mars 2030');
     await expect(cafe).toContainText('Noémie');
@@ -68,5 +69,21 @@ test.describe('Import leads from a CSV file', () => {
       await expect(page.getByText(day)).toBeVisible();
       await goToLeadsPage(page);
     }
+  });
+
+  test('a new account is invited to add its leads, and pastes rows without titles', async ({ page }) => {
+    const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    await register(page, { ...testUsers.newUser, email: `first-leads-${suffix}@example.com` });
+
+    await expect(page.getByRole('heading', { name: 'Ajoutez vos premiers leads' })).toBeVisible();
+    await page.getByRole('button', { name: /Importer une liste/ }).click();
+    await page.getByLabel('Ou collez votre liste').fill(`Zoé Tremblay\t514 555-1234\nLuc Roy\t(438) 555-9876\nzoé tremblay\t+1 514 555 1234`);
+    await page.getByRole('button', { name: 'Lire la liste' }).click();
+
+    await expect(page.getByRole('row', { name: /Luc Roy/ })).toContainText('+14385559876');
+    await expect(page.getByRole('row', { name: /zoé tremblay/ })).toContainText("même lead qu'à la ligne 1");
+    await page.getByRole('button', { name: 'Importer 2 leads' }).click();
+    await verifyLeadExists(page, 'Zoé Tremblay');
+    await expect(page.getByRole('heading', { name: 'Ajoutez vos premiers leads' })).toBeHidden();
   });
 });
