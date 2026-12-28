@@ -33,6 +33,8 @@ export interface KanbanLead {
   estimatedValue?: number;
   probability: number;
   expectedCloseDate?: string;
+  /** Nothing when no task is waiting */
+  nextTaskDueDate?: string | null;
   lastContactedAt?: string;
   status: string;
   stageId: string;

@@ -203,8 +203,8 @@ export function CaptureReview({ extracted, sourceText, notes: firstNotes, notesL
   if (unsentLeadId) {
     return (
       <div className="space-y-6">
-        <div role="alert" className="flex items-start gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
-          <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-yellow-500" aria-hidden="true" />
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-gold-200 bg-gold-50 p-3 text-sm text-gold-800">
+          <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-gold-500" aria-hidden="true" />
           <p>{fileTexts.missingHelp}</p>
         </div>
         {children}
@@ -269,8 +269,8 @@ export function CaptureReview({ extracted, sourceText, notes: firstNotes, notesL
         {file === null && <p className="text-sm text-gray-600">{fileTexts.cannotKeep}</p>}
       </fieldset>
 
-      <fieldset disabled={saving} className="space-y-4 rounded-lg border border-brand-200 bg-brand-50 p-4">
-        <legend className="px-1 font-medium text-brand-900">{t('leads.prochaineEtape')}</legend>
+      <fieldset disabled={saving} className="space-y-4 rounded-lg border border-gold-300 bg-gold-50 p-4">
+        <legend className="px-1 font-medium text-gold-800">{t('leads.prochaineEtape')}</legend>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Label htmlFor={`${id}-title`}>{t('common.titre')}</Label>

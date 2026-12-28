@@ -50,12 +50,12 @@ export default function ImportReport() { return (
           </div>
         </div>
         
-        <div className="bg-yellow-50 rounded-lg p-4">
+        <div className="bg-gold-50 rounded-lg p-4">
           <div className="flex items-center">
-            <ExclamationTriangleIcon className="h-8 w-8 text-yellow-600" />
+            <ExclamationTriangleIcon className="h-8 w-8 text-gold-600" />
             <div className="ml-3">
-              <p className="text-sm font-medium text-yellow-800">Avertissements</p>
-              <p className="text-2xl font-bold text-yellow-900">{importResults.warnings}</p>
+              <p className="text-sm font-medium text-gold-800">Avertissements</p>
+              <p className="text-2xl font-bold text-gold-900">{importResults.warnings}</p>
             </div>
           </div>
         </div>
@@ -79,7 +79,7 @@ export default function ImportReport() { return (
             <div key={detail.id} className={`p-4 rounded-lg border-l-4 ${
               detail.status === 'success' ? 'bg-green-50 border-green-400' :
               detail.status === 'error' ? 'bg-red-50 border-red-400' :
-              'bg-yellow-50 border-yellow-400'
+              'bg-gold-50 border-gold-400'
             }`}>
               <div className="flex items-start">
                 {detail.status === 'success' ? (
@@ -87,13 +87,13 @@ export default function ImportReport() { return (
                 ) : detail.status === 'error' ? (
                   <ExclamationTriangleIcon className="h-5 w-5 text-red-600 mt-0.5 mr-3" />
                 ) : (
-                  <ExclamationTriangleIcon className="h-5 w-5 text-yellow-600 mt-0.5 mr-3" />
+                  <ExclamationTriangleIcon className="h-5 w-5 text-gold-600 mt-0.5 mr-3" />
                 )}
                 <div className="flex-1">
                   <p className={`text-sm font-medium ${
                     detail.status === 'success' ? 'text-green-800' :
                     detail.status === 'error' ? 'text-red-800' :
-                    'text-yellow-800'
+                    'text-gold-800'
                   }`}>
                     {detail.message}
                   </p>

@@ -39,11 +39,11 @@ test.describe('Capture a lead from a screenshot', () => {
 
     await expect(page.getByLabel('Prénom')).toHaveValue('Ada');
     await expect(page.getByLabel('Nom', { exact: true })).toHaveValue('Martin');
-    await expect(page.getByLabel('Email')).toHaveValue('ada.martin@example.com');
+    await expect(page.getByLabel('Courriel')).toHaveValue('ada.martin@example.com');
     await expect(page.getByLabel('Téléphone')).toHaveValue('+33612345678');
     // The whole text, also what is in no field. The reader sees the spaces of the number in some fonts only.
     await expect(page.getByLabel('Texte brut extrait')).toHaveValue(/message appeler vidéo courriel\s[\s\S]*\+33 ?6 ?12 ?34 ?56 ?78/);
-    await page.getByLabel('Email').fill(`ada+${suffix}@example.com`);
+    await page.getByLabel('Courriel').fill(`ada+${suffix}@example.com`);
     await page.getByLabel('Nom', { exact: true }).fill(`Lovelace${suffix}`);
     await expect(page.getByLabel('Titre')).toHaveValue(`Relancer Ada Lovelace${suffix}`);
     await page.getByLabel('Type', { exact: true }).selectOption('Meeting');
@@ -69,7 +69,7 @@ test.describe('Capture a lead from a screenshot', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'Entrez un nom ou une entreprise' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Confirmer et enregistrer' })).toBeDisabled();
 
-    await page.getByLabel('Société').fill('Acme');
+    await page.getByLabel('Entreprise').fill('Acme');
     await expect(page.getByRole('button', { name: 'Confirmer et enregistrer' })).toBeEnabled();
     await page.getByRole('button', { name: 'Annuler', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Créer des leads' })).toBeHidden();
@@ -85,13 +85,13 @@ test.describe('Capture a lead from a screenshot', () => {
     await expect(page.getByRole('img', { name: 'Preview' })).toBeVisible();
     await page.getByLabel("Garder l'image avec le lead").uncheck();
     await expect(page.getByRole('button', { name: 'Confirmer et enregistrer' })).toBeDisabled();
-    await page.getByLabel('Société').fill(`Acme ${suffix}`);
+    await page.getByLabel('Entreprise').fill(`Acme ${suffix}`);
     await page.getByRole('button', { name: 'Confirmer et enregistrer' }).click();
     await expect(page.getByText('Le lead et sa prochaine étape sont enregistrés')).toBeVisible();
     await verifyLeadExists(page, `Acme ${suffix}`);
     await openLeadDetails(page, `Acme ${suffix}`);
     await page.getByRole('tab', { name: 'Pièces jointes' }).or(page.getByRole('button', { name: 'Pièces jointes', exact: true })).first().click();
-    await expect(page.getByText('Pièces jointes (0)')).toBeVisible();
+    await expect(page.getByText('Aucune pièce jointe')).toBeVisible();
   });
 
   test('a Maps card in English fills the business, its website and its phone, with files from the app only', async ({ page }) => {
@@ -104,7 +104,7 @@ test.describe('Capture a lead from a screenshot', () => {
       await screenshotOf(page, '<h1>Joe Beef</h1><p>4.5 ★★★★☆ (1,987)</p><p>Directions Start Call Save</p><p>2491 Notre-Dame St W, Montreal</p><p>joebeef.ca</p><p>+1 514-935-6504</p>')
     );
 
-    await expect(page.getByLabel('Société')).toHaveValue('Joe Beef');
+    await expect(page.getByLabel('Entreprise')).toHaveValue('Joe Beef');
     await expect(page.getByLabel('Prénom')).toHaveValue('');
     await expect(page.getByLabel('Site web')).toHaveValue('https://joebeef.ca');
     await expect(page.getByLabel('Téléphone')).toHaveValue('+15149356504');

@@ -69,8 +69,8 @@ describe('CaptureReview', () => {
     await screen.findByRole('option', { name: 'Luc Côté' })
 
     fireEvent.change(field('Prénom'), { target: { value: ' Augusta ' } })
-    fireEvent.change(field('Société'), { target: { value: 'Engines' } })
-    fireEvent.change(field('Email'), { target: { value: '' } })
+    fireEvent.change(field('Entreprise'), { target: { value: 'Engines' } })
+    fireEvent.change(field('Courriel'), { target: { value: '' } })
     fireEvent.change(field('Téléphone'), { target: { value: '(514) 555-1212' } })
     fireEvent.change(field('Site web'), { target: { value: 'engines.example' } })
     expect(field('Titre')).toHaveValue('Relancer Augusta')
@@ -162,7 +162,7 @@ describe('CaptureReview', () => {
     fireEvent.submit(confirm().closest('form')!)
     expect(captureLead).not.toHaveBeenCalled()
 
-    await userEvent.type(field('Société'), 'Acme')
+    await userEvent.type(field('Entreprise'), 'Acme')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(confirm()).toBeEnabled()
   })
@@ -199,11 +199,11 @@ describe('CaptureReview', () => {
   it('keeps what the user typed when the server refuses the lead', async () => {
     captureLead.mockRejectedValue({ response: { status: 400 } })
     const props = show({ firstName: 'Ada' })
-    await userEvent.type(field('Société'), 'Acme')
+    await userEvent.type(field('Entreprise'), 'Acme')
     await userEvent.click(confirm())
 
     expect(await screen.findByText(/Rien n'a été enregistré/)).toBeInTheDocument()
-    expect(field('Société')).toHaveValue('Acme')
+    expect(field('Entreprise')).toHaveValue('Acme')
     expect(mockRefetchStages).toHaveBeenCalled()
     expect(confirm()).toBeEnabled()
     expect(props.onSaved).not.toHaveBeenCalled()

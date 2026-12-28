@@ -3,22 +3,20 @@
 import React, { useState, useMemo } from 'react';
 import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
-import { motion } from 'framer-motion';
-import { Lead } from '@/types/lead';
+import { Lead, Stage } from '@/types/lead';
 import { TableColumnConfig } from '@/types/views';
-import { EditableTableCell } from './table/EditableTableCell';
+import { TableLeadRow } from './table/TableLeadRow';
 import { TableColumnHeader } from './table/TableColumnHeader';
 import { TableRowGroup } from './table/TableRowGroup';
-import { formatCurrency, formatDate } from '@/lib/utils';
-import { leadStatusLabels } from '@/hooks/useDynamicFilterOptions';
-import { cn } from '@/lib/utils';
-import { FunnelIcon, ViewColumnsIcon } from '@heroicons/react/24/outline';
-import { Button } from '@/components/ui/button';
+import { stageColor } from '@/lib/stageColor';
+import { formatAmount, formatDate } from '@/lib/utils';
 import Pagination from '@/components/ui/pagination';
 import { plural, t } from '@/lib/i18nScreens';
 
 interface MondayTableViewProps {
   leads: Lead[];
+  /** The stages that a lead can be moved to */
+  stages?: Stage[];
   onLeadClick?: (lead: Lead) => void;
   onLeadUpdate?: (leadId: string, updates: Partial<Lead>) => Promise<void>;
   onLeadDelete?: (leadId: string) => Promise<void>;
@@ -59,13 +57,14 @@ const defaultColumns: TableColumnConfig[] = [
     get label() { return t('views.contact'); },
     type: 'text',
     field: 'firstName',
+    textOf: (lead) => `${lead.firstName || ''} ${lead.lastName || ''}`.trim(),
     width: 200,
     minWidth: 120,
     maxWidth: 300,
     resizable: true,
     sortable: true,
     filterable: true,
-    editable: true,
+    editable: false,
     visible: true,
     align: 'left'
   },
@@ -77,6 +76,22 @@ const defaultColumns: TableColumnConfig[] = [
     width: 180,
     minWidth: 120,
     maxWidth: 300,
+    resizable: true,
+    sortable: true,
+    filterable: true,
+    editable: true,
+    visible: true,
+    align: 'left'
+  },
+  {
+    id: 'stage',
+    get label() { return t('common.etape'); },
+    type: 'choice',
+    field: 'stageId',
+    textOf: (lead) => lead.stage?.name ?? lead.stageName ?? '',
+    width: 160,
+    minWidth: 100,
+    maxWidth: 200,
     resizable: true,
     sortable: true,
     filterable: true,
@@ -98,7 +113,7 @@ const defaultColumns: TableColumnConfig[] = [
     editable: true,
     visible: true,
     align: 'right',
-    formatter: (value) => formatCurrency(value as number)
+    formatter: (value) => formatAmount(value as number, Number.isInteger(value) ? 0 : 2)
   },
   {
     id: 'probability',
@@ -115,21 +130,6 @@ const defaultColumns: TableColumnConfig[] = [
     visible: true,
     align: 'center',
     formatter: (value) => `${value}%`
-  },
-  {
-    id: 'status',
-    get label() { return t('common.statut'); },
-    type: 'status',
-    field: 'status',
-    width: 130,
-    minWidth: 100,
-    maxWidth: 200,
-    resizable: true,
-    sortable: true,
-    filterable: true,
-    editable: true,
-    visible: true,
-    align: 'center'
   },
   {
     id: 'expectedCloseDate',
@@ -159,20 +159,18 @@ const defaultColumns: TableColumnConfig[] = [
     sortable: true,
     filterable: true,
     editable: false,
-    visible: true,
+    visible: false,
     align: 'left',
     formatter: (value) => formatDate(value as string)
   }
 ];
 
-/** What the table shows for a field: a filter or a group works with the words on the screen. */
-const shownValue = (lead: Lead, field: string) => {
-  const value = (lead as any)[field];
-  return field === 'status' ? leadStatusLabels[value] ?? value : value;
-};
+/** What the table shows: a filter or a group works with the words on the screen. */
+const shownValue = (lead: Lead, column: TableColumnConfig) => column.textOf?.(lead) ?? (lead as any)[column.field];
 
 export function MondayTableView({
   leads,
+  stages = [],
   onLeadClick,
   onLeadUpdate,
   onLeadDelete,
@@ -199,7 +197,6 @@ export function MondayTableView({
   const effectiveSortConfig = sortConfig || localSortConfig;
   const [groupingField, setGroupingField] = useState<string | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
-  const [selectedLeads, setSelectedLeads] = useState<Set<string>>(new Set());
   const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
   const [editingCell, setEditingCell] = useState<{ rowId: string; columnId: string } | null>(null);
 
@@ -272,7 +269,7 @@ export function MondayTableView({
         const column = columns.find(col => col.id === columnId);
         if (!column || !column.field) return true;
         
-        const value = String(shownValue(lead, column.field) || '').toLowerCase();
+        const value = String(shownValue(lead, column) || '').toLowerCase();
         const filter = String(filterValue).toLowerCase();
         
         return value.includes(filter);
@@ -286,10 +283,12 @@ export function MondayTableView({
       return { '': filteredLeads };
     }
 
+    const groupingColumn = columns.find((col) => col.field === groupingField);
+    if (!groupingColumn) return { '': filteredLeads };
     const groups: Record<string, Lead[]> = {};
     
     filteredLeads.forEach(lead => {
-      const groupKey = String(shownValue(lead, groupingField) || t('views.sansGroupe'));
+      const groupKey = String(shownValue(lead, groupingColumn) || t('views.sansGroupe'));
       if (!groups[groupKey]) {
         groups[groupKey] = [];
       }
@@ -297,7 +296,7 @@ export function MondayTableView({
     });
 
     return groups;
-  }, [filteredLeads, groupingField]);
+  }, [filteredLeads, groupingField, columns]);
 
   // Handle cell edit
   const handleCellEdit = async (leadId: string, columnId: string, value: any) => {
@@ -333,77 +332,28 @@ export function MondayTableView({
     });
   };
 
-  // Toggle lead selection
-  const toggleLeadSelection = (leadId: string) => {
-    setSelectedLeads(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(leadId)) {
-        newSet.delete(leadId);
-      } else {
-        newSet.add(leadId);
-      }
-      return newSet;
-    });
-  };
-
-  // Select all
-  const selectAll = () => {
-    if (selectedLeads.size === filteredLeads.length) {
-      setSelectedLeads(new Set());
-    } else {
-      setSelectedLeads(new Set(filteredLeads.map(l => l.id)));
-    }
-  };
-
-  const visibleColumns = columns.filter(col => col.visible);
+  const stageOptions = stages.map((stage) => ({ value: stage.id, label: stage.name, color: stageColor(stage) }));
+  const visibleColumns = columns.filter(col => col.visible).map((col) => (col.type === 'choice' ? { ...col, options: stageOptions } : col));
   const columnIds = visibleColumns.map(col => col.id);
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Toolbar */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
-        <div className="flex items-center space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={selectAll}
-          >
-            {selectedLeads.size === filteredLeads.length ? t('views.deselectionnerTout') : t('views.selectionnerTout')}
-          </Button>
-          
-          {selectedLeads.size > 0 && (
-            <span className="text-sm text-gray-600">
-              {t('views.selectionne', { selectedLeads: selectedLeads.size, s: plural(selectedLeads.size) })}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center space-x-2">
-          <select
-            value={groupingField || ''}
-            onChange={(e) => setGroupingField(e.target.value || null)}
-            className="px-3 py-1.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-          >
-            <option value="">{t('views.pasRegroupement')}</option>
-            {columns
-              .filter(col => col.type === 'status' || col.type === 'text')
-              .map(col => (
-                <option key={col.id} value={col.field}>
-                  {t('views.grouper', { label: col.label })}
-                </option>
-              ))}
-          </select>
-
-          <Button variant="outline" size="sm">
-            <ViewColumnsIcon className="h-4 w-4 mr-2" />
-            {t('views.colonnes')}
-          </Button>
-
-          <Button variant="outline" size="sm">
-            <FunnelIcon className="h-4 w-4 mr-2" />
-            {t('common.filtres')}
-          </Button>
-        </div>
+      <div className="flex justify-end p-2">
+        <select
+          aria-label={t('views.regrouper')}
+          value={groupingField || ''}
+          onChange={(e) => setGroupingField(e.target.value || null)}
+          className="h-9 rounded-md border border-input bg-white px-2 text-sm text-gray-800"
+        >
+          <option value="">{t('views.pasRegroupement')}</option>
+          {columns
+            .filter(col => col.type === 'choice' || col.type === 'text')
+            .map(col => (
+              <option key={col.id} value={col.field}>
+                {t('views.grouper', { label: col.label })}
+              </option>
+            ))}
+        </select>
       </div>
 
       {/* Table Container */}
@@ -414,16 +364,6 @@ export function MondayTableView({
               <table className="w-full border-collapse">
                 <thead className="bg-gray-50 sticky top-0 z-10">
                   <tr>
-                    {/* Checkbox column */}
-                    <th className="px-4 py-3 border-b border-gray-200 text-left">
-                      <input
-                        type="checkbox"
-                        checked={selectedLeads.size === filteredLeads.length && filteredLeads.length > 0}
-                        onChange={selectAll}
-                        className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
-                      />
-                    </th>
-
                     {/* Column headers */}
                     {visibleColumns.map((column) => (
                       <TableColumnHeader
@@ -436,109 +376,40 @@ export function MondayTableView({
                       />
                     ))}
 
-                    {/* Actions column */}
-                    <th className="px-4 py-3 border-b border-gray-200 text-right w-32">
-                      {t('common.actions')}
+                    <th className="w-32 border-b border-gray-200 px-3 py-2">
+                      <span className="sr-only">{t('common.actions')}</span>
                     </th>
                   </tr>
                 </thead>
 
                 <tbody>
                   {Object.entries(groupedLeads).map(([groupKey, groupLeads]) => {
-                    if (groupingField && groupKey !== '') {
-                      const isExpanded = expandedGroups.has(groupKey);
-                      
-                      return (
-                        <TableRowGroup
-                          key={groupKey}
-                          groupKey={groupKey}
-                          leads={groupLeads}
-                          columns={visibleColumns}
-                          isExpanded={isExpanded}
-                          onToggle={() => toggleGroup(groupKey)}
-                          selectedLeads={selectedLeads}
-                          onToggleLead={toggleLeadSelection}
-                          editingCell={editingCell}
-                          onCellEdit={handleCellEdit}
-                          onStartEdit={(rowId, columnId) => setEditingCell({ rowId, columnId })}
-                          onCancelEdit={() => setEditingCell(null)}
-                          {...(onLeadClick && { onLeadClick })}
-                          {...(onLeadDelete && { onLeadDelete })}
-                        />
-                      );
-                    }
-
-                    // No grouping - render rows directly
-                    return groupLeads.map((lead) => (
-                      <motion.tr
-                        key={lead.id}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className={cn(
-                          "hover:bg-gray-50 border-b border-gray-100",
-                          selectedLeads.has(lead.id) && "bg-brand-50"
-                        )}
-                      >
-                        {/* Checkbox */}
-                        <td className="px-4 py-3">
-                          <input
-                            type="checkbox"
-                            checked={selectedLeads.has(lead.id)}
-                            onChange={() => toggleLeadSelection(lead.id)}
-                            className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
-                          />
-                        </td>
-
-                        {/* Data cells */}
-                        {visibleColumns.map((column) => (
-                          <td
-                            key={column.id}
-                            className={cn(
-                              "px-4 py-3",
-                              column.align === 'right' && "text-right",
-                              column.align === 'center' && "text-center"
-                            )}
-                            style={{ minWidth: column.minWidth, width: column.width }}
-                          >
-                            <EditableTableCell
-                              lead={lead}
-                              column={column}
-                              isEditing={editingCell?.rowId === lead.id && editingCell?.columnId === column.id}
-                              onEdit={(value) => handleCellEdit(lead.id, column.id, value)}
-                              onStartEdit={() => setEditingCell({ rowId: lead.id, columnId: column.id })}
-                              onCancelEdit={() => setEditingCell(null)}
-                            />
-                          </td>
-                        ))}
-
-                        {/* Actions */}
-                        <td className="px-4 py-3 text-right">
-                          <div className="flex items-center justify-end space-x-2">
-                            {onLeadClick && (
-                              <button
-                                onClick={() => onLeadClick(lead)}
-                                className="text-brand-600 hover:text-brand-700 text-sm"
-                              >
-                                {t('common.view')}
-                              </button>
-                            )}
-                            {onLeadDelete && (
-                              <button
-                                onClick={() => onLeadDelete(lead.id)}
-                                className="text-red-600 hover:text-red-700 text-sm"
-                              >
-                                {t('common.delete')}
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </motion.tr>
-                    ));
+                    const row = {
+                      columns: visibleColumns,
+                      editingCell,
+                      onCellEdit: handleCellEdit,
+                      onStartEdit: (rowId: string, columnId: string) => setEditingCell({ rowId, columnId }),
+                      onCancelEdit: () => setEditingCell(null),
+                      onLeadClick,
+                      onLeadDelete,
+                    };
+                    return groupingField && groupKey !== '' ? (
+                      <TableRowGroup
+                        key={groupKey}
+                        groupKey={groupKey}
+                        leads={groupLeads}
+                        isExpanded={expandedGroups.has(groupKey)}
+                        onToggle={() => toggleGroup(groupKey)}
+                        {...row}
+                      />
+                    ) : (
+                      groupLeads.map((lead) => <TableLeadRow key={lead.id} lead={lead} {...row} />)
+                    );
                   })}
 
                   {filteredLeads.length === 0 && (
                     <tr>
-                      <td colSpan={visibleColumns.length + 2} className="px-4 py-12 text-center text-gray-500">
+                      <td colSpan={visibleColumns.length + 1} className="px-4 py-12 text-center text-gray-600">
                         {t('views.aucunLeadTrouve')}
                       </td>
                     </tr>
@@ -560,7 +431,7 @@ export function MondayTableView({
           onPageChange={onPageChange}
         />
       ) : (
-        <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
+        <div className="px-4 py-3 border-t border-gray-200">
           <div className="flex items-center justify-between">
             <div className="text-sm text-gray-600">
               {totalCount !== undefined && filteredLeads.length !== totalCount

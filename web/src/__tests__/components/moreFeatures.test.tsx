@@ -5,7 +5,7 @@ import { FileUpload } from '@/components/ui/file-upload'
 import { ManualCreateForm } from '@/components/leads/import/ManualCreateForm'
 import { CsvImportForm } from '@/components/leads/import/CsvImportForm'
 import { GoogleSheetsImportForm } from '@/components/leads/import/GoogleSheetsImportForm'
-import { TaskCreationForm } from '@/components/forms/TaskCreationForm'
+import { TaskFormModal } from '@/components/tasks/TaskFormModal'
 import ExportConfiguration from '@/app/export/components/ExportConfiguration'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import { SimpleToastContainer } from '@/components/ui/simple-toast'
@@ -66,7 +66,7 @@ describe('more feature components', () => {
   it('renders task creation, export configuration, notifications, and toasts', () => {
     render(
       <Providers>
-        <TaskCreationForm leadId="lead-1" onSubmit={async () => undefined} onCancel={() => undefined} />
+        <TaskFormModal isOpen leadId="lead-1" onSubmit={async () => undefined} onClose={() => undefined} />
         <ExportConfiguration />
         <NotificationCenter />
         <SimpleToastContainer />

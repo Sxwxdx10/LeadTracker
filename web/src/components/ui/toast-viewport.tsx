@@ -47,7 +47,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
       case 'error':
         return <XCircleIcon className={cn(iconClass, "text-red-500")} />;
       case 'warning':
-        return <ExclamationTriangleIcon className={cn(iconClass, "text-yellow-500")} />;
+        return <ExclamationTriangleIcon className={cn(iconClass, "text-gold-500")} />;
       case 'info':
         return <InformationCircleIcon className={cn(iconClass, "text-brand-500")} />;
       default: {
@@ -64,7 +64,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
       case 'error':
         return 'bg-red-50 border-red-200';
       case 'warning':
-        return 'bg-yellow-50 border-yellow-200';
+        return 'bg-gold-50 border-gold-200';
       case 'info':
         return 'bg-brand-50 border-brand-200';
       default: {
@@ -81,7 +81,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
       case 'error':
         return 'text-red-800';
       case 'warning':
-        return 'text-yellow-800';
+        return 'text-gold-800';
       case 'info':
         return 'text-brand-800';
       default: {
@@ -98,7 +98,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
       case 'error':
         return 'text-red-700';
       case 'warning':
-        return 'text-yellow-700';
+        return 'text-gold-700';
       case 'info':
         return 'text-brand-700';
       default: {
@@ -145,7 +145,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
                     "rounded-md text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-2",
                     toast.type === 'success' && "text-green-800 hover:text-green-900 focus:ring-green-500",
                     toast.type === 'error' && "text-red-800 hover:text-red-900 focus:ring-red-500",
-                    toast.type === 'warning' && "text-yellow-800 hover:text-yellow-900 focus:ring-yellow-500",
+                    toast.type === 'warning' && "text-gold-800 hover:text-gold-900 focus:ring-gold-500",
                     toast.type === 'info' && "text-brand-800 hover:text-brand-900 focus:ring-brand-500"
                   )}
                 >
@@ -161,7 +161,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
                 "inline-flex rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2",
                 toast.type === 'success' && "text-green-400 hover:text-green-500 focus:ring-green-500",
                 toast.type === 'error' && "text-red-400 hover:text-red-500 focus:ring-red-500",
-                toast.type === 'warning' && "text-yellow-400 hover:text-yellow-500 focus:ring-yellow-500",
+                toast.type === 'warning' && "text-gold-400 hover:text-gold-500 focus:ring-gold-500",
                 toast.type === 'info' && "text-brand-400 hover:text-brand-500 focus:ring-brand-500"
               )}
               onClick={handleClose}

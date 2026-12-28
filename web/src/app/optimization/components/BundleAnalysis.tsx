@@ -188,7 +188,7 @@ export default function BundleAnalysis() {
                 <div key={index} className="flex items-start">
                   <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
                     step.status === 'completed' ? 'bg-green-100 text-green-600' :
-                    step.status === 'in-progress' ? 'bg-yellow-100 text-yellow-600' :
+                    step.status === 'in-progress' ? 'bg-gold-100 text-gold-600' :
                     'bg-gray-100 text-gray-600'
                   }`}>
                     {step.status === 'completed' ? '✓' : step.step}

@@ -2,14 +2,22 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bell, Check, CheckCheck, Trash2, X } from 'lucide-react';
+import { AlarmClock, Bell, Check, CheckCheck, ClipboardList, RefreshCw, Trash2, TriangleAlert, X, type LucideIcon } from 'lucide-react';
 import { useNotifications } from '@/hooks/useNotifications';
 import { formatDistanceToNow } from 'date-fns';
 import { enCA, frCA } from 'date-fns/locale';
 import type { Notification } from '@/types/notification';
 import { getLanguage, t } from '@/lib/i18nScreens';
+import { cn } from '@/lib/utils';
 
 const dateLocale = () => (getLanguage() === 'en' ? enCA : frCA);
+
+const icons: Record<string, LucideIcon> = {
+  TaskReminder: AlarmClock,
+  TaskOverdue: TriangleAlert,
+  TaskAssigned: ClipboardList,
+  LeadUpdated: RefreshCw,
+};
 
 interface NotificationCenterProps {
   className?: string;
@@ -96,21 +104,6 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
     }
   };
 
-  const getNotificationIcon = (type: string) => {
-    switch (type) {
-      case 'TaskReminder':
-        return '🔔';
-      case 'TaskOverdue':
-        return '⚠️';
-      case 'TaskAssigned':
-        return '📋';
-      case 'LeadUpdated':
-        return '🔄';
-      default:
-        return '📢';
-    }
-  };
-
   const displayedNotifications = notifications || [];
 
   return (
@@ -139,7 +132,7 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
           />
 
           {/* Panel */}
-          <div className="absolute right-0 mt-2 w-96 bg-white rounded-lg shadow-xl border border-gray-200 z-50">
+          <div className="fixed inset-x-2 top-14 z-50 rounded-lg border border-gray-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
               <h3 className="text-lg font-semibold">{t('common.notifications')}</h3>
@@ -155,7 +148,8 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                 )}
                 <button
                   onClick={() => setIsOpen(false)}
-                  className="text-gray-400 hover:text-gray-600"
+                  aria-label={t('common.close')}
+                  className="text-gray-500 hover:text-gray-900"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -188,7 +182,9 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                   <p>{t('notifications.aucuneNotification')}</p>
                 </div>
               ) : (
-                displayedNotifications.map((notification) => (
+                displayedNotifications.map((notification) => {
+                  const Icon = icons[notification.type] ?? Bell;
+                  return (
                   <div
                     key={notification.id}
                     className={`p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors ${
@@ -198,9 +194,7 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                   >
                     <div className="flex items-start gap-3">
                       {/* Icon */}
-                      <div className="text-2xl flex-shrink-0">
-                        {getNotificationIcon(notification.type)}
-                      </div>
+                      <Icon className={cn('mt-0.5 h-5 w-5 flex-shrink-0', notification.type === 'TaskOverdue' ? 'text-red-700' : 'text-gray-500')} aria-hidden="true" />
 
                       {/* Content */}
                       <div className="flex-1 min-w-0">
@@ -239,7 +233,8 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                       </div>
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

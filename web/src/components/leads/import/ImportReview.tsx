@@ -218,7 +218,7 @@ export function ImportReview({ firstPreview, loadPreview, runImport, restart, on
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {preview.previewRows.map((row) => (
-                  <tr key={row.rowNumber} className={!row.isValid ? 'bg-red-50' : row.isDuplicate ? 'bg-yellow-50' : 'bg-white'}>
+                  <tr key={row.rowNumber} className={!row.isValid ? 'bg-red-50' : row.isDuplicate ? 'bg-gold-50' : 'bg-white'}>
                     <td className="px-4 py-2 text-gray-900">{row.rowNumber}</td>
                     <td className="min-w-[14rem] px-4 py-2"><RowStatus row={row} /></td>
                     {shownFields.map((field) => (
@@ -238,8 +238,8 @@ export function ImportReview({ firstPreview, loadPreview, runImport, restart, on
       )}
 
       {toImport > 0 && (
-        <fieldset className="space-y-4 rounded-lg border border-brand-200 bg-brand-50 p-4">
-          <legend className="px-1 font-medium text-brand-900">{t('leads.prochaineEtape')}</legend>
+        <fieldset className="space-y-4 rounded-lg border border-gold-300 bg-gold-50 p-4">
+          <legend className="px-1 font-medium text-gold-800">{t('leads.prochaineEtape')}</legend>
           {hasDates && <p className="text-sm text-brand-900">{t('leads.datesDuFichier')}</p>}
           {preview.pastDates > 0 && <Notice>{t('leads.datesPassees', { count: preview.pastDates })}</Notice>}
           <label className="flex items-start gap-2 text-sm text-gray-900">
@@ -308,8 +308,8 @@ function Count({ label, value, className }: { label: string; value: number; clas
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div role="alert" className="flex items-start gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
-      <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-yellow-500" aria-hidden="true" />
+    <div role="alert" className="flex items-start gap-2 rounded-lg border border-gold-200 bg-gold-50 p-3 text-sm text-gold-800">
+      <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-gold-500" aria-hidden="true" />
       <p>{children}</p>
     </div>
   );
@@ -326,7 +326,7 @@ function RowStatus({ row }: { row: ImportRow }) {
   }
   if (row.isDuplicate) {
     return (
-      <div className="text-xs text-yellow-800">
+      <div className="text-xs text-gold-800">
         <span className="font-medium">{t('leads.ligneIgnoree')}</span>
         <p>{row.duplicateOfRow ? t('leads.memeCourrielLigne', { row: row.duplicateOfRow }) : t('leads.courrielDejaDansLeads')}</p>
       </div>

@@ -2,20 +2,20 @@
 
 import React, { useState } from 'react';
 import { PlusIcon } from '@heroicons/react/24/outline';
-import TasksDashboard from './components/TasksDashboard';
+import { Page } from '@/components/layout/Page';
 import TasksList from './components/TasksList';
-import TaskFormModal from './components/TaskFormModal';
+import { TaskFormModal } from '@/components/tasks/TaskFormModal';
 import { DeleteConfirmationModal } from '@/components/ui/confirmation-modal';
 import { SimpleToastContainer, useSimpleToast } from '@/components/ui/simple-toast';
+import { useAuth } from '@/contexts/AuthContext';
 import { useTasks } from '@/hooks/useTasks';
-import { Task, CreateTaskDto, UpdateTaskDto } from '@/types/task';
+import type { Task, CreateTaskDto } from '@/types/task';
 import { Button } from '@/components/ui/button';
 import { t } from '@/lib/i18nScreens';
 
 export default function TasksPage() {
   const {
     tasks,
-    stats,
     loading,
     error,
     createTask,
@@ -25,27 +25,25 @@ export default function TasksPage() {
     refreshTasks,
   } = useTasks({ autoLoad: true });
 
+  const { user } = useAuth();
   const toast = useSimpleToast();
 
   // Modal states
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Handler: Open create modal
   const handleOpenCreateModal = () => {
     setSelectedTask(null);
-    setModalMode('create');
     setIsFormModalOpen(true);
   };
 
   // Handler: Open edit modal
   const handleOpenEditModal = (task: Task) => {
     setSelectedTask(task);
-    setModalMode('edit');
     setIsFormModalOpen(true);
   };
 
@@ -55,30 +53,11 @@ export default function TasksPage() {
     setSelectedTask(null);
   };
 
-  // Handler: Submit form (create or edit)
-  const handleSubmitForm = async (data: CreateTaskDto | UpdateTaskDto) => {
-    try {
-      if (modalMode === 'create') {
-        const newTask = await createTask(data as CreateTaskDto);
-        if (newTask) {
-          toast.success(t('common.tacheCreee'), t('tasks.tacheEteCreeeSucces'));
-          handleCloseFormModal();
-        } else {
-          toast.error(t('common.error'), t('tasks.impossibleCreerTache'));
-        }
-      } else if (modalMode === 'edit' && selectedTask) {
-        const updatedTask = await updateTask(selectedTask.id, data as UpdateTaskDto);
-        if (updatedTask) {
-          toast.success(t('common.tacheModifiee'), t('tasks.tacheEteMiseJourSucces'));
-          handleCloseFormModal();
-        } else {
-          toast.error(t('common.error'), t('tasks.impossibleModifierTache'));
-        }
-      }
-    } catch (err) {
-      console.error('Error submitting task form:', err);
-      toast.error(t('common.error'), t('tasks.erreurSurvenueLorsEnregistrement'));
-    }
+  // Handler: Submit form (create or edit). It rejects when nothing was saved, so that the form stays open.
+  const handleSubmitForm = async (data: CreateTaskDto) => {
+    const saved = await (selectedTask ? updateTask(selectedTask.id, data) : createTask(data));
+    if (!saved) throw new Error('The task was not saved');
+    toast.success(selectedTask ? t('common.tacheModifiee') : t('common.tacheCreee'));
   };
 
   // Handler: Open delete confirmation modal
@@ -124,69 +103,31 @@ export default function TasksPage() {
     }
   };
 
-  // Error handling
-  if (error) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="mb-8">
-            <h1 className="text-2xl font-bold text-gray-900">{t('tasks.gestionTaches')}</h1>
-            <p className="mt-1 text-sm text-gray-600">
-              {t('tasks.organisezSuivezTachesQuotidiennes')}
-            </p>
-          </div>
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6">
-            <h3 className="text-lg font-medium text-red-800">{t('common.erreurChargement')}</h3>
-            <p className="mt-2 text-red-700">{error}</p>
-            <Button
-              onClick={refreshTasks}
-              variant="outline"
-              className="mt-4"
-            >
-              {t('app.reessayer')}
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Page Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">{t('tasks.gestionTaches')}</h1>
-              <p className="mt-1 text-sm text-gray-600">
-                {t('tasks.organisezSuivezTachesQuotidiennes')}
-              </p>
-            </div>
-            <Button
-              onClick={handleOpenCreateModal}
-              className="flex items-center gap-2"
-            >
-              <PlusIcon className="h-4 w-4" />
-              {t('common.nouvelleTache')}
-            </Button>
-          </div>
+    <Page
+      title={t('common.taches')}
+      actions={
+        <Button onClick={handleOpenCreateModal}>
+          <PlusIcon className="mr-2 h-4 w-4" aria-hidden="true" />
+          {t('common.nouvelleTache')}
+        </Button>
+      }
+    >
+      {error ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          {error}
+          <Button type="button" size="sm" variant="outline" onClick={refreshTasks}>{t('app.reessayer')}</Button>
         </div>
-        {/* Dashboard Stats */}
-        <TasksDashboard stats={stats} loading={loading} />
-
-        {/* Tasks List */}
-        <div className="mt-8">
-          <TasksList
-            tasks={tasks}
-            loading={loading}
-            onEdit={handleOpenEditModal}
-            onDelete={handleOpenDeleteModal}
-            onComplete={handleCompleteTask}
-          />
-        </div>
-      </div>
+      ) : (
+        <TasksList
+          tasks={tasks}
+          loading={loading}
+          currentUserId={user?.id}
+          onEdit={handleOpenEditModal}
+          onDelete={handleOpenDeleteModal}
+          onComplete={handleCompleteTask}
+        />
+      )}
 
       {/* Task Form Modal */}
       <TaskFormModal
@@ -194,7 +135,6 @@ export default function TasksPage() {
         onClose={handleCloseFormModal}
         onSubmit={handleSubmitForm}
         task={selectedTask}
-        mode={modalMode}
       />
 
       {/* Delete Confirmation Modal */}
@@ -214,6 +154,6 @@ export default function TasksPage() {
 
       {/* Toast Container */}
       <SimpleToastContainer />
-    </div>
+    </Page>
   );
 }

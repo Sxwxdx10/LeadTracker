@@ -1,265 +1,142 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Calendar, CheckCircle, Clock, AlertCircle, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Page } from '@/components/layout/Page';
+import { NextActionCard } from '@/components/tasks/NextActionCard';
+import { TaskRow, TaskRows } from '@/components/tasks/TaskRow';
+import { TaskFormModal } from '@/components/tasks/TaskFormModal';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { useAuth } from '@/contexts/AuthContext';
+import { useLead, useLeadStats } from '@/hooks/useLeads';
+import { useToast } from '@/hooks/useToast';
+import { leadsApi } from '@/lib/api';
 import { apiRequest } from '@/lib/apiClient';
-import type { MyDayTasksResponse, Task } from '@/types/task';
-import { format } from 'date-fns';
-import { enCA, frCA } from 'date-fns/locale';
-import { getLanguage, t } from '@/lib/i18nScreens';
-
-const dateLocale = () => (getLanguage() === 'en' ? enCA : frCA);
+import { followUpFor } from '@/lib/followUp';
+import { getLocale, t } from '@/lib/i18nScreens';
+import { tasksApi } from '@/lib/tasksApi';
+import { cn } from '@/lib/utils';
+import type { Lead } from '@/types/lead';
+import type { CreateTaskDto, MyDayTasksResponse, Task } from '@/types/task';
 
 export default function MyDayPage() {
-  const [data, setData] = useState<MyDayTasksResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
+  const { user } = useAuth();
+  const [day, setDay] = useState<MyDayTasksResponse | null>(null);
+  const [failed, setFailed] = useState(false);
+  /** The lead that nothing is planned with anymore, now that its task is done */
+  const [leadToFollowUp, setLeadToFollowUp] = useState<Lead | null>(null);
+  const { data: stats } = useLeadStats();
+  const hasNoLeads = stats?.totalLeads === 0;
 
-  useEffect(() => {
-    fetchMyDayTasks();
+  const load = useCallback(async () => {
+    try {
+      const timeZone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+      setDay(await apiRequest<MyDayTasksResponse>(`/api/tasks/my-day?timeZone=${timeZone}`));
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
   }, []);
 
-  const fetchMyDayTasks = async () => {
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const sections = day
+    ? [
+        { title: t('myDay.retard', { count: day.totalOverdueCount }), tasks: [...day.overdueTasks].sort((a, b) => a.dueDate.localeCompare(b.dueDate)) },
+        { title: t('myDay.aujourdHui', { count: day.totalTodayCount }), tasks: day.todayTasks },
+        { title: t('myDay.semaine2', { count: day.totalThisWeekCount }), tasks: day.thisWeekTasks },
+      ].filter((section) => section.tasks.length > 0)
+    : [];
+  // Among what is late, or else of the day: what is urgent, then what has waited the longest
+  const next = sections[0]?.tasks.find(({ priority }) => priority === 'Urgent') ?? sections[0]?.tasks[0];
+  const { data: nextLead } = useLead(next?.leadId ?? '');
+
+  const complete = async (task: Task) => {
     try {
-      setIsLoading(true);
-      setError(null);
-      const response = await apiRequest<MyDayTasksResponse>(
-        `/api/tasks/my-day?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`
-      );
-      setData(response);
-    } catch (err) {
-      console.error('Failed to fetch my day tasks:', err);
-      setError(t('myDay.echecChargementTaches'));
-    } finally {
-      setIsLoading(false);
+      await apiRequest(`/api/tasks/${task.id}/complete`, { method: 'POST' });
+      toast.success(t('tasks.tacheTerminee'), task.title);
+      await load();
+    } catch {
+      toast.error(t('common.error'), t('tasks.impossibleTerminerTache'));
+      return;
     }
+    if (task.leadId) await offerFollowUp(task.leadId);
   };
 
-  const handleCompleteTask = async (taskId: string) => {
+  const offerFollowUp = async (leadId: string) => {
     try {
-      await apiRequest(`/api/tasks/${taskId}/complete`, {
-        method: 'POST',
-      });
-      // Refresh data
-      await fetchMyDayTasks();
-    } catch (err) {
-      console.error('Failed to complete task:', err);
+      const [lead, tasks] = await Promise.all([leadsApi.getLead(leadId), tasksApi.getTasksByLead(leadId)]);
+      const isOpen = !['Won', 'Lost', 'Cancelled'].includes(lead.status);
+      if (isOpen && !tasks.some(({ status }) => status === 'Pending')) setLeadToFollowUp(lead);
+    } catch {
+      // The task is done all the same: the board still says that nothing is planned with this lead
     }
   };
 
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case 'Urgent':
-        return 'bg-red-100 text-red-700 border-red-300';
-      case 'High':
-        return 'bg-orange-100 text-orange-700 border-orange-300';
-      case 'Medium':
-        return 'bg-yellow-100 text-yellow-700 border-yellow-300';
-      default:
-        return 'bg-green-100 text-green-700 border-green-300';
-    }
+  const planFollowUp = async (data: CreateTaskDto) => {
+    await tasksApi.createTask(data);
+    toast.success(t('common.tacheCreee'), data.title);
+    await load();
   };
-
-  const TaskCard = ({ task, showLeadInfo = true }: { task: Task; showLeadInfo?: boolean }) => (
-    <div className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-      <div className="flex items-start gap-3">
-        <button
-          onClick={() => handleCompleteTask(task.id)}
-          className="mt-1 text-gray-400 hover:text-green-600 transition-colors"
-          title={t('myDay.marquerCommeTermine')}
-        >
-          <CheckCircle className="w-5 h-5" />
-        </button>
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="font-medium text-gray-900">
-              {task.title}
-            </h3>
-            <span
-              className={`px-2 py-1 text-xs font-medium rounded border ${getPriorityColor(
-                task.priority
-              )}`}
-            >
-              {task.priority}
-            </span>
-          </div>
-
-          {task.description && (
-            <p className="text-sm text-gray-600 mt-1">{task.description}</p>
-          )}
-
-          <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
-            <span className="flex items-center gap-1">
-              <Clock className="w-4 h-4" />
-              {format(new Date(task.dueDate), 'HH:mm', { locale: dateLocale() })}
-            </span>
-            <span className="px-2 py-0.5 bg-gray-100 rounded">{task.type}</span>
-            {showLeadInfo && task.leadId && (
-              <span className="flex items-center gap-1">
-                {t('myDay.lead', { leadTitle: task.leadTitle || 'N/A' })}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between mt-3">
-            <span className="text-xs text-gray-500">
-              {t('myDay.assigne', { assignedUserName: task.assignedUserName || 'N/A' })}
-            </span>
-            {task.leadId ? (
-              <a
-                href={`/leads/${task.leadId}`}
-                className="text-sm text-brand-600 hover:text-brand-700 flex items-center gap-1"
-              >
-                {t('myDay.voirLead')}
-                <ChevronRight className="w-4 h-4" />
-              </a>
-            ) : (
-              <span className="text-xs text-gray-400">{t('myDay.aucunLeadAssocie')}</span>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  if (isLoading) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="animate-pulse">
-          <div className="h-8 bg-gray-200 rounded w-1/4 mb-8"></div>
-          <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-32 bg-gray-200 rounded"></div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">
-          {error}
-        </div>
-      </div>
-    );
-  }
-
-  if (!data) {
-    return null;
-  }
-
-  const { todayTasks, thisWeekTasks, overdueTasks, totalTodayCount, totalThisWeekCount, totalOverdueCount } = data;
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-          <Calendar className="w-8 h-8 text-brand-600" />
-          {t('common.maJournee')}
-        </h1>
-        <p className="text-gray-600 mt-2">
-          {format(new Date(), getLanguage() === 'en' ? 'EEEE, MMMM d, yyyy' : 'EEEE d MMMM yyyy', { locale: dateLocale() })}
-        </p>
+    <Page
+      title={t('common.maJournee')}
+      subtitle={new Intl.DateTimeFormat(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}
+    >
+      {failed && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          {t('myDay.echecChargementTaches')}
+          <Button type="button" size="sm" variant="outline" onClick={() => void load()}>{t('app.reessayer')}</Button>
+        </div>
+      )}
+
+      {!day && !failed && (
+        <div className="animate-pulse space-y-3" aria-label={t('common.loading')}>
+          <div className="h-40 rounded-lg bg-gray-200" />
+          <div className="h-16 rounded-lg bg-gray-200" />
+          <div className="h-16 rounded-lg bg-gray-200" />
+        </div>
+      )}
+
+      {day && !next && (
+        <div className="rounded-lg border border-gray-200 bg-white px-4 py-12 text-center">
+          <h2 className="text-lg font-semibold text-gray-900">{t(hasNoLeads ? 'myDay.bienvenue' : 'myDay.rienPrevu')}</h2>
+          <p className="mt-1 text-sm text-gray-600">{t(hasNoLeads ? 'myDay.premierLeadComment' : 'myDay.choisirLead')}</p>
+          <Link href="/leads" className={cn(buttonVariants({ className: 'mt-5' }), hasNoLeads && 'bg-gold-500 text-gray-900 hover:bg-gold-400')}>
+            {t(hasNoLeads ? 'myDay.premierLead' : 'myDay.voirLeads')}
+          </Link>
+        </div>
+      )}
+
+      <div className="space-y-8">
+        {sections.map(({ title, tasks }) => {
+          const others = tasks.filter((task) => task !== next);
+          return (
+            <section key={title} className="space-y-3">
+              <h2 className="font-semibold text-gray-900">{title}</h2>
+              {next && others.length < tasks.length && <NextActionCard task={next} lead={nextLead} onComplete={(task) => void complete(task)} />}
+              {others.length > 0 && (
+                <TaskRows>
+                  {others.map((task) => (
+                    <TaskRow key={task.id} task={task} currentUserId={user?.id} onComplete={(done) => void complete(done)} />
+                  ))}
+                </TaskRows>
+              )}
+            </section>
+          );
+        })}
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <div className="bg-white border border-gray-200 rounded-lg p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-600">{t('common.aujourdHui')}</p>
-              <p className="text-3xl font-bold text-brand-600">{totalTodayCount}</p>
-            </div>
-            <Calendar className="w-12 h-12 text-brand-200" />
-          </div>
-        </div>
-
-        <div className="bg-white border border-gray-200 rounded-lg p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-600">{t('myDay.semaine')}</p>
-              <p className="text-3xl font-bold text-brand-600">{totalThisWeekCount}</p>
-            </div>
-            <Clock className="w-12 h-12 text-brand-200" />
-          </div>
-        </div>
-
-        <div className="bg-white border border-gray-200 rounded-lg p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-600">{t('common.retard')}</p>
-              <p className="text-3xl font-bold text-red-600">{totalOverdueCount}</p>
-            </div>
-            <AlertCircle className="w-12 h-12 text-red-200" />
-          </div>
-        </div>
-      </div>
-
-      {/* Overdue Tasks */}
-      {overdueTasks.length > 0 && (
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <AlertCircle className="w-6 h-6 text-red-600" />
-            {t('myDay.tachesRetard', { totalOverdueCount })}
-          </h2>
-          <div className="space-y-3">
-            {overdueTasks.map((task) => (
-              <div key={task.id} className="border-l-4 border-red-500">
-                <TaskCard task={task} />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Today's Tasks */}
-      {todayTasks.length > 0 && (
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <Calendar className="w-6 h-6 text-brand-600" />
-            {t('myDay.aujourdHui', { totalTodayCount })}
-          </h2>
-          <div className="space-y-3">
-            {todayTasks.map((task) => (
-              <TaskCard key={task.id} task={task} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* This Week's Tasks */}
-      {thisWeekTasks.length > 0 && (
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <Clock className="w-6 h-6 text-brand-600" />
-            {t('myDay.semaine2', { totalThisWeekCount })}
-          </h2>
-          <div className="space-y-3">
-            {thisWeekTasks.map((task) => (
-              <TaskCard key={task.id} task={task} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Empty State */}
-      {todayTasks.length === 0 && thisWeekTasks.length === 0 && overdueTasks.length === 0 && (
-        <div className="text-center py-12">
-          <Calendar className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-          <h3 className="text-xl font-medium text-gray-600 mb-2">
-            {t('myDay.aucuneTacheMoment')}
-          </h3>
-          <p className="text-gray-500">
-            {t('myDay.etesJourProfitezJournee')}
-          </p>
-        </div>
-      )}
-    </div>
+      <TaskFormModal
+        isOpen={leadToFollowUp !== null}
+        onClose={() => setLeadToFollowUp(null)}
+        onSubmit={planFollowUp}
+        {...(leadToFollowUp && { leadId: leadToFollowUp.id, suggestion: followUpFor(leadToFollowUp) })}
+      />
+    </Page>
   );
 }
-

@@ -84,8 +84,8 @@ export default function OptimizationDemo() {
         <div className="bg-white rounded-lg shadow-sm p-6">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <div className="h-8 w-8 bg-yellow-100 rounded-full flex items-center justify-center">
-                <span className="text-yellow-600 font-semibold text-sm">28MB</span>
+              <div className="h-8 w-8 bg-gold-100 rounded-full flex items-center justify-center">
+                <span className="text-gold-600 font-semibold text-sm">28MB</span>
               </div>
             </div>
             <div className="ml-3">

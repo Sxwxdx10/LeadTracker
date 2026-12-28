@@ -1,6 +1,6 @@
 import { DndContext } from '@dnd-kit/core'
 import userEvent from '@testing-library/user-event'
-import { render, screen, waitFor } from '@/__tests__/utils/test-utils'
+import { fireEvent, render, screen, waitFor } from '@/__tests__/utils/test-utils'
 import { SwimLane } from '@/components/kanban/SwimLane'
 import {
   AssigneeSwimLaneHeader,
@@ -292,18 +292,15 @@ describe('KanbanCustomization', () => {
     expect(onCustomizationChange).toHaveBeenCalledWith(expect.objectContaining({ cardSize: 'large' }))
   })
 
-  it('expands display options, toggles metrics, and resets', async () => {
+  it('goes back to the default size without hiding what is shown', async () => {
     const user = userEvent.setup()
     const onCustomizationChange = jest.fn()
     render(<KanbanCustomization onCustomizationChange={onCustomizationChange} />)
-    await user.click(screen.getByRole('button', { name: 'Étendre' }))
-    expect(screen.getByText('Éléments à afficher')).toBeInTheDocument()
-    expect(screen.getByText('Aperçu des modifications')).toBeInTheDocument()
-    await user.click(screen.getByLabelText('Métriques'))
-    expect(onCustomizationChange).toHaveBeenCalledWith(expect.objectContaining({ showMetrics: false }))
-    expect(screen.getByText('• Métriques: Masquées')).toBeInTheDocument()
+    await user.selectOptions(screen.getByDisplayValue('Moyenne'), 'large')
+    fireEvent.change(screen.getByDisplayValue('320'), { target: { value: '400' } })
+    expect(onCustomizationChange).toHaveBeenLastCalledWith(expect.objectContaining({ cardSize: 'large', columnWidth: 400 }))
     await user.click(screen.getByRole('button', { name: 'Réinitialiser' }))
-    expect(onCustomizationChange).toHaveBeenCalledWith(expect.objectContaining({ showMetrics: true, cardSize: 'medium' }))
+    expect(onCustomizationChange).toHaveBeenLastCalledWith(expect.objectContaining({ showMetrics: true, cardSize: 'medium', columnWidth: 320 }))
   })
 })
 

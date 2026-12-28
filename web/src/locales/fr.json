@@ -6,9 +6,9 @@
     "erreurInscription": "Erreur d'inscription",
     "erreurInscriptionViaInvitation": "Erreur d'inscription via invitation",
     "utilisateur": "Utilisateur",
-    "identifiantsIncorrects": "Adresse email ou mot de passe incorrect.",
+    "identifiantsIncorrects": "Adresse courriel ou mot de passe incorrect.",
     "compteVerrouille": "Trop d'essais : ce compte est bloqué pour quelques minutes. Réessayez plus tard ou réinitialisez votre mot de passe.",
-    "compteExistant": "Un compte existe déjà avec cette adresse email. Connectez-vous, ou réinitialisez votre mot de passe.",
+    "compteExistant": "Un compte existe déjà avec cette adresse courriel. Connectez-vous, ou réinitialisez votre mot de passe.",
     "tropTentatives": "Trop d'essais en peu de temps. Réessayez dans une minute."
   },
   "login": {
@@ -20,8 +20,8 @@
     "connexion": "Connexion...",
     "motPasseOublie": "Mot de passe oublié ?",
     "ou": "Ou",
-    "adresseEmail2": "Adresse email",
-    "emailCom": "votre@email.com",
+    "adresseEmail2": "Adresse courriel",
+    "emailCom": "vous@entreprise.ca",
     "identifiantOrganisation2": "Identifiant de l'organisation",
     "demoCorp": "demo-corp",
     "identifiantOrganisationExDemoCorp": "L'identifiant de votre organisation (ex: demo-corp)",

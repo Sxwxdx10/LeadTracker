@@ -229,14 +229,11 @@ describe('LeadStats', () => {
       error: null,
     })
     render(<LeadStats />)
-    expect(screen.getByText('Total Leads')).toBeInTheDocument()
-    expect(screen.getByText('12')).toBeInTheDocument()
-    expect(screen.getByText('Leads Qualifiés')).toBeInTheDocument()
-    expect(screen.getByText('4')).toBeInTheDocument()
-    expect(screen.getByText('Valeur Totale')).toBeInTheDocument()
-    expect(screen.getByText('150 000 $')).toBeInTheDocument()
-    expect(screen.getByText('Taux de Conversion')).toBeInTheDocument()
-    expect(screen.getByText('33.3%')).toBeInTheDocument()
+    const valueOf = (label: string) => screen.getByText(label).nextElementSibling?.textContent?.replace(/\s/g, ' ')
+    expect(valueOf('leads')).toBe('12')
+    expect(valueOf('qualifiés')).toBe('4')
+    expect(valueOf('en jeu')).toBe('150 000 $')
+    expect(valueOf('gagnés')).toBe('33 %')
   })
 })
 
@@ -419,7 +416,7 @@ describe('LeadFiltersPanel', () => {
         onReset={jest.fn()}
       />
     )
-    expect(screen.queryByText('Filtres avancés')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Filtres' })).not.toBeInTheDocument()
   })
 
   it('applies, resets, and closes the open panel', async () => {
@@ -440,8 +437,7 @@ describe('LeadFiltersPanel', () => {
         stages={[{ id: 's1', name: 'New', order: 1, organizationId: 'org-1' }]}
       />
     )
-    expect(screen.getAllByRole('heading', { name: 'Filtres avancés' }).length).toBeGreaterThan(0)
-    expect(screen.getByText('Affinez votre recherche')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Filtres' })).toBeInTheDocument()
     await user.click(screen.getByText('Qualifiés'))
     expect(onFiltersChange).toHaveBeenCalledWith(expect.objectContaining({ statuses: ['Qualified'] }))
     await user.click(screen.getByRole('button', { name: 'Appliquer' }))
@@ -496,7 +492,6 @@ describe('LeadFiltersPanel', () => {
         onSaveFilter={onSaveFilter}
       />
     )
-    expect(screen.getByText('Filtres sauvegardés')).toBeInTheDocument()
     await user.click(screen.getByText('Hot leads'))
     expect(onLoadSavedFilter).toHaveBeenCalledWith(saved)
     await user.click(screen.getByRole('button', { name: 'Sauvegarder' }))
@@ -536,8 +531,8 @@ describe('ActiveFiltersDisplay', () => {
         resultsCount={3}
       />
     )
-    expect(screen.getByText('Filtres actifs')).toBeInTheDocument()
-    expect(screen.getByText('(3 résultats)')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Filtres actifs' })).toBeInTheDocument()
+    expect(screen.getByText('3 résultats')).toBeInTheDocument()
     expect(screen.getByText('Recherche')).toBeInTheDocument()
     expect(screen.getByText('Statuts')).toBeInTheDocument()
     expect(screen.getByText('Période')).toBeInTheDocument()
@@ -576,7 +571,6 @@ describe('CreateLeadModal', () => {
       </Providers>
     )
     expect(await screen.findByText('Créer des leads')).toBeInTheDocument()
-    expect(screen.getByText('Choisissez la méthode de création qui vous convient')).toBeInTheDocument()
     expect(screen.getByLabelText(/Prénom/)).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: /Excel ou CSV/ }))
     expect(screen.getByText('Glissez-déposez un fichier Excel ou CSV ici')).toBeInTheDocument()
@@ -636,13 +630,13 @@ describe('ManualCreateForm', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Aucun nom ni entreprise')
 
     await user.type(screen.getByLabelText('Prénom'), 'Ada')
-    await user.type(screen.getByLabelText('Email'), 'not-an-email')
+    await user.type(screen.getByLabelText('Courriel'), 'not-an-email')
     await user.type(screen.getByLabelText('Téléphone'), '555-1234')
     await user.click(screen.getByRole('button', { name: 'Plus de détails' }))
     await user.type(screen.getByLabelText(/Probabilité/), '150')
     await user.click(save())
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      expect.stringMatching(/email invalide/i),
+      expect.stringMatching(/courriel invalide/i),
       expect.stringContaining('Numéro de téléphone invalide'),
       expect.stringMatching(/probabilité/i),
     ])
@@ -671,7 +665,7 @@ describe('ManualCreateForm', () => {
   it('saves the lead alone when no reminder is wanted', async () => {
     const { onSuccess, user, save } = show()
     jest.mocked(leadsApi.createLead).mockResolvedValue(lead)
-    await user.type(screen.getByLabelText('Société'), 'Acme')
+    await user.type(screen.getByLabelText('Entreprise'), 'Acme')
     await user.click(screen.getByRole('button', { name: 'Plus de détails' }))
     await user.type(screen.getByLabelText(/Valeur estimée/), '1200.5')
     await user.click(screen.getByRole('checkbox', { name: /Me rappeler/ }))
@@ -698,7 +692,9 @@ describe('CsvImportForm', () => {
       </Providers>
     )
     expect(screen.getByText('Glissez-déposez un fichier Excel ou CSV ici')).toBeInTheDocument()
-    expect(screen.getByText(/Format attendu/)).toBeInTheDocument()
+    expect(screen.getByText(/un nom ou une entreprise/)).not.toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Quel fichier choisir ?' }))
+    expect(screen.getByText(/un nom ou une entreprise/)).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(onCancel).toHaveBeenCalled()
   })
@@ -876,8 +872,6 @@ describe('ScreenshotImportForm', () => {
       </Providers>
     )
     expect(screen.getByText('Glissez-déposez une image ici')).toBeInTheDocument()
-    expect(screen.getByText('Comment ça marche ?')).toBeInTheDocument()
-    expect(screen.getByText(/Recommandations/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(onCancel).toHaveBeenCalled()
   })
@@ -969,7 +963,7 @@ describe('ScreenshotImportForm', () => {
     expect(await screen.findByText(new RegExp(warning))).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Preview' })).toHaveAttribute('src', 'blob:preview')
     expect(screen.getByRole('button', { name: 'Confirmer et enregistrer' })).toBeDisabled()
-    await user.type(screen.getByLabelText('Société'), 'Acme')
+    await user.type(screen.getByLabelText('Entreprise'), 'Acme')
     await user.click(screen.getByRole('button', { name: 'Confirmer et enregistrer' }))
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())
     expect(leadsApi.captureLead).toHaveBeenCalledWith(expect.objectContaining({ lead: expect.objectContaining({ company: 'Acme' }) }))

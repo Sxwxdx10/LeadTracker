@@ -62,7 +62,7 @@ test.describe('Kanban Board', () => {
     const created = await createLead(page, testLeads.valid);
     await goToLeadsPage(page);
     await page.getByRole('button', { name: 'Filtres' }).click();
-    await expect(page.getByRole('heading', { name: 'Filtres avancés' }).first()).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Filtres' })).toBeVisible();
     await page.getByRole('button', { name: 'Qualifiés', exact: true }).click();
     await page.getByRole('button', { name: 'Appliquer' }).click();
     await expect(page.getByRole('heading', { name: created.name })).toHaveCount(0);
@@ -96,20 +96,21 @@ test.describe('Kanban Board', () => {
     
     const leadCard = page.locator(`[data-testid="kanban-card"]:has-text("${created.name}")`).first();
     await expect(leadCard).toBeVisible();
-    await leadCard.dblclick();
+    await leadCard.click();
     await expect(page).toHaveURL(/\/leads\/[\w-]+/);
     await expect(page.getByRole('heading', { name: created.name })).toBeVisible();
   });
 
   test('should display kanban metrics', async ({ page }) => {
     // Hidden until they are asked for
-    await page.getByRole('button', { name: 'Métriques' }).click();
+    await page.getByRole('button', { name: 'Autres actions' }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Métriques' }).click();
     await expect(page.getByRole('heading', { name: 'Métriques du Pipeline' })).toBeVisible();
   });
 
   test('should customize kanban view', async ({ page }) => {
-    // Look for settings/customize button
-    await page.getByRole('button', { name: 'Personnaliser' }).click();
+    await page.getByRole('button', { name: 'Autres actions' }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Personnaliser' }).click();
     await expect(page.getByRole('heading', { name: 'Personnalisation' })).toBeVisible();
   });
 

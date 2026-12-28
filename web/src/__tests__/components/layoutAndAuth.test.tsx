@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@/__tests__/utils/test-utils'
 import userEvent from '@testing-library/user-event'
-import { AppHeader as LayoutAppHeader, MobileNavigation } from '@/components/layout/AppHeader'
+import { AppHeader as LayoutAppHeader } from '@/components/layout/AppHeader'
+import { SettingsNav } from '@/components/layout/SettingsNav'
 import { MainLayout } from '@/components/layout/MainLayout'
 import { AppHeader as NavigationAppHeader } from '@/components/navigation/AppHeader'
 import { UserMenu as NavigationUserMenu } from '@/components/navigation/UserMenu'
@@ -100,42 +101,40 @@ describe('layout AppHeader', () => {
 
   it('hides itself when the user is not authenticated', () => {
     mockedUseAuth.mockReturnValue(authValue({ isAuthenticated: false, user: null }))
-    const { container } = render(<LayoutAppHeader title="Pipeline" />)
+    const { container } = render(<LayoutAppHeader />)
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('shows member navigation, title, and hides admin links', () => {
-    render(
-      <LayoutAppHeader
-        title="Pipeline"
-        description="Suivi des opportunités"
-        actions={<button type="button">Nouveau lead</button>}
-      />
-    )
+  it('shows the pages of a member, marks the current one, and hides admin links', () => {
+    render(<LayoutAppHeader />)
 
     expect(screen.getByText('Relansly')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Ma Journée/ })).toHaveAttribute('href', '/my-day')
-    expect(screen.getByRole('link', { name: /Tâches/ })).toHaveAttribute('href', '/tasks')
-    expect(screen.getByRole('link', { name: /Leads/ })).toHaveAttribute('href', '/leads')
-    expect(screen.getByRole('link', { name: /Analytics/ })).toHaveAttribute('href', '/analytics')
-    expect(screen.queryByRole('link', { name: /Utilisateurs/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Paramètres/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Pipeline' })).toBeInTheDocument()
-    expect(screen.getByText('Suivi des opportunités')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Nouveau lead' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ma Journée' })).toHaveAttribute('href', '/my-day')
+    expect(screen.getByRole('link', { name: 'Tâches' })).toHaveAttribute('href', '/tasks')
+    expect(screen.getByRole('link', { name: 'Leads' })).toHaveAttribute('href', '/leads')
+    expect(screen.getByRole('link', { name: 'Leads' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Statistiques' })).toHaveAttribute('href', '/analytics')
+    expect(screen.queryByRole('link', { name: 'Paramètres' })).not.toBeInTheDocument()
   })
 
   it('shows admin navigation for administrators', () => {
     mockedUseAuth.mockReturnValue(authValue({ user: { ...adminUser, roles: ['Admin'] } }))
     render(<LayoutAppHeader />)
 
-    expect(screen.getByRole('link', { name: /Utilisateurs/ })).toHaveAttribute('href', '/users')
-    expect(screen.getByRole('link', { name: /Paramètres/ })).toHaveAttribute('href', '/settings/organization')
+    expect(screen.getByRole('link', { name: 'Paramètres' })).toHaveAttribute('href', '/settings/organization')
   })
 
-  it('renders the placeholder mobile navigation as empty', () => {
-    const { container } = render(<MobileNavigation />)
+  it('puts the four settings pages side by side for administrators only', () => {
+    mockPathname.current = '/users'
+    const { container, rerender } = render(<SettingsNav />)
     expect(container).toBeEmptyDOMElement()
+
+    mockedUseAuth.mockReturnValue(authValue({ user: { ...adminUser, roles: ['Admin'] } }))
+    rerender(<SettingsNav />)
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/settings/organization', '/settings/stages', '/users', '/settings/assistants',
+    ])
+    expect(screen.getByRole('link', { name: 'Équipe' })).toHaveAttribute('aria-current', 'page')
   })
 })
 
@@ -354,7 +353,7 @@ describe('ProtectedRoute', () => {
 
     expect(screen.queryByText('Connexion')).not.toBeInTheDocument()
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/leads')
+      expect(mockPush).toHaveBeenCalledWith('/my-day')
     })
   })
 

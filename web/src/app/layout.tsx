@@ -54,7 +54,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="fr" suppressHydrationWarning>
-      <body className={inter.className} suppressHydrationWarning>
+      <body className={`${inter.className} min-h-screen bg-gray-50 text-gray-900`} suppressHydrationWarning>
         <Providers>
           <ErrorBoundary>
             <AuthProvider>

@@ -32,7 +32,7 @@ export function Progress({
   const variantClasses = {
     default: 'bg-brand-600',
     success: 'bg-green-600',
-    warning: 'bg-yellow-600',
+    warning: 'bg-gold-600',
     error: 'bg-red-600',
   };
 
@@ -77,7 +77,7 @@ export function LinearProgress({
   const variantClasses = {
     default: 'bg-brand-600',
     success: 'bg-green-600',
-    warning: 'bg-yellow-600',
+    warning: 'bg-gold-600',
     error: 'bg-red-600',
   };
 
@@ -133,9 +133,9 @@ export function CircularProgress({
   const strokeDashoffset = circumference - (percentage / 100) * circumference;
 
   const variantClasses = {
-    default: 'stroke-blue-600',
+    default: 'stroke-brand-600',
     success: 'stroke-green-600',
-    warning: 'stroke-yellow-600',
+    warning: 'stroke-gold-600',
     error: 'stroke-red-600',
   };
 

@@ -44,8 +44,8 @@ export default function TasksDashboard({ stats, loading = false }: TasksDashboar
       name: t('common.aujourdHui'),
       value: stats.today,
       icon: CalendarIcon,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-100'
+      color: 'text-brand-600',
+      bgColor: 'bg-brand-100'
     }
   ];
 

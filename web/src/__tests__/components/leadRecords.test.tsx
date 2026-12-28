@@ -49,7 +49,8 @@ describe('activities of a lead', () => {
     ])
     show(<LeadActivities leadId="lead-1" />)
 
-    expect(await screen.findByText('Activités (3)')).toBeInTheDocument()
+    expect(await screen.findByText('Call Ada')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
     expect(api.getActivities).toHaveBeenCalledWith('lead-1')
     expect(within(item('Call Ada')).getByText('Appel')).toBeInTheDocument()
     expect(within(item('Call Ada')).getByText('En retard')).toBeInTheDocument()
@@ -112,7 +113,7 @@ describe('comments of a lead', () => {
     ])
     show(<LeadComments leadId="lead-1" />)
 
-    expect(await screen.findByText('Notes et commentaires (3)')).toBeInTheDocument()
+    expect(await screen.findByText('First call done')).toBeInTheDocument()
     const reply = within(item('First call done')).getByText('Good news').closest('li') as HTMLElement
     const answer = within(reply).getByText('Thanks').closest('li') as HTMLElement
     const buttons = (element: HTMLElement) => within(element.firstElementChild as HTMLElement).getAllByRole('button').map((button) => button.getAttribute('aria-label'))
@@ -176,9 +177,8 @@ describe('attachments of a lead', () => {
     api.uploadAttachment.mockRejectedValueOnce(new Error('refused')).mockResolvedValueOnce(attachment)
     show(<LeadAttachments leadId="lead-1" />)
 
-    expect(await screen.findByText('Pièces jointes (1)')).toBeInTheDocument()
+    expect(await screen.findByText('quote.pdf')).toBeInTheDocument()
     expect(screen.getByText('2 Ko')).toBeInTheDocument()
-    expect(screen.getByText('PDF')).toBeInTheDocument()
     const refused = new File(['MZ'], 'program.exe')
     const accepted = new File(['hello'], 'hello.txt', { type: 'text/plain' })
     await user.upload(screen.getByLabelText('Ajouter des pièces jointes'), [refused, accepted])

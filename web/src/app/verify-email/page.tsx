@@ -2,11 +2,11 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { authApi } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import { AuthLink, AuthShell } from '@/components/auth/AuthShell';
+import Loading from '@/components/ui/loading';
 import { toast } from 'react-hot-toast';
 import { plural, t } from '@/lib/i18nScreens';
 
@@ -59,13 +59,7 @@ function VerifyEmailForm() {
           setError(t('verifyEmail.lienVerificationExpireOuInvalide'));
         } else if (error.response?.status === 409) {
           setStatus('success'); // Email déjà vérifié
-          toast(t('verifyEmail.emailDejaVerifie'), { 
-            icon: 'ℹ️',
-            style: {
-              borderColor: '#3b82f6',
-              color: '#1e40af',
-            },
-          });
+          toast(t('verifyEmail.emailDejaVerifie'));
           setRedirectCountdown(3);
         } else {
           setStatus('error');
@@ -126,210 +120,66 @@ function VerifyEmailForm() {
     }
   };
 
-  // Affichage pendant le chargement
   if (status === 'loading') {
     return (
-      <ProtectedRoute requireAuth={false}>
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-md w-full space-y-8">
-            <div className="text-center">
-              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-brand-100">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-brand-600"></div>
-              </div>
-              <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                {t('verifyEmail.verificationCours')}
-              </h2>
-              <p className="mt-2 text-center text-sm text-gray-600">
-                {t('verifyEmail.nousVerifionsAdresseEmailVeuillez')}
-              </p>
-            </div>
-          </div>
-        </div>
-      </ProtectedRoute>
+      <AuthShell title={t('verifyEmail.verificationCours')}>
+        <Loading />
+      </AuthShell>
     );
   }
 
-  // Affichage de succès avec redirection
   if (status === 'success') {
     return (
-      <ProtectedRoute requireAuth={false}>
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-md w-full space-y-8">
-            <div className="text-center">
-              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100">
-                <svg
-                  className="h-6 w-6 text-green-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-              </div>
-              <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                {t('verifyEmail.emailVerifie')}
-              </h2>
-              <p className="mt-2 text-center text-sm text-gray-600">
-                {t('verifyEmail.adresseEmail')} <strong>{email}</strong> {t('verifyEmail.eteVerifieeSucces')}
-              </p>
-              {redirectCountdown !== null && (
-                <p className="mt-4 text-center text-sm text-gray-500">
-                  {t('verifyEmail.redirectionAutomatiqueVersPageConnexion', { redirectCountdown, s: plural(redirectCountdown) })}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-4">
-              <Button
-                onClick={() => router.push('/login')}
-                className="w-full"
-              >
-                {t('verifyEmail.seConnecterMaintenant')}
-              </Button>
-              
-              <div className="text-center">
-                <Link
-                  href="/leads"
-                  className="text-sm text-brand-600 hover:text-brand-500"
-                >
-                  {t('verifyEmail.allerTableauBord')}
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </ProtectedRoute>
+      <AuthShell
+        title={t('verifyEmail.emailVerifie')}
+        subtitle={redirectCountdown !== null &&
+          t('verifyEmail.redirectionAutomatiqueVersPageConnexion', { redirectCountdown, s: plural(redirectCountdown) })}
+      >
+        <Button onClick={() => router.push('/login')} className="w-full">{t('verifyEmail.seConnecterMaintenant')}</Button>
+      </AuthShell>
     );
   }
 
-  // Affichage d'erreur avec option de renvoi
   return (
-    <ProtectedRoute requireAuth={false}>
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-md w-full space-y-8">
-          <div className="text-center">
-            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100">
-              <svg
-                className="h-6 w-6 text-red-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
+    <AuthShell
+      title={status === 'invalid' ? t('common.lienInvalide')
+        : status === 'expired' ? t('verifyEmail.lienExpire') : t('verifyEmail.erreurVerification')}
+      subtitle={error || t('verifyEmail.erreurSurvenueLorsVerificationEmail2')}
+    >
+      <div className="space-y-6">
+        {status !== 'invalid' && (
+          <>
+            <div>
+              <label htmlFor="organizationDomain" className="block text-sm font-medium text-gray-700">
+                {t('common.identifiantOrganisation')}
+              </label>
+              <Input
+                id="organizationDomain"
+                name="organizationDomain"
+                type="text"
+                value={organizationDomain}
+                onChange={(e) => setOrganizationDomain(e.target.value)}
+                className="mt-1"
+                placeholder={t('login.demoCorp')}
+                disabled={isResending}
+                required
+              />
+              <p className="mt-1 text-xs text-gray-600">{t('login.identifiantOrganisationExDemoCorp')}</p>
             </div>
-            <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-              {status === 'invalid' ? t('common.lienInvalide') : 
-               status === 'expired' ? t('verifyEmail.lienExpire') : t('verifyEmail.erreurVerification')}
-            </h2>
-            <p className="mt-2 text-center text-sm text-gray-600">
-              {error || t('verifyEmail.erreurSurvenueLorsVerificationEmail2')}
-            </p>
-          </div>
-
-          {/* Formulaire de renvoi d'email */}
-          {(status === 'expired' || status === 'error') && (
-            <div className="mt-8 space-y-6">
-              <div>
-                <h3 className="text-lg font-medium text-gray-900 text-center mb-4">
-                  {t('verifyEmail.renvoyerEmailVerification')}
-                </h3>
-                
-                <div className="space-y-4">
-                  <div>
-                    <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                      {t('login.adresseEmail2')}
-                    </label>
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="mt-1 bg-gray-50"
-                      placeholder={t('login.emailCom')}
-                      disabled={true}
-                    />
-                    <p className="mt-1 text-xs text-gray-500">
-                      {t('common.adresseEmailNePeutPas')}
-                    </p>
-                  </div>
-                  
-                  <div>
-                    <label htmlFor="organizationDomain" className="block text-sm font-medium text-gray-700">
-                      {t('common.identifiantOrganisation')}
-                    </label>
-                    <Input
-                      id="organizationDomain"
-                      name="organizationDomain"
-                      type="text"
-                      value={organizationDomain}
-                      onChange={(e) => setOrganizationDomain(e.target.value)}
-                      className="mt-1"
-                      placeholder={t('login.demoCorp')}
-                      disabled={isResending}
-                      required
-                    />
-                    <p className="mt-1 text-xs text-gray-500">
-                      {t('login.identifiantOrganisationExDemoCorp')}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-6">
-                  <Button
-                    onClick={handleResendVerification}
-                    disabled={isResending || !organizationDomain.trim()}
-                    className="w-full"
-                  >
-                    {isResending ? t('common.envoiCours') : t('verifyEmail.renvoyerEmailVerification')}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Navigation */}
-          <div className="flex items-center justify-center space-x-4 text-sm">
-            <Link
-              href="/login"
-              className="font-medium text-brand-600 hover:text-brand-500"
-            >
-              {t('common.retourConnexion')}
-            </Link>
-            <span className="text-gray-300">•</span>
-            <Link
-              href="/register"
-              className="font-medium text-brand-600 hover:text-brand-500"
-            >
-              {t('common.creerNouveauCompte')}
-            </Link>
-          </div>
-        </div>
+            <Button onClick={handleResendVerification} disabled={isResending || !organizationDomain.trim()} className="w-full">
+              {isResending ? t('common.envoiCours') : t('verifyEmail.renvoyerEmailVerification')}
+            </Button>
+          </>
+        )}
+        <AuthLink href="/login">{t('common.retourConnexion')}</AuthLink>
       </div>
-    </ProtectedRoute>
+    </AuthShell>
   );
 }
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense fallback={
-      <ProtectedRoute requireAuth={false}>
-        <div className="min-h-screen flex items-center justify-center bg-gray-50">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600"></div>
-        </div>
-      </ProtectedRoute>
-    }>
+    <Suspense fallback={<Loading className="min-h-screen" />}>
       <VerifyEmailForm />
     </Suspense>
   );

@@ -247,8 +247,8 @@ describe('users-api', () => {
       pendingInvitations: 1,
     })
     await expect(usersApi.getRoles()).resolves.toEqual([
-      { id: 'Admin', name: 'Admin', displayName: 'Administrateur', permissions: [] },
       { id: 'User', name: 'User', displayName: 'Utilisateur', permissions: [] },
+      { id: 'Admin', name: 'Admin', displayName: 'Administrateur', permissions: [] },
     ])
     await usersApi.updateUserRoles('user-1', ['viewer'])
 
@@ -270,7 +270,7 @@ describe('users-api', () => {
       pendingInvitations: 0,
     })
     const roles = await usersApi.getRoles()
-    expect(roles.map((role) => role.name)).toEqual(['Admin', 'User'])
+    expect(roles.map((role) => role.name)).toEqual(['User', 'Admin'])
   })
 })
 

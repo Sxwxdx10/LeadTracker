@@ -37,8 +37,10 @@ export default function UserMenu() {
         className="flex items-center space-x-3 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
       >
         <div className="flex items-center space-x-2">
-          <UserCircleIcon className="h-8 w-8 text-gray-400" />
-          <div className="hidden md:block text-left">
+          <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">
+            {`${user.firstName?.charAt(0) ?? ''}${user.lastName?.charAt(0) ?? ''}`.toUpperCase()}
+          </span>
+          <div className="hidden text-left lg:block">
             <p className="text-sm font-medium text-gray-700">{user.fullName}</p>
             <p className="text-xs text-gray-500">{organization?.name}</p>
           </div>

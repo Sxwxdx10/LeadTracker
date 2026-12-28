@@ -8,7 +8,7 @@ import { CaptureReview } from '@/components/leads/capture/CaptureReview';
 import { useToast } from '@/hooks/useToast';
 import { toStorableImage } from '@/lib/captureFile';
 import { extractLeadFromImage, type ScreenshotReading } from '@/lib/ocrService';
-import { CameraIcon, ExclamationTriangleIcon, PhotoIcon } from '@heroicons/react/24/outline';
+import { ExclamationTriangleIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import { t } from '@/lib/i18nScreens';
 
 interface ScreenshotImportFormProps {
@@ -169,32 +169,6 @@ export function ScreenshotImportForm({ onSuccess, onSaving, onCancel }: Screensh
           </div>
         )}
 
-        <div className="bg-brand-50 border border-brand-200 rounded-lg p-4">
-          <h4 className="font-medium text-brand-900 mb-2 flex items-center gap-2">
-            <CameraIcon className="w-5 h-5" />
-            {t('leads.commentCaMarche')}
-          </h4>
-          <ol className="text-sm text-brand-800 space-y-2 list-decimal list-inside">
-            <li>{t('leads.prenezCaptureEcranOuPhoto')}</li>
-            <li>{t('leads.telechargezImageCiDessus')}</li>
-            <li>{t('leads.ocrExtraitAutomatiquementInformations')}</li>
-            <li>{t('leads.verifiezCorrigezDonneesSiNecessaire')}</li>
-            <li>{t('leads.creezLeadClic')}</li>
-          </ol>
-        </div>
-
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-          <h4 className="font-medium text-yellow-900 mb-2">
-            {t('leads.recommandations')}
-          </h4>
-          <ul className="text-sm text-yellow-800 space-y-1">
-            <li>{t('leads.utilisezImagesClairesBienEclairees')}</li>
-            <li>{t('leads.texteDoitEtreLisibleBien')}</li>
-            <li>{t('leads.formatsSupportesPngJpgJpeg')}</li>
-            <li>{t('leads.tailleMaximaleRecommandee5Mb')}</li>
-          </ul>
-        </div>
-
         <div className="flex justify-end gap-3 pt-4 border-t">
           <Button type="button" variant="outline" onClick={onCancel}>
             {t('common.cancel')}
@@ -232,8 +206,8 @@ export function ScreenshotImportForm({ onSuccess, onSaving, onCancel }: Screensh
       />
       {text && <p className="text-sm text-gray-600">{t('leads.confianceGlobale', { percent: Math.round(confidence * 100) })}</p>}
       {warning && (
-        <div role="status" className="flex items-start gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
-          <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-yellow-500" aria-hidden="true" />
+        <div role="status" className="flex items-start gap-2 rounded-lg border border-gold-200 bg-gold-50 p-3 text-sm text-gold-800">
+          <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-gold-500" aria-hidden="true" />
           <p>{warning}</p>
         </div>
       )}

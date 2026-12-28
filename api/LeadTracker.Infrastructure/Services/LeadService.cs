@@ -107,6 +107,9 @@ public class LeadService : ILeadService
             "company" => query.SortDirection == "asc" ? leadsQuery.OrderBy(l => l.Company) : leadsQuery.OrderByDescending(l => l.Company),
             "estimatedvalue" => query.SortDirection == "asc" ? leadsQuery.OrderBy(l => l.EstimatedValue) : leadsQuery.OrderByDescending(l => l.EstimatedValue),
             "probability" => query.SortDirection == "asc" ? leadsQuery.OrderBy(l => l.Probability) : leadsQuery.OrderByDescending(l => l.Probability),
+            "firstname" => query.SortDirection == "asc" ? leadsQuery.OrderBy(l => l.FirstName).ThenBy(l => l.LastName) : leadsQuery.OrderByDescending(l => l.FirstName).ThenByDescending(l => l.LastName),
+            "expectedclosedate" => query.SortDirection == "asc" ? leadsQuery.OrderBy(l => l.ExpectedCloseDate) : leadsQuery.OrderByDescending(l => l.ExpectedCloseDate),
+            "stageid" => query.SortDirection == "asc" ? leadsQuery.OrderBy(l => l.Stage != null ? l.Stage.Order : 0) : leadsQuery.OrderByDescending(l => l.Stage != null ? l.Stage.Order : 0),
             "stage" => query.SortDirection == "asc" ? leadsQuery.OrderBy(l => l.Stage != null ? l.Stage.Name : string.Empty) : leadsQuery.OrderByDescending(l => l.Stage != null ? l.Stage.Name : string.Empty),
             "assigneduser" => query.SortDirection == "asc" ? leadsQuery.OrderBy(l => l.AssignedUser != null ? l.AssignedUser.FirstName : string.Empty) : leadsQuery.OrderByDescending(l => l.AssignedUser != null ? l.AssignedUser.FirstName : string.Empty),
             _ => query.SortDirection == "asc" ? leadsQuery.OrderBy(l => l.CreatedAt) : leadsQuery.OrderByDescending(l => l.CreatedAt)
@@ -126,6 +129,17 @@ public class LeadService : ILeadService
 
         // Map to DTOs
         var leadDtos = leads.Select(MapToResponseDto).ToList();
+
+        var leadIds = leads.Select(l => l.Id).ToList();
+        var nextTasks = await _context.GetTasksForCurrentTenant()
+            .Where(t => t.LeadId.HasValue && leadIds.Contains(t.LeadId.Value) && t.Status != "Completed" && t.Status != "Cancelled")
+            .GroupBy(t => t.LeadId!.Value)
+            .Select(tasks => new { LeadId = tasks.Key, DueDate = tasks.Min(t => t.DueDate) })
+            .ToDictionaryAsync(next => next.LeadId, next => next.DueDate);
+        foreach (var lead in leadDtos)
+        {
+            lead.NextTaskDueDate = nextTasks.TryGetValue(lead.Id, out var dueDate) ? dueDate : null;
+        }
 
         var totalPages = (int)Math.Ceiling((double)totalCount / query.PageSize);
 

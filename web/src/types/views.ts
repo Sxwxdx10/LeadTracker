@@ -1,5 +1,7 @@
 // Monday.com Style Views Types
 
+import type { Lead } from './lead';
+
 export type ViewType = 'kanban' | 'table' | 'timeline' | 'calendar';
 
 export interface ViewConfig {
@@ -92,7 +94,7 @@ export type TableColumnType =
   | 'number' 
   | 'date' 
   | 'person' 
-  | 'status' 
+  | 'choice' 
   | 'tags' 
   | 'progress' 
   | 'rating'
@@ -103,6 +105,10 @@ export interface TableColumnConfig {
   label: string;
   type: TableColumnType;
   field: string;
+  /** What the column shows, when it is not the field as it is */
+  textOf?: (lead: Lead) => string;
+  /** For a 'choice': what the field may be */
+  options?: { value: string; label: string; color: string }[];
   width?: number;
   minWidth?: number;
   maxWidth?: number;

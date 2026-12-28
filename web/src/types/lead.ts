@@ -18,6 +18,8 @@ export interface Lead {
   estimatedValue?: number;
   probability?: number;
   expectedCloseDate?: string;
+  /** Only in the lists. Nothing when no task is waiting. */
+  nextTaskDueDate?: string | null;
   notes?: string;
   source?: string;
   status: LeadStatus;

@@ -1,272 +1,95 @@
 import React, { useState } from 'react';
-import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
+import { Field, MoreFields, NativeSelect } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
-import { InviteUserDto, Role, USER_ROLES, ROLE_DISPLAY_NAMES } from '@/types/user';
+import { Modal } from '@/components/ui/modal';
+import { Textarea } from '@/components/ui/textarea';
 import { t } from '@/lib/i18nScreens';
+import type { InviteUserDto, Role } from '@/types/user';
 
 interface InviteUserModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Rejects when the invitation was not sent: the form stays open and says why */
   onInvite: (data: InviteUserDto) => Promise<void>;
   roles: Role[];
-  isLoading?: boolean;
 }
 
-interface FormData {
-  firstName: string;
-  lastName: string;
-  email: string;
-  jobTitle: string;
-  roles: string[];
-}
+const EMPTY = { firstName: '', lastName: '', email: '', jobTitle: '', message: '', role: 'User' };
 
-interface FormErrors {
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  roles?: string;
-}
+function InviteForm({ onClose, onInvite, roles }: Omit<InviteUserModalProps, 'isOpen'>) {
+  const [values, setValues] = useState(EMPTY);
+  const [isChecked, setIsChecked] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [failure, setFailure] = useState('');
 
-export const InviteUserModal: React.FC<InviteUserModalProps> = ({
-  isOpen,
-  onClose,
-  onInvite,
-  roles,
-  isLoading = false
-}) => {
-  const [formData, setFormData] = useState<FormData>({
-    firstName: '',
-    lastName: '',
-    email: '',
-    jobTitle: '',
-    roles: []
-  });
-
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const isBusy = isSubmitting || isLoading;
-
-  // Réinitialiser le formulaire quand la modal s'ouvre/ferme
-  React.useEffect(() => {
-    if (!isOpen) {
-      setFormData({
-        firstName: '',
-        lastName: '',
-        email: '',
-        jobTitle: '',
-        roles: []
-      });
-      setErrors({});
-      setIsSubmitting(false);
-    }
-  }, [isOpen]);
-
-  const validateForm = (): boolean => {
-    const newErrors: FormErrors = {};
-
-    if (!formData.firstName.trim()) {
-      newErrors.firstName = t('common.prenomRequis');
-    }
-
-    if (!formData.lastName.trim()) {
-      newErrors.lastName = t('common.nomRequis');
-    }
-
-    if (!formData.email.trim()) {
-      newErrors.email = t('common.emailRequis');
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = t('users.formatEmailInvalide');
-    }
-
-    if (formData.roles.length === 0) {
-      newErrors.roles = t('users.moinsRoleDoitEtreSelectionne');
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const email = values.email.trim().toLowerCase();
+  const missing = {
+    firstName: !values.firstName.trim() && t('common.prenomRequis'),
+    lastName: !values.lastName.trim() && t('common.nomRequis'),
+    email: !email ? t('common.emailRequis') : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && t('users.formatEmailInvalide'),
   };
+  const errorOf = (field: string) => (isChecked && missing[field as keyof typeof missing]) || undefined;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!validateForm()) {
-      return;
-    }
-
-    setIsSubmitting(true);
-
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIsChecked(true);
+    if (Object.values(missing).some(Boolean)) return;
+    setIsSending(true);
+    setFailure('');
     try {
-      const selectedRole = formData.roles[0];
-      if (!selectedRole) {
-        setErrors(prev => ({ ...prev, roles: t('users.moinsRoleDoitEtreSelectionne') }));
-        setIsSubmitting(false);
-        return;
-      }
-
-      const inviteData: InviteUserDto = {
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
-        email: formData.email.trim().toLowerCase(),
-        ...(formData.jobTitle.trim() && { jobTitle: formData.jobTitle.trim() }),
-        role: selectedRole
-      };
-
-      await onInvite(inviteData);
+      await onInvite({
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        email,
+        role: values.role,
+        ...(values.jobTitle.trim() && { jobTitle: values.jobTitle.trim() }),
+        ...(values.message.trim() && { message: values.message.trim() }),
+      });
       onClose();
     } catch (error) {
-      console.error('Erreur lors de l\'invitation:', error);
-    } finally {
-      setIsSubmitting(false);
+      setFailure((error instanceof Error && error.message) || t('common.erreurLorsInvitation'));
+      setIsSending(false);
     }
   };
 
-  const handleInputChange = (field: keyof FormData, value: string | string[]) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-
-    // Effacer l'erreur du champ modifié
-    if (errors[field as keyof FormErrors]) {
-      setErrors(prev => ({
-        ...prev,
-        [field]: undefined
-      }));
-    }
-  };
-
-  // Préparer les options de rôles pour le Select
-  const roleOptions = (roles.length > 0
-    ? roles.map(role => ({ value: role.name, label: role.displayName }))
-    : Object.values(USER_ROLES).map(role => ({
-        value: role,
-        label: ROLE_DISPLAY_NAMES[role]
-      })));
+  const text = (name: 'firstName' | 'lastName' | 'email' | 'jobTitle', label: string, type = 'text', className = '') => (
+    <Field id={name} label={label} error={errorOf(name)} className={className}>
+      <Input id={name} type={type} value={values[name]} error={Boolean(errorOf(name))} disabled={isSending} onChange={(event) => setValues({ ...values, [name]: event.target.value })} />
+    </Field>
+  );
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={t('users.inviterUtilisateur')}
-      size="md"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Prénom et Nom */}
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 mb-1">
-              {t('common.prenom')}
-            </label>
-            <Input
-              id="firstName"
-              type="text"
-              value={formData.firstName}
-              onChange={(e) => handleInputChange('firstName', e.target.value)}
-              placeholder={t('users.john')}
-              error={!!errors.firstName}
-              disabled={isSubmitting}
-            />
-            {errors.firstName && (
-              <p className="text-sm text-red-600 mt-1">{errors.firstName}</p>
-            )}
-          </div>
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        {text('firstName', t('common.prenom2'))}
+        {text('lastName', t('common.nom'))}
+        {text('email', t('common.email2'), 'email', 'col-span-2')}
+        <Field id="role" label={t('users.role')} className="col-span-2">
+          <NativeSelect id="role" value={values.role} disabled={isSending} onChange={(event) => setValues({ ...values, role: event.target.value })}>
+            {roles.map(({ name, displayName }) => <option key={name} value={name}>{displayName}</option>)}
+          </NativeSelect>
+        </Field>
+      </div>
+      <MoreFields label={t('leads.plusDetails')}>
+        {text('jobTitle', t('common.poste'))}
+        <Field id="message" label={t('users.message')}>
+          <Textarea id="message" rows={2} maxLength={500} value={values.message} disabled={isSending} onChange={(event) => setValues({ ...values, message: event.target.value })} />
+        </Field>
+      </MoreFields>
+      {failure && <p role="alert" className="text-sm text-red-600">{failure}</p>}
+      <div className="flex justify-end gap-2 pt-2">
+        <Button type="button" variant="ghost" onClick={onClose} disabled={isSending}>{t('common.cancel')}</Button>
+        <Button type="submit" loading={isSending}>{t('common.envoyerInvitation')}</Button>
+      </div>
+    </form>
+  );
+}
 
-          <div>
-            <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 mb-1">
-              {t('common.nom2')}
-            </label>
-            <Input
-              id="lastName"
-              type="text"
-              value={formData.lastName}
-              onChange={(e) => handleInputChange('lastName', e.target.value)}
-              placeholder={t('users.doe')}
-              error={!!errors.lastName}
-              disabled={isSubmitting}
-            />
-            {errors.lastName && (
-              <p className="text-sm text-red-600 mt-1">{errors.lastName}</p>
-            )}
-          </div>
-        </div>
-
-        {/* Email */}
-        <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-            {t('common.adresseEmail')}
-          </label>
-          <Input
-            id="email"
-            type="email"
-            value={formData.email}
-            onChange={(e) => handleInputChange('email', e.target.value)}
-            placeholder={t('users.johnDoeExampleCom')}
-            error={!!errors.email}
-            disabled={isSubmitting}
-          />
-          {errors.email && (
-            <p className="text-sm text-red-600 mt-1">{errors.email}</p>
-          )}
-        </div>
-
-        {/* Poste */}
-        <div>
-          <label htmlFor="jobTitle" className="block text-sm font-medium text-gray-700 mb-1">
-            {t('common.posteOptionnel')}
-          </label>
-          <Input
-            id="jobTitle"
-            type="text"
-            value={formData.jobTitle}
-            onChange={(e) => handleInputChange('jobTitle', e.target.value)}
-            placeholder={t('users.commercialSenior')}
-            disabled={isSubmitting}
-          />
-        </div>
-
-        {/* Rôles */}
-        <div>
-          <label htmlFor="roles" className="block text-sm font-medium text-gray-700 mb-1">
-            {t('users.roles')}
-          </label>
-          <Select
-            value={formData.roles}
-            onChange={(value) => handleInputChange('roles', value)}
-            options={roleOptions}
-            placeholder={t('users.selectionnerRoles')}
-            multiple
-            error={!!errors.roles}
-            disabled={isBusy}
-          />
-          {errors.roles && (
-            <p className="text-sm text-red-600 mt-1">{errors.roles}</p>
-          )}
-          <p className="text-sm text-gray-500 mt-1">
-            {t('users.utilisateurRecevraEmailInvitationLien')}
-          </p>
-        </div>
-
-        {/* Actions */}
-        <div className="flex justify-end space-x-3 pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            {t('common.cancel')}
-          </Button>
-          <Button
-            type="submit"
-            loading={isSubmitting}
-            loadingText={t('users.invitationCours')}
-          >
-            {t('common.envoyerInvitation')}
-          </Button>
-        </div>
-      </form>
+export function InviteUserModal({ isOpen, onClose, ...props }: InviteUserModalProps) {
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={t('users.inviterUtilisateur')}>
+      <InviteForm onClose={onClose} {...props} />
     </Modal>
   );
-};
+}

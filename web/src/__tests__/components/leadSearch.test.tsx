@@ -39,7 +39,7 @@ describe('LeadSearch', () => {
     expect(suggest).not.toHaveBeenCalled()
     await user.type(box(), 'na')
 
-    expect(await options()).toEqual(['Analytical EnginesSociété · 2 leads', 'Ada LovelaceNom'])
+    expect(await options()).toEqual(['Analytical EnginesEntreprise · 2 leads', 'Ada LovelaceNom'])
     expect(suggest.mock.calls).toEqual([['ana', 8]])
     await user.click(screen.getByRole('option', { name: /Ada Lovelace/ }))
     expect(box()).toHaveValue('Ada Lovelace')

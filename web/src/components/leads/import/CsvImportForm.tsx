@@ -4,6 +4,7 @@ import React, { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDropzone } from 'react-dropzone';
 import { Button } from '@/components/ui/button';
+import { MoreFields } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/useToast';
@@ -124,16 +125,13 @@ export function CsvImportForm({ onSuccess, onCancel }: CsvImportFormProps) {
         </div>
       </form>
 
-      <div className="bg-brand-50 border border-brand-200 rounded-lg p-4">
-        <h4 className="font-medium text-brand-900 mb-2">
-          {t('leads.formatAttendu')}
-        </h4>
-        <ul className="text-sm text-brand-800 space-y-1">
+      <MoreFields label={t('leads.quelFichier')}>
+        <ul className="space-y-1 text-sm text-gray-700">
           <li>{t('leads.fichierFormatCsvFrancaisOu')}</li>
           <li>{t('leads.colonnesRecommandeesEmailPrenomNom')}</li>
           <li>{t('leads.doublonsEmailExistantSerontAutomatiquement')}</li>
         </ul>
-      </div>
+      </MoreFields>
 
       <div className="flex justify-end gap-3 pt-4 border-t">
         <Button type="button" variant="outline" onClick={onCancel}>

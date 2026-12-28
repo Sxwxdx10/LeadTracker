@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { PaperClipIcon, DocumentIcon, TrashIcon, ArrowDownTrayIcon, CloudArrowUpIcon, UserIcon, ClockIcon } from '@heroicons/react/24/outline';
+import { PaperClipIcon, DocumentIcon, TrashIcon, ArrowDownTrayIcon, UserIcon, ClockIcon } from '@heroicons/react/24/outline';
 import { Attachment } from '@/types/task';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/utils';
@@ -24,44 +24,6 @@ const formatFileSize = (bytes: number) => {
   const unit = bytes === 0 ? 0 : Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   const size = parseFloat((bytes / 1024 ** unit).toFixed(2));
   return t(units[unit]!, { size: size.toLocaleString(getLocale()), s: plural(size) });
-};
-
-// Function to get file icon based on mime type
-const getFileIcon = (mimeType: string) => {
-  if (mimeType.startsWith('image/')) {
-    return '🖼️';
-  } else if (mimeType.includes('pdf')) {
-    return '📄';
-  } else if (mimeType.includes('word') || mimeType.includes('document')) {
-    return '📝';
-  } else if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) {
-    return '📊';
-  } else if (mimeType.includes('powerpoint') || mimeType.includes('presentation')) {
-    return '📈';
-  } else if (mimeType.includes('zip') || mimeType.includes('rar')) {
-    return '🗜️';
-  } else {
-    return '📎';
-  }
-};
-
-// Function to get file type color
-const getFileTypeColor = (mimeType: string) => {
-  if (mimeType.startsWith('image/')) {
-    return 'bg-green-100 text-green-700';
-  } else if (mimeType.includes('pdf')) {
-    return 'bg-red-100 text-red-700';
-  } else if (mimeType.includes('word') || mimeType.includes('document')) {
-    return 'bg-brand-100 text-brand-700';
-  } else if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) {
-    return 'bg-green-100 text-green-700';
-  } else if (mimeType.includes('powerpoint') || mimeType.includes('presentation')) {
-    return 'bg-orange-100 text-orange-700';
-  } else if (mimeType.includes('zip') || mimeType.includes('rar')) {
-    return 'bg-purple-100 text-purple-700';
-  } else {
-    return 'bg-gray-100 text-gray-700';
-  }
 };
 
 export function AttachmentSection({ 
@@ -140,28 +102,19 @@ export function AttachmentSection({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center space-x-2">
-        <PaperClipIcon className="h-5 w-5 text-gray-400" />
-        <h3 className="text-lg font-medium text-gray-900">
-          {t('leads.piecesJointes2', { count: attachments.length })}
-        </h3>
-      </div>
-
       {/* Upload Area */}
       <div
-        className={`border-2 border-dashed rounded-lg p-8 transition-colors ${
+        className={`rounded-lg border-2 border-dashed p-4 transition-colors sm:p-6 ${
           isDragging
             ? 'border-brand-500 bg-brand-50'
-            : 'border-gray-300 hover:border-gray-400'
+            : 'border-gray-300 bg-white hover:border-gray-400'
         }`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        <div className="text-center">
-          <CloudArrowUpIcon className="mx-auto h-12 w-12 text-gray-400" />
-          <div className="mt-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
             <p className="text-sm font-medium text-gray-900">
               {t('leads.glissezDeposezFichiersIci')}
             </p>
@@ -169,7 +122,7 @@ export function AttachmentSection({
               {t('leads.pdfImagesTexteCsvWord')}
             </p>
           </div>
-          <div className="mt-4">
+          <div>
             <Button
               variant="outline"
               onClick={() => fileInputRef.current?.click()}
@@ -194,15 +147,7 @@ export function AttachmentSection({
 
       {/* Attachments List */}
       {attachments.length === 0 ? (
-        <div className="text-center py-8">
-          <PaperClipIcon className="mx-auto h-12 w-12 text-gray-400" />
-          <h3 className="mt-2 text-sm font-semibold text-gray-900">
-            {t('leads.aucunePieceJointe')}
-          </h3>
-          <p className="mt-1 text-sm text-gray-500">
-            {t('leads.ajoutezDocumentsImagesOuAutres')}
-          </p>
-        </div>
+        <p className="text-sm text-gray-600">{t('leads.aucunePieceJointe')}</p>
       ) : (
         <div className="space-y-3">
           {attachments.map((attachment) => (
@@ -213,9 +158,7 @@ export function AttachmentSection({
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3 flex-1 min-w-0">
                   <div className="flex-shrink-0">
-                    <div className="text-2xl">
-                      {getFileIcon(attachment.contentType)}
-                    </div>
+                    <PaperClipIcon className="h-5 w-5 text-gray-500" />
                   </div>
                   
                   <div className="flex-1 min-w-0">
@@ -223,12 +166,9 @@ export function AttachmentSection({
                       <p className="text-sm font-medium text-gray-900 truncate">
                         {attachment.originalFileName}
                       </p>
-                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getFileTypeColor(attachment.contentType)}`}>
-                        {attachment.contentType.split('/')[1]?.toUpperCase() || 'FILE'}
-                      </span>
                     </div>
                     
-                    <div className="mt-1 flex items-center space-x-4 text-xs text-gray-500">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-4 text-xs text-gray-500">
                       <span>{formatFileSize(attachment.fileSize)}</span>
                       <div className="flex items-center">
                         <UserIcon className="h-3 w-3 mr-1" />

@@ -232,6 +232,18 @@ public class ReminderLifecycleTests : TwoOrganizationsTest
         await ExpectRemindersAsync(1);
     }
 
+    [Fact]
+    public async Task TasksPeopleGiveThemselves_AreNotAnnounced()
+    {
+        var task = await CreateAsync(assignee: First.Admin);
+        (await NotificationsOfAsync(First.Admin, "TaskAssigned")).Should().BeEmpty();
+
+        await EditAsync(task.Id, body => body["assignedUserId"] = Assignee.BusinessUser.Id);
+        (await NotificationsOfAsync(Assignee, "TaskAssigned")).Should().ContainSingle();
+        await EditAsync(task.Id, body => body["assignedUserId"] = First.Admin.BusinessUser.Id);
+        (await NotificationsOfAsync(First.Admin, "TaskAssigned")).Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("t")]
     [InlineData("😀")]
@@ -239,7 +251,7 @@ public class ReminderLifecycleTests : TwoOrganizationsTest
     {
         var title = string.Concat(Enumerable.Repeat(letter, 200 / letter.Length));
         var task = await CreateAsync(title);
-        await EditAsync(task.Id, body => body["assignedUserId"] = First.Admin.BusinessUser.Id);
+        await EditAsync(task.Id, body => body["assignedUserId"] = First.Admin.BusinessUser.Id, by: Assignee);
         await RunJobsAtAsync(Reminder);
 
         (await NotificationsOfAsync(Assignee, "TaskAssigned")).Should().ContainSingle().Which.Title.Should().StartWith($"Nouvelle tâche: {letter}{letter}").And.EndWith($"{letter}...").And.Subject.Length.Should().BeInRange(199, 200);
@@ -297,11 +309,11 @@ public class ReminderLifecycleTests : TwoOrganizationsTest
         (await client.GetAsync($"/api/notifications?{query}")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
-    private async Task<TaskResponseDto> CreateAsync(string title = "Call back")
+    private async Task<TaskResponseDto> CreateAsync(string title = "Call back", SeededUser? assignee = null)
     {
         Fixture.Clock.Now = Due.AddDays(-7);
         using var client = Fixture.CreateClient(First.Admin);
-        var answer = await client.PostAsJsonAsync("/api/tasks", new { title, dueDate = Due, reminderMinutesBefore = 60, leadId = First.Lead.Id, assignedUserId = Assignee.BusinessUser.Id });
+        var answer = await client.PostAsJsonAsync("/api/tasks", new { title, dueDate = Due, reminderMinutesBefore = 60, leadId = First.Lead.Id, assignedUserId = (assignee ?? Assignee).BusinessUser.Id });
         answer.StatusCode.Should().Be(HttpStatusCode.Created, await answer.Content.ReadAsStringAsync());
         return (await answer.Content.ReadFromJsonAsync<TaskResponseDto>())!;
     }

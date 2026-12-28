@@ -62,7 +62,7 @@ it('shows the text, the lead and the next step of a note, and saves them with th
   const text = await screen.findByLabelText('Texte gardé dans les notes du lead')
   expect(text).toHaveValue(SAID)
   expect(screen.getByLabelText('Prénom')).toHaveValue('Ada')
-  expect(screen.getByLabelText('Société')).toHaveValue('Moteurs Tremblay')
+  expect(screen.getByLabelText('Entreprise')).toHaveValue('Moteurs Tremblay')
   expect(screen.getByLabelText('Titre')).toHaveValue('La rappeler demain à 14 h')
   expect(screen.getByLabelText('Heure (optionnel)')).toHaveValue('14:00')
   expect(captureLead).not.toHaveBeenCalled()

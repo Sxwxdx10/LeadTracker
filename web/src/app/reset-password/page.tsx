@@ -2,12 +2,13 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { authApi } from '@/lib/auth';
 import { ConfirmResetPasswordRequest } from '@/types/auth';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import Loading from '@/components/ui/loading';
+import { AuthLink, AuthShell, FormError } from '@/components/auth/AuthShell';
+import { PasswordInput } from '@/components/auth/PasswordInput';
+import { PasswordRules } from '@/components/auth/PasswordRules';
 import { toast } from 'react-hot-toast';
 import { missingPasswordRules } from '@/lib/password';
 import { t } from '@/lib/i18nScreens';
@@ -16,11 +17,10 @@ function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   
-  const [formData, setFormData] = useState<ConfirmResetPasswordRequest>({
+  const [formData, setFormData] = useState<Omit<ConfirmResetPasswordRequest, 'confirmPassword'>>({
     email: '',
     token: '',
     newPassword: '',
-    confirmPassword: '',
   });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,7 +30,6 @@ function ResetPasswordForm() {
   const [formErrors, setFormErrors] = useState<{
     email?: string;
     newPassword?: string;
-    confirmPassword?: string;
   }>({});
 
   // Extraire les paramètres de l'URL au chargement
@@ -71,13 +70,6 @@ function ResetPasswordForm() {
       }
     }
     
-    // Validation confirmation mot de passe
-    if (!formData.confirmPassword.trim()) {
-      errors.confirmPassword = t('resetPassword.confirmationMotPasseRequise');
-    } else if (formData.newPassword !== formData.confirmPassword) {
-      errors.confirmPassword = t('common.motsPasseNeCorrespondentPas');
-    }
-    
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -102,7 +94,7 @@ function ResetPasswordForm() {
     setIsSubmitting(true);
 
     try {
-      await authApi.confirmPasswordReset(formData);
+      await authApi.confirmPasswordReset({ ...formData, confirmPassword: formData.newPassword });
       setIsSuccess(true);
       toast.success(t('resetPassword.motPasseReinitialiseSucces'));
     } catch (error: any) {
@@ -139,267 +131,60 @@ function ResetPasswordForm() {
     }
   };
 
-  const handleBackToLogin = () => {
-    router.push('/login');
-  };
-
-  // Affichage d'erreur de token
   if (tokenError) {
     return (
-      <ProtectedRoute requireAuth={false}>
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-md w-full space-y-8">
-            <div className="text-center">
-              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100">
-                <svg
-                  className="h-6 w-6 text-red-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </div>
-              <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                {t('common.lienInvalide')}
-              </h2>
-              <p className="mt-2 text-center text-sm text-gray-600">
-                {tokenError}
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              <Link
-                href="/forgot-password"
-                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
-              >
-                {t('resetPassword.demanderNouveauLien')}
-              </Link>
-              
-              <div className="text-center">
-                <Link
-                  href="/login"
-                  className="text-sm text-brand-600 hover:text-brand-500"
-                >
-                  {t('common.retourConnexion')}
-                </Link>
-              </div>
-            </div>
-          </div>
+      <AuthShell alsoSignedIn title={t('common.lienInvalide')} subtitle={tokenError}>
+        <div className="space-y-6">
+          <Button onClick={() => router.push('/forgot-password')} className="w-full">{t('resetPassword.demanderNouveauLien')}</Button>
+          <AuthLink href="/login">{t('common.retourConnexion')}</AuthLink>
         </div>
-      </ProtectedRoute>
+      </AuthShell>
     );
   }
 
-  // Affichage de succès
   if (isSuccess) {
     return (
-      <ProtectedRoute requireAuth={false}>
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-md w-full space-y-8">
-            <div className="text-center">
-              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100">
-                <svg
-                  className="h-6 w-6 text-green-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-              </div>
-              <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                {t('resetPassword.motPasseReinitialise')}
-              </h2>
-              <p className="mt-2 text-center text-sm text-gray-600">
-                {t('resetPassword.motPasseEteReinitialiseSucces')}
-              </p>
-              <p className="mt-1 text-center text-sm text-gray-600">
-                {t('resetPassword.pouvezMaintenantConnecterNouveauMot')}
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              <Button
-                onClick={handleBackToLogin}
-                className="w-full"
-              >
-                {t('login.seConnecter')}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </ProtectedRoute>
+      <AuthShell alsoSignedIn title={t('resetPassword.motPasseReinitialise')} subtitle={t('resetPassword.pouvezMaintenantConnecterNouveauMot')}>
+        <Button onClick={() => router.push('/login')} className="w-full">{t('login.seConnecter')}</Button>
+      </AuthShell>
     );
   }
 
-  // Formulaire de réinitialisation
   return (
-    <ProtectedRoute requireAuth={false}>
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-md w-full space-y-8">
-          <div>
-            <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-              {t('common.nouveauMotPasse')}
-            </h2>
-            <p className="mt-2 text-center text-sm text-gray-600">
-              {t('resetPassword.choisissezNouveauMotPasseSecurise')}
-            </p>
-          </div>
-          
-          <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                  {t('login.adresseEmail2')}
-                </label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={formData.email}
-                  onChange={handleChange}
-                  className={`mt-1 bg-gray-50 ${formErrors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
-                  placeholder={t('login.emailCom')}
-                  disabled={true}
-                />
-                {formErrors.email && (
-                  <p className="mt-1 text-sm text-red-600">{formErrors.email}</p>
-                )}
-                <p className="mt-1 text-xs text-gray-500">
-                  {t('common.adresseEmailNePeutPas')}
-                </p>
-              </div>
-              
-              <div>
-                <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700">
-                  {t('resetPassword.nouveauMotPasse')}
-                </label>
-                <Input
-                  id="newPassword"
-                  name="newPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={formData.newPassword}
-                  onChange={handleChange}
-                  className={`mt-1 ${formErrors.newPassword ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
-                  placeholder={t('resetPassword.nouveauMotPasse2')}
-                  disabled={isSubmitting}
-                />
-                {formErrors.newPassword && (
-                  <p className="mt-1 text-sm text-red-600">{formErrors.newPassword}</p>
-                )}
-                <div className="mt-1 text-xs text-gray-500">
-                  <p>{t('resetPassword.motPasseDoitContenir')}</p>
-                  <ul className="list-disc list-inside mt-1 space-y-1">
-                    <li>{t('resetPassword.moins8Caracteres')}</li>
-                    <li>{t('resetPassword.majusculeMinuscule')}</li>
-                    <li>{t('resetPassword.chiffreCaractereSpecial')}</li>
-                  </ul>
-                </div>
-              </div>
-              
-              <div>
-                <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
-                  {t('resetPassword.confirmerNouveauMotPasse')}
-                </label>
-                <Input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  className={`mt-1 ${formErrors.confirmPassword ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
-                  placeholder={t('resetPassword.repetezNouveauMotPasse')}
-                  disabled={isSubmitting}
-                />
-                {formErrors.confirmPassword && (
-                  <p className="mt-1 text-sm text-red-600">{formErrors.confirmPassword}</p>
-                )}
-              </div>
-            </div>
-
-            {error && (
-              <div className="bg-red-50 border border-red-200 rounded-md p-4">
-                <div className="flex">
-                  <div className="flex-shrink-0">
-                    <svg
-                      className="h-5 w-5 text-red-400"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm text-red-600">{error}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div>
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full"
-              >
-                {isSubmitting ? t('resetPassword.reinitialisation') : t('resetPassword.reinitialiserMotPasse')}
-              </Button>
-            </div>
-
-            <div className="flex items-center justify-center space-x-4 text-sm">
-              <Link
-                href="/login"
-                className="font-medium text-brand-600 hover:text-brand-500"
-              >
-                {t('common.retourConnexion')}
-              </Link>
-              <span className="text-gray-300">•</span>
-              <Link
-                href="/forgot-password"
-                className="font-medium text-brand-600 hover:text-brand-500"
-              >
-                {t('resetPassword.nouveauLienReinitialisation')}
-              </Link>
-            </div>
-          </form>
+    <AuthShell alsoSignedIn title={t('common.nouveauMotPasse')} subtitle={formData.email}>
+      <form className="space-y-6" onSubmit={handleSubmit}>
+        <div>
+          <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700">
+            {t('resetPassword.nouveauMotPasse')}
+          </label>
+          <PasswordInput
+            id="newPassword"
+            name="newPassword"
+            autoComplete="new-password"
+            required
+            value={formData.newPassword}
+            onChange={handleChange}
+            disabled={isSubmitting}
+            aria-describedby="password-rules"
+          />
+          <PasswordRules id="password-rules" password={formData.newPassword} />
+          {formErrors.newPassword && <p className="mt-1 text-sm text-red-600">{formErrors.newPassword}</p>}
         </div>
-      </div>
-    </ProtectedRoute>
+
+        {error && <FormError>{error}</FormError>}
+
+        <Button type="submit" disabled={isSubmitting} className="w-full">
+          {isSubmitting ? t('resetPassword.reinitialisation') : t('resetPassword.reinitialiserMotPasse')}
+        </Button>
+        <AuthLink href="/forgot-password">{t('resetPassword.nouveauLienReinitialisation')}</AuthLink>
+      </form>
+    </AuthShell>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={
-      <ProtectedRoute requireAuth={false}>
-        <div className="min-h-screen flex items-center justify-center bg-gray-50">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600"></div>
-        </div>
-      </ProtectedRoute>
-    }>
+    <Suspense fallback={<Loading className="min-h-screen" />}>
       <ResetPasswordForm />
     </Suspense>
   );

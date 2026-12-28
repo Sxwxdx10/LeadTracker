@@ -185,13 +185,13 @@ describe('useTasks', () => {
     expect(result.current.error).toBe('Tasks down')
   })
 
-  it('falls back to the error message when the API payload is empty', async () => {
+  it('says it in words when the API gives no reason', async () => {
     mockedTasksApi.getTasks.mockRejectedValue(new Error('network'))
     const { result } = renderHook(() => useTasks({ autoLoad: false }))
     await act(async () => {
       await result.current.fetchTasks()
     })
-    expect(result.current.error).toBe('network')
+    expect(result.current.error).toBe('Échec du chargement des tâches')
   })
 
   it('creates, updates, completes, deletes, and refreshes tasks', async () => {
@@ -246,17 +246,17 @@ describe('useTasks', () => {
     await act(async () => {
       expect(await result.current.updateTask('task-1', { title: 'x' })).toBeNull()
     })
-    expect(result.current.error).toBe('no update')
+    expect(result.current.error).toBe('Impossible de modifier la tâche.')
 
     await act(async () => {
       expect(await result.current.deleteTask('task-1')).toBe(false)
     })
-    expect(result.current.error).toBe('Failed to delete task')
+    expect(result.current.error).toBe('Impossible de supprimer la tâche.')
 
     await act(async () => {
       expect(await result.current.completeTask('task-1')).toBeNull()
     })
-    expect(result.current.error).toBe('no complete')
+    expect(result.current.error).toBe('Impossible de terminer la tâche.')
   })
 
   it('updates page and filters', async () => {

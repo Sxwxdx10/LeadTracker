@@ -5,6 +5,8 @@ import StagesManagementPage from '@/app/settings/stages/page'
 import { ToastProvider } from '@/components/ui/toast'
 import apiClient, { leadsApi, stagesApi } from '@/lib/api'
 
+jest.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me', roles: ['Admin'] } }) }))
+jest.mock('next/navigation', () => ({ usePathname: () => '/settings/stages' }))
 jest.mock('@/lib/api', () => ({
   __esModule: true,
   default: { delete: jest.fn() },
@@ -31,6 +33,13 @@ describe('deleting a stage', () => {
     jest.clearAllMocks()
     getStages.mockResolvedValue([stage('s1', 'Nouveau', 1), stage('s2', 'Qualifié', 2), stage('s9', 'Non assigné', 3)])
     remove.mockResolvedValue({})
+  })
+
+  it('does not offer to delete the stages of won and lost sales', async () => {
+    getStages.mockResolvedValue([stage('s1', 'Nouveau', 1), { ...stage('s2', 'Gagné', 2), isWonStage: true }, { ...stage('s3', 'Perdu', 3), isLostStage: true }])
+    render(<ToastProvider><StagesManagementPage /></ToastProvider>)
+    expect(await screen.findByDisplayValue('Perdu')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Supprimer l'étape/ })).toHaveLength(1)
   })
 
   it('asks once when the stage has no lead', async () => {

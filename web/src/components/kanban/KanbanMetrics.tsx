@@ -3,7 +3,6 @@
 import React from 'react';
 import { KanbanMetrics as KanbanMetricsType } from '@/types/kanban';
 import { formatCurrency, formatPercentage, formatDays } from '@/utils/cardUtils';
-import { ChartBarIcon, CurrencyDollarIcon, ClockIcon, ArrowTrendingUpIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { t } from '@/lib/i18nScreens';
 
@@ -16,45 +15,27 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
     {
       title: t('common.totalLeads'),
       value: metrics.totalLeads.toString(),
-      icon: UserGroupIcon,
-      color: 'text-brand-600',
-      bgColor: 'bg-brand-100',
     },
     {
       title: t('common.valeurTotale'),
       value: formatCurrency(metrics.totalValue),
-      icon: CurrencyDollarIcon,
-      color: 'text-green-600',
-      bgColor: 'bg-green-100',
     },
     {
       title: t('kanban.valeurPotentielle'),
       value: formatCurrency(metrics.potentialValue),
-      icon: ArrowTrendingUpIcon,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-100',
     },
     {
       title: t('common.tauxConversion'),
       value: formatPercentage(metrics.overallConversionRate),
-      icon: ChartBarIcon,
-      color: 'text-orange-600',
-      bgColor: 'bg-orange-100',
     },
     {
       title: t('kanban.dealMoyen'),
       value: formatCurrency(metrics.averageDealSize),
-      icon: CurrencyDollarIcon,
-      color: 'text-indigo-600',
-      bgColor: 'bg-indigo-100',
     },
     // Not shown when it is not known
     ...(metrics.averageSalesCycle === undefined ? [] : [{
       title: t('kanban.cycleVente'),
       value: formatDays(metrics.averageSalesCycle),
-      icon: ClockIcon,
-      color: 'text-red-600',
-      bgColor: 'bg-red-100',
     }]),
   ];
 
@@ -74,10 +55,9 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
         {metricCards.map((metric, index) => (
           <div
             key={index}
-            className={`${metric.bgColor} rounded-lg p-4 text-center`}
+            className="rounded-lg bg-gray-50 p-4"
           >
-            <metric.icon className={`h-6 w-6 ${metric.color} mx-auto mb-2`} />
-            <div className={`text-lg sm:text-2xl font-bold ${metric.color} mb-1`}>
+            <div className="text-lg font-bold text-gray-900 sm:text-2xl">
               {metric.value}
             </div>
             <div className="text-xs text-gray-600 font-medium">
@@ -100,7 +80,7 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip />
-                <Bar dataKey="leads" fill="#3B82F6" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="leads" fill="#93a199" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -133,11 +113,11 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
                 fill="#8884d8"
                 dataKey="value"
               >
-                <Cell fill="#3B82F6" />
-                <Cell fill="#10B981" />
-                <Cell fill="#F59E0B" />
-                <Cell fill="#22C55E" />
-                <Cell fill="#EF4444" />
+                <Cell fill="#93a199" />
+                <Cell fill="#10b981" />
+                <Cell fill="#c4932a" />
+                <Cell fill="#065f46" />
+                <Cell fill="#b4532a" />
               </Pie>
               <Tooltip />
             </PieChart>
@@ -155,7 +135,7 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                <Bar dataKey="value" fill="#10B981" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="value" fill="#10b981" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -172,7 +152,7 @@ export function KanbanMetrics({ metrics }: KanbanMetricsProps) {
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} domain={[0, 100]} />
                 <Tooltip formatter={(value: number) => `${value}%`} />
-                <Bar dataKey="rate" fill="#F59E0B" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="rate" fill="#c4932a" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

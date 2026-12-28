@@ -25,7 +25,7 @@ test.describe('Regression - Critical Flows', () => {
     
     // Step 3: Login again
     await login(page, newUser.email, newUser.password);
-    await expect(page).toHaveURL(/\/(leads|kanban|dashboard)/);
+    await expect(page).toHaveURL('/my-day');
     
     // Step 4: Create Lead
     const created = await createLead(page, testLeads.valid);
@@ -51,7 +51,7 @@ test.describe('Regression - Critical Flows', () => {
     // Navigate to all main pages
     const pages = [
       { url: '/leads', title: /leads|prospects|pipeline/i },
-      { url: '/kanban', title: /kanban|pipeline/i },
+      { url: '/kanban', title: /leads/i },
       { url: '/tasks', title: /tasks|tâches/i },
       { url: '/analytics', title: /analytics|statistiques/i },
       { url: '/settings/organization', title: /settings|paramètres|organisation/i },
@@ -134,7 +134,7 @@ test.describe('Regression - Form Validation', () => {
     // Test lead creation form
     await page.goto('/leads/new');
     await page.click('button[type="submit"]');
-    await expect(page.locator('.error, [role="alert"]')).toBeVisible();
+    await expect(page.locator('form [role="alert"]')).toBeVisible();
     
     // Add more form validation tests as needed
   });
@@ -147,7 +147,7 @@ test.describe('Regression - Form Validation', () => {
     await page.fill('input[name="email"]', 'invalid-email');
     
     await page.click('button[type="submit"]');
-    await expect(page.locator('.error, [role="alert"]')).toBeVisible();
+    await expect(page.locator('form [role="alert"]')).toBeVisible();
   });
 });
 
