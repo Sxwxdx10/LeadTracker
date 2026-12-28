@@ -1,9 +1,9 @@
 {
   "auth": {
     "erreurConnexion": "Erreur de connexion",
-    "impossibleJoindreServeurVerifiezApi": "Impossible de joindre le serveur. Vérifiez que l'API est démarrée (port 8080).",
+    "serveurInjoignable": "Impossible de joindre Relansly. Vérifiez votre connexion internet, puis réessayez.",
+    "demandeNonTraitee": "Relansly n'a pas pu traiter votre demande. Réessayez dans un instant.",
     "erreurInscription": "Erreur d'inscription",
-    "impossibleJoindreServeurVerifiezApi2": "Impossible de joindre le serveur. Vérifiez que l'API est démarrée (port 8080) et que Postgres/Redis sont disponibles.",
     "erreurInscriptionViaInvitation": "Erreur d'inscription via invitation",
     "utilisateur": "Utilisateur",
     "identifiantsIncorrects": "Adresse email ou mot de passe incorrect.",

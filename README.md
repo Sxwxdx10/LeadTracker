@@ -89,7 +89,6 @@ Vous devriez voir la page de connexion de l'application.
    - Mot de passe
    - Nom et prénom
    - Nom de votre organisation
-   - Domaine de votre organisation (ex: `mon-entreprise`)
 3. Validez l'inscription
 
 > **Note** : Votre organisation sera créée automatiquement lors de l'inscription.
