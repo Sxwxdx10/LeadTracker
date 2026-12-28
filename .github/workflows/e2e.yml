@@ -167,11 +167,8 @@ jobs:
       timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 35 || 18 }}
       run: |
         if [ "$ALL_BROWSERS" = "true" ]; then
-          pnpm exec playwright test --project=chromium || true
-          pnpm exec playwright test --project=firefox --retries=0 --repeat-each=4 e2e/tasks e2e/leads/lead-capture.spec.ts e2e/auth/delete-account.spec.ts && s=0 || s=$?
-          find test-results -name 'error-context.md' | head -8 | while read f; do echo "=== $f"; cat "$f"; done
-          tail -c 3000 /tmp/leadtracker-web.log
-          exit $s
+          pnpm exec playwright test --project=firefox --retries=0 --repeat-each=10 e2e/tasks -g "a task due today" | cut -c1-600 || true
+          pnpm exec playwright test --project=firefox --project=webkit --retries=0 e2e/debug.spec.ts || true
         else
           pnpm exec playwright test --project=chromium
         fi

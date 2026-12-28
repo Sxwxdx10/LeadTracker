@@ -38,6 +38,14 @@ test.describe('Tasks of a lead', () => {
     const todaySection = page.locator('div', { has: page.getByRole('heading', { name: /^Aujourd'hui \(/ }) }).last();
     await expect(todaySection.getByText(title)).toBeVisible();
 
+    page.on('request', (r) => { if (/\/api\//.test(r.url())) console.log('REQ', Date.now() % 1e6, r.method(), r.url().slice(21, 90)); });
+    page.on('console', (m) => { if (m.text().startsWith('EV')) console.log(m.text()); });
+    await page.addInitScript(() => {
+      const say = (...a: unknown[]) => console.log('EV ' + (Date.now() % 1e6) + ' ' + a.join(' '));
+      for (const type of ['mousedown', 'mouseup', 'click', 'keydown'])
+        document.addEventListener(type, (e) => { const m = e as MouseEvent; const el = e.target as HTMLElement; say(type, m.clientX, m.clientY, 'y=' + scrollY, el.tagName, el.getAttribute('title'), String(el.className?.toString?.()).slice(0, 60)); }, true);
+      new MutationObserver((list) => { for (const x of list) { for (const n of Array.from(x.addedNodes)) if (n instanceof HTMLElement) say('added', n.tagName, n.getAttribute('role'), n.className.toString().slice(0, 50), 'h=' + n.offsetHeight); for (const n of Array.from(x.removedNodes)) if (n instanceof HTMLElement) say('removed', n.tagName, n.className.toString().slice(0, 50)); } }).observe(document, { childList: true, subtree: true });
+    });
     await page.goto('/tasks');
     const card = page.locator('div.border-l-4', { hasText: title });
     await expect(card).toContainText(todayInFrench());
