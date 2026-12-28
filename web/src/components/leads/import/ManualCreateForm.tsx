@@ -60,6 +60,7 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
       <Label htmlFor={name}>{label}</Label>
       <Input
         id={name}
+        name={name}
         value={values[name]}
         maxLength={MAX_LENGTH[name]}
         onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))}
@@ -120,7 +121,7 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-6">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <p className="text-sm text-gray-600">{t('leads.nomOuEntrepriseSuffit')}</p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {input('firstName', t('common.prenom2'), { placeholder: t('common.jean') })}
@@ -132,7 +133,7 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
           <Label htmlFor="notes">{t('common.notes')}</Label>
           <Textarea
             id="notes"
-            rows={3}
+            rows={2}
             value={values.notes}
             maxLength={MAX_LENGTH.notes}
             onChange={(event) => setValues((current) => ({ ...current, notes: event.target.value }))}
@@ -163,8 +164,8 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
         </div>
       </div>
 
-      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-brand-200 bg-brand-50 p-4">
-        <legend className="px-1 font-medium text-brand-900">{t('leads.prochaineEtape')}</legend>
+      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-gold-300 bg-gold-50 p-4">
+        <legend className="px-1 font-medium text-gold-800">{t('leads.prochaineEtape')}</legend>
         <label className="flex items-center gap-2 text-sm text-gray-900">
           <input
             type="checkbox"
@@ -187,8 +188,8 @@ export function ManualCreateForm({ onSuccess, onCancel }: ManualCreateFormProps)
         </ul>
       )}
 
-      <div className="flex justify-end gap-3 border-t pt-4">
-        <Button type="button" variant="outline" onClick={onCancel}>{t('common.cancel')}</Button>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onCancel}>{t('common.cancel')}</Button>
         <Button type="submit" loading={saving}>{t('leads.creerLead')}</Button>
       </div>
     </form>

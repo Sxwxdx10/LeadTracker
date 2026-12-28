@@ -63,17 +63,17 @@ export function TableColumnHeader({
       ref={setNodeRef}
       style={combinedStyle}
       className={cn(
-        "px-4 py-3 border-b border-gray-200 bg-gray-50 sticky top-0 z-20",
+        "group px-3 py-2 text-sm border-b border-gray-200 bg-gray-50 sticky top-0 z-20",
         column.align === 'right' && "text-right",
         column.align === 'center' && "text-center"
       )}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
         {/* Drag Handle */}
         <div
           {...attributes}
           {...listeners}
-          className="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600"
+          className="-ml-2 cursor-grab text-gray-500 opacity-0 transition-opacity focus:opacity-100 active:cursor-grabbing group-hover:opacity-100"
         >
           <Bars3Icon className="h-4 w-4 rotate-90" />
         </div>
@@ -105,8 +105,8 @@ export function TableColumnHeader({
             <button
               onClick={() => setShowFilter(!showFilter)}
               className={cn(
-                "p-1 rounded hover:bg-gray-200 transition-colors",
-                filterValue && "text-brand-600 bg-brand-50"
+                "rounded p-1 transition-opacity hover:bg-gray-200 focus:opacity-100 group-hover:opacity-100",
+                filterValue ? "bg-brand-50 text-brand-800" : showFilter ? "opacity-100" : "opacity-0"
               )}
               aria-label={t('views.filtrer', { label: column.label })}
             >
@@ -140,35 +140,6 @@ export function TableColumnHeader({
           </div>
         )}
 
-        {/* Resize Handle */}
-        {column.resizable && (
-          <div
-            className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-brand-500"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              const startX = e.clientX;
-              const startWidth = column.width ?? column.minWidth ?? 100;
-
-              const handleMouseMove = (moveEvent: MouseEvent) => {
-                const diff = moveEvent.clientX - startX;
-                const newWidth = Math.max(
-                  column.minWidth || 100,
-                  Math.min(column.maxWidth || 500, startWidth + diff)
-                );
-                // Update column width (would need to be passed up to parent)
-                console.log('Resize to:', newWidth);
-              };
-
-              const handleMouseUp = () => {
-                document.removeEventListener('mousemove', handleMouseMove);
-                document.removeEventListener('mouseup', handleMouseUp);
-              };
-
-              document.addEventListener('mousemove', handleMouseMove);
-              document.addEventListener('mouseup', handleMouseUp);
-            }}
-          />
-        )}
       </div>
     </th>
   );

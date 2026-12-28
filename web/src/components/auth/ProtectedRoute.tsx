@@ -9,12 +9,15 @@ interface ProtectedRouteProps {
   children: ReactNode;
   requireAuth?: boolean;
   redirectTo?: string;
+  /** Where people who are already signed in go, when the page is not for them */
+  signedInTo?: string;
 }
 
 export default function ProtectedRoute({ 
   children, 
   requireAuth = true, 
-  redirectTo = '/login' 
+  redirectTo = '/login',
+  signedInTo = '/my-day'
 }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
@@ -24,10 +27,10 @@ export default function ProtectedRoute({
       if (requireAuth && !isAuthenticated) {
         router.push(redirectTo);
       } else if (!requireAuth && isAuthenticated) {
-        router.push('/leads');
+        router.push(signedInTo);
       }
     }
-  }, [isAuthenticated, isLoading, requireAuth, redirectTo, router]);
+  }, [isAuthenticated, isLoading, requireAuth, redirectTo, signedInTo, router]);
 
   // Afficher le loading pendant la vérification
   if (isLoading) {

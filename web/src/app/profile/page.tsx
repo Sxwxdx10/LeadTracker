@@ -1,762 +1,130 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { UserIcon, EnvelopeIcon, BuildingOfficeIcon, KeyIcon, BellIcon, PencilIcon, CheckIcon, XMarkIcon, EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import React, { useState } from 'react';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import { useAuth } from '@/contexts/AuthContext';
-import { usersApi } from '@/lib/users-api';
-import { useToast } from '@/hooks/useToast';
+import { Page } from '@/components/layout/Page';
+import { LanguageSelector } from '@/components/LanguageSelector';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { DeleteAccountSection } from '@/components/users/DeleteAccountSection';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/useToast';
+import { authApi } from '@/lib/auth';
 import { t } from '@/lib/i18nScreens';
+import { usersApi } from '@/lib/users-api';
+import type { UserInfo } from '@/types/auth';
 
-interface ProfileFormData {
-  firstName: string;
-  lastName: string;
-  email: string;
-  jobTitle: string;
+const startValues = (user: UserInfo) => ({
+  firstName: user.firstName || '',
+  lastName: user.lastName || '',
+  email: user.email || '',
+  jobTitle: user.jobTitle || '',
+});
+
+type Values = ReturnType<typeof startValues>;
+
+function ProfileForm({ user }: { user: UserInfo }) {
+  const toast = useToast();
+  const { updateUser } = useAuth();
+  const [values, setValues] = useState(() => startValues(user));
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
+  const saved = startValues(user);
+  const isChanged = (Object.keys(saved) as (keyof Values)[]).some((name) => values[name].trim() !== saved[name]);
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIsSaving(true);
+    setError('');
+    try {
+      const updated = await usersApi.updateCurrentUser({
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        email: values.email.trim(),
+        jobTitle: values.jobTitle.trim(),
+      });
+      updateUser(updated);
+      setValues(startValues(updated));
+      toast.success(t('profile.profilMisJour'));
+    } catch (failure) {
+      setError((failure as { response?: { data?: { message?: string } } }).response?.data?.message || t('profile.erreurLorsMiseJourProfil'));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const text = (name: keyof Values, label: string, props: React.ComponentProps<typeof Input> = {}) => (
+    <Field id={name} label={label}>
+      <Input id={name} name={name} value={values[name]} disabled={isSaving} onChange={(event) => setValues({ ...values, [name]: event.target.value })} {...props} />
+    </Field>
+  );
+
+  return (
+    <form onSubmit={(event) => void save(event)} className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {text('firstName', t('common.prenom2'), { required: true, autoComplete: 'given-name' })}
+        {text('lastName', t('common.nom'), { required: true, autoComplete: 'family-name' })}
+        {text('email', t('common.email2'), { required: true, type: 'email', autoComplete: 'email' })}
+        {text('jobTitle', t('common.poste'), { autoComplete: 'organization-title' })}
+      </div>
+      {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
+      <div className="mt-6 flex justify-end">
+        <Button type="submit" loading={isSaving} disabled={!isChanged}>{t('common.save')}</Button>
+      </div>
+    </form>
+  );
 }
 
-interface PasswordFormData {
-  currentPassword: string;
-  newPassword: string;
-  confirmPassword: string;
+/** The password changes with the link of an email, as when it is forgotten. */
+function PasswordRow({ email, organizationDomain }: { email: string; organizationDomain?: string | undefined }) {
+  const toast = useToast();
+  const [isSending, setIsSending] = useState(false);
+  const [isSent, setIsSent] = useState(false);
+
+  const send = async () => {
+    setIsSending(true);
+    try {
+      await authApi.requestPasswordReset({ email, ...(organizationDomain && { organizationDomain }) });
+      setIsSent(true);
+    } catch {
+      toast.error(t('profile.lienNonEnvoye'));
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
+      <span className="text-sm font-medium text-gray-900">{t('login.libelleMotPasse')}</span>
+      {isSent
+        ? <p role="status" className="text-sm text-brand-800">{t('profile.lienEnvoye', { email })}</p>
+        : <Button type="button" size="sm" variant="outline" loading={isSending} onClick={() => void send()}>{t('profile.recevoirLien')}</Button>}
+    </div>
+  );
 }
 
-interface NotificationSettings {
-  emailNotifications: boolean;
-  pushNotifications: boolean;
-  leadAssignments: boolean;
-  taskReminders: boolean;
-  weeklyReports: boolean;
-  systemUpdates: boolean;
+function Profile() {
+  const { user, organization } = useAuth();
+  if (!user) return null;
+
+  return (
+    <Page title={t('profile.monProfil')} subtitle={organization?.name}>
+      <div className="space-y-6">
+        <ProfileForm user={user} />
+        <div className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white">
+          <PasswordRow email={user.email} organizationDomain={organization?.domain} />
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
+            <span className="text-sm font-medium text-gray-900">{t('profile.langue')}</span>
+            <LanguageSelector showFlag={false} />
+          </div>
+        </div>
+        <DeleteAccountSection target="account" organizationName={organization?.name} />
+      </div>
+    </Page>
+  );
 }
 
 export default function ProfilePage() {
-  const router = useRouter();
-  const { user, organization, isLoading: authLoading, isAuthenticated, updateUser } = useAuth();
-  const toast = useToast();
-  
-  // États pour l'édition
-  const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  
-  // États de chargement
-  const [isLoadingProfile, setIsLoadingProfile] = useState(false);
-  const [isLoadingPassword] = useState(false);
-  const [isLoadingNotifications] = useState(false);
-  
-  // Données du formulaire
-  const [profileData, setProfileData] = useState<ProfileFormData>({
-    firstName: '',
-    lastName: '',
-    email: '',
-    jobTitle: '',
-  });
-  
-  const [passwordData, setPasswordData] = useState<PasswordFormData>({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
-  
-  const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>({
-    emailNotifications: true,
-    pushNotifications: true,
-    leadAssignments: true,
-    taskReminders: true,
-    weeklyReports: false,
-    systemUpdates: true,
-  });
-  
-  // Messages d'erreur
-  const [profileError, setProfileError] = useState('');
-  const [passwordError, setPasswordError] = useState('');
-
-  // Initialiser les données du profil
-  useEffect(() => {
-    if (user) {
-      setProfileData({
-        firstName: user.firstName || '',
-        lastName: user.lastName || '',
-        email: user.email || '',
-        jobTitle: user.jobTitle || '',
-      });
-    }
-  }, [user]);
-
-  // Gestion des changements de formulaire
-  const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setProfileData(prev => ({ ...prev, [name]: value }));
-    setProfileError('');
-  };
-
-  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setPasswordData(prev => ({ ...prev, [name]: value }));
-    setPasswordError('');
-  };
-
-  const handleNotificationChange = (setting: keyof NotificationSettings) => {
-    setNotificationSettings(prev => ({
-      ...prev,
-      [setting]: !prev[setting],
-    }));
-  };
-
-  // Validation du mot de passe
-  const validatePassword = (): boolean => {
-    if (passwordData.newPassword.length < 8) {
-      setPasswordError(t('common.motPasseDoitContenirMoins'));
-      return false;
-    }
-    
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setPasswordError(t('common.motsPasseNeCorrespondentPas'));
-      return false;
-    }
-    
-    if (!passwordData.currentPassword) {
-      setPasswordError(t('profile.veuillezSaisirMotPasseActuel'));
-      return false;
-    }
-    
-    return true;
-  };
-
-  // Soumission du profil
-  const handleProfileSubmit = async (
-    e?: React.FormEvent<HTMLFormElement> | React.MouseEvent<HTMLButtonElement>
-  ) => {
-    e?.preventDefault();
-    setIsLoadingProfile(true);
-    setProfileError('');
-
-    try {
-      const payload = {
-        firstName: profileData.firstName.trim(),
-        lastName: profileData.lastName.trim(),
-        email: profileData.email.trim(),
-        jobTitle: profileData.jobTitle?.trim() ?? '',
-      };
-
-      const updatedUser = await usersApi.updateCurrentUser(payload);
-      updateUser(updatedUser);
-      setProfileData({
-        firstName: updatedUser.firstName,
-        lastName: updatedUser.lastName,
-        email: updatedUser.email,
-        jobTitle: updatedUser.jobTitle || '',
-      });
-      setIsEditingProfile(false);
-      toast.success(t('profile.profilMisJour'), t('profile.informationsOntEteEnregistrees'));
-    } catch (error) {
-      console.error('Erreur mise à jour du profil:', error);
-      const message =
-        (error as any)?.response?.data?.message ||
-        (error as Error)?.message ||
-        t('profile.erreurLorsMiseJourProfil');
-      setProfileError(message);
-      toast.error(t('profile.impossibleSauvegarder'), message);
-    } finally {
-      setIsLoadingProfile(false);
-    }
-  };
-
-  // Soumission du changement de mot de passe
-  const handlePasswordSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!validatePassword()) return;
-    
-    setPasswordError(t('profile.changementMotPasseDepuisProfil'));
-  };
-
-  // Redirection si pas connecté
-  useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      router.push('/login');
-    }
-  }, [authLoading, isAuthenticated, router]);
-
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600 mx-auto"></div>
-          <p className="mt-2 text-gray-600">{t('profile.chargementProfil')}</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-gray-600">{t('profile.utilisateurNonTrouve')}</p>
-          <button 
-            onClick={() => router.push('/login')}
-            className="mt-4 text-brand-600 hover:text-brand-700"
-          >
-            {t('login.seConnecter')}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <ProtectedRoute>
-      <div className="min-h-screen bg-gray-50">
-        {/* Header */}
-        <div className="bg-white shadow-sm border-b border-gray-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between h-16">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">{t('profile.monProfil')}</h1>
-                <p className="text-sm text-gray-600">
-                  {t('profile.gerezInformationsPersonnellesParametres')}
-                </p>
-              </div>
-              
-              <Button
-                variant="outline"
-                onClick={() => router.back()}
-              >
-                {t('common.back')}
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* Informations utilisateur */}
-          <div className="bg-white shadow-sm rounded-lg p-6 mb-8">
-            <div className="flex items-center space-x-6">
-              <div className="h-20 w-20 bg-brand-100 rounded-full flex items-center justify-center">
-                <UserIcon className="h-10 w-10 text-brand-600" />
-              </div>
-              <div>
-                <div className="flex items-center gap-3">
-                  <h2 className="text-2xl font-bold text-gray-900">
-                    {user.firstName} {user.lastName}
-                  </h2>
-                  {user.roles && (user.roles.includes('Admin') || user.roles.includes('admin')) && (
-                    <Badge className="bg-brand-600 text-white">
-                      {t('common.admin')}
-                    </Badge>
-                  )}
-                </div>
-                <p className="text-gray-600">{user.email}</p>
-                {user.jobTitle && (
-                  <p className="text-sm text-gray-500">{user.jobTitle}</p>
-                )}
-                {organization && (
-                  <div className="flex items-center mt-2">
-                    <BuildingOfficeIcon className="h-4 w-4 text-gray-400 mr-1" />
-                    <span className="text-sm text-gray-600">{organization.name}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Onglets */}
-          <Tabs defaultValue="profile" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="profile">{t('profile.informationsPersonnelles')}</TabsTrigger>
-              <TabsTrigger value="password">{t('login.libelleMotPasse')}</TabsTrigger>
-              <TabsTrigger value="notifications">{t('common.notifications')}</TabsTrigger>
-            </TabsList>
-
-            {/* Onglet Profil */}
-            <TabsContent value="profile" className="space-y-6">
-              <div className="bg-white shadow-sm rounded-lg p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-medium text-gray-900">
-                    {t('profile.informationsPersonnelles')}
-                  </h3>
-                  {!isEditingProfile ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsEditingProfile(true)}
-                      className="flex items-center gap-2"
-                    >
-                      <PencilIcon className="h-4 w-4" />
-                      {t('common.edit')}
-                    </Button>
-                  ) : (
-                    <div className="flex space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setIsEditingProfile(false);
-                          setProfileError('');
-                          // Reset des données
-                          if (user) {
-                            setProfileData({
-                              firstName: user.firstName || '',
-                              lastName: user.lastName || '',
-                              email: user.email || '',
-                              jobTitle: user.jobTitle || '',
-                            });
-                          }
-                        }}
-                        disabled={isLoadingProfile}
-                      >
-                        <XMarkIcon className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        onClick={handleProfileSubmit}
-                        disabled={isLoadingProfile}
-                      >
-                        {isLoadingProfile ? (
-                          <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-current" />
-                        ) : (
-                          <CheckIcon className="h-4 w-4" />
-                        )}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-
-                {isEditingProfile ? (
-                  <form onSubmit={handleProfileSubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          {t('common.prenom2')}
-                        </label>
-                        <Input
-                          name="firstName"
-                          value={profileData.firstName}
-                          onChange={handleProfileChange}
-                          placeholder={t('profile.prenom')}
-                          disabled={isLoadingProfile}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          {t('common.nom')}
-                        </label>
-                        <Input
-                          name="lastName"
-                          value={profileData.lastName}
-                          onChange={handleProfileChange}
-                          placeholder={t('profile.nom')}
-                          disabled={isLoadingProfile}
-                        />
-                      </div>
-                    </div>
-                    
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        {t('common.email2')}
-                      </label>
-                      <Input
-                        name="email"
-                        type="email"
-                        value={profileData.email}
-                        onChange={handleProfileChange}
-                        placeholder={t('login.emailCom')}
-                        disabled={isLoadingProfile}
-                      />
-                    </div>
-                    
-                    
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        {t('common.poste')}
-                      </label>
-                      <Input
-                        name="jobTitle"
-                        value={profileData.jobTitle}
-                        onChange={handleProfileChange}
-                        placeholder={t('profile.poste')}
-                        disabled={isLoadingProfile}
-                      />
-                    </div>
-
-                    {profileError && (
-                      <div className="bg-red-50 border border-red-200 rounded-md p-4">
-                        <p className="text-sm text-red-600">{profileError}</p>
-                      </div>
-                    )}
-                  </form>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="flex items-center space-x-3">
-                        <UserIcon className="h-5 w-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm text-gray-500">{t('common.nomComplet')}</p>
-                          <p className="font-medium text-gray-900">
-                            {user.firstName} {user.lastName}
-                          </p>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-center space-x-3">
-                        <EnvelopeIcon className="h-5 w-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm text-gray-500">{t('common.email2')}</p>
-                          <p className="font-medium text-gray-900">{user.email}</p>
-                        </div>
-                      </div>
-                      
-                      
-                      {user.jobTitle && (
-                        <div className="flex items-center space-x-3">
-                          <BuildingOfficeIcon className="h-5 w-5 text-gray-400" />
-                          <div>
-                            <p className="text-sm text-gray-500">{t('common.poste')}</p>
-                            <p className="font-medium text-gray-900">{user.jobTitle}</p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <DeleteAccountSection target="account" organizationName={organization?.name} />
-            </TabsContent>
-
-            {/* Onglet Mot de passe */}
-            <TabsContent value="password" className="space-y-6">
-              <div className="bg-white shadow-sm rounded-lg p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-medium text-gray-900">
-                    {t('profile.changerMotPasse')}
-                  </h3>
-                  <Badge variant="secondary" className="flex items-center gap-1">
-                    <KeyIcon className="h-3 w-3" />
-                    {t('profile.securise')}
-                  </Badge>
-                </div>
-
-                {!isChangingPassword ? (
-                  <div className="text-center py-8">
-                    <KeyIcon className="mx-auto h-12 w-12 text-gray-400" />
-                    <h3 className="mt-2 text-sm font-semibold text-gray-900">
-                      {t('profile.motPasseSecurise')}
-                    </h3>
-                    <p className="mt-1 text-sm text-gray-500">
-                      {t('profile.motPasseProtegeCliquezModifier')}
-                    </p>
-                    <div className="mt-6">
-                      <Button
-                        onClick={() => setIsChangingPassword(true)}
-                        variant="outline"
-                      >
-                        {t('profile.changerMotPasse')}
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <form onSubmit={handlePasswordSubmit} className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        {t('profile.motPasseActuel')}
-                      </label>
-                      <div className="relative">
-                        <Input
-                          name="currentPassword"
-                          type={showCurrentPassword ? 'text' : 'password'}
-                          value={passwordData.currentPassword}
-                          onChange={handlePasswordChange}
-                          placeholder={t('profile.motPasseActuel2')}
-                          disabled={isLoadingPassword}
-                          required
-                        />
-                        <button
-                          type="button"
-                          className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                          onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                        >
-                          {showCurrentPassword ? (
-                            <EyeSlashIcon className="h-4 w-4 text-gray-400" />
-                          ) : (
-                            <EyeIcon className="h-4 w-4 text-gray-400" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                    
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        {t('common.nouveauMotPasse')}
-                      </label>
-                      <div className="relative">
-                        <Input
-                          name="newPassword"
-                          type={showNewPassword ? 'text' : 'password'}
-                          value={passwordData.newPassword}
-                          onChange={handlePasswordChange}
-                          placeholder={t('common.minimum8Caracteres')}
-                          disabled={isLoadingPassword}
-                          required
-                        />
-                        <button
-                          type="button"
-                          className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                          onClick={() => setShowNewPassword(!showNewPassword)}
-                        >
-                          {showNewPassword ? (
-                            <EyeSlashIcon className="h-4 w-4 text-gray-400" />
-                          ) : (
-                            <EyeIcon className="h-4 w-4 text-gray-400" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                    
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        {t('profile.confirmerNouveauMotPasse')}
-                      </label>
-                      <div className="relative">
-                        <Input
-                          name="confirmPassword"
-                          type={showConfirmPassword ? 'text' : 'password'}
-                          value={passwordData.confirmPassword}
-                          onChange={handlePasswordChange}
-                          placeholder={t('profile.repetezNouveauMotPasse')}
-                          disabled={isLoadingPassword}
-                          required
-                        />
-                        <button
-                          type="button"
-                          className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        >
-                          {showConfirmPassword ? (
-                            <EyeSlashIcon className="h-4 w-4 text-gray-400" />
-                          ) : (
-                            <EyeIcon className="h-4 w-4 text-gray-400" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {passwordError && (
-                      <div className="bg-red-50 border border-red-200 rounded-md p-4">
-                        <p className="text-sm text-red-600">{passwordError}</p>
-                      </div>
-                    )}
-
-                    <div className="flex justify-end space-x-3 pt-4">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          setIsChangingPassword(false);
-                          setPasswordError('');
-                          setPasswordData({
-                            currentPassword: '',
-                            newPassword: '',
-                            confirmPassword: '',
-                          });
-                        }}
-                        disabled={isLoadingPassword}
-                      >
-                        {t('common.cancel')}
-                      </Button>
-                      <Button
-                        type="submit"
-                        disabled={isLoadingPassword}
-                      >
-                        {isLoadingPassword ? t('common.loading') : t('profile.changerMotPasse')}
-                      </Button>
-                    </div>
-                  </form>
-                )}
-              </div>
-            </TabsContent>
-
-            {/* Onglet Notifications */}
-            <TabsContent value="notifications" className="space-y-6">
-              <div className="bg-white shadow-sm rounded-lg p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-medium text-gray-900">
-                    {t('profile.parametresNotification')}
-                  </h3>
-                  <p className="text-sm text-gray-600">{t('profile.preferencesNePasEncoreEnregistrees')}</p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled
-                    className="flex items-center gap-2"
-                  >
-                    {isLoadingNotifications ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-current" />
-                    ) : (
-                      <CheckIcon className="h-4 w-4" />
-                    )}
-                    {isLoadingNotifications ? t('profile.sauvegarde') : t('common.sauvegarder')}
-                  </Button>
-                </div>
-
-                <div className="space-y-6">
-                  {/* Notifications générales */}
-                  <div>
-                    <h4 className="text-sm font-medium text-gray-900 mb-4">
-                      {t('profile.notificationsGenerales')}
-                    </h4>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3">
-                          <EnvelopeIcon className="h-5 w-5 text-gray-400" />
-                          <div>
-                            <p className="text-sm font-medium text-gray-900">
-                              {t('profile.notificationsEmail')}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {t('profile.recevoirNotificationsEmail')}
-                            </p>
-                          </div>
-                        </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={notificationSettings.emailNotifications}
-                            onChange={() => handleNotificationChange('emailNotifications')}
-                            className="sr-only peer"
-                          />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
-                        </label>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3">
-                          <BellIcon className="h-5 w-5 text-gray-400" />
-                          <div>
-                            <p className="text-sm font-medium text-gray-900">
-                              {t('profile.notificationsPush')}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {t('profile.notificationsNavigateur')}
-                            </p>
-                          </div>
-                        </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={notificationSettings.pushNotifications}
-                            onChange={() => handleNotificationChange('pushNotifications')}
-                            className="sr-only peer"
-                          />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Notifications spécifiques */}
-                  <div className="border-t border-gray-200 pt-6">
-                    <h4 className="text-sm font-medium text-gray-900 mb-4">
-                      {t('profile.notificationsSpecifiques')}
-                    </h4>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">
-                            {t('profile.attributionLeads')}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            {t('profile.quandLeadAssigne')}
-                          </p>
-                        </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={notificationSettings.leadAssignments}
-                            onChange={() => handleNotificationChange('leadAssignments')}
-                            className="sr-only peer"
-                          />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
-                        </label>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">
-                            {t('profile.rappelsTaches')}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            {t('profile.rappelsTachesVenir')}
-                          </p>
-                        </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={notificationSettings.taskReminders}
-                            onChange={() => handleNotificationChange('taskReminders')}
-                            className="sr-only peer"
-                          />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
-                        </label>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">
-                            {t('profile.rapportsHebdomadaires')}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            {t('profile.resumeHebdomadaireActivites')}
-                          </p>
-                        </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={notificationSettings.weeklyReports}
-                            onChange={() => handleNotificationChange('weeklyReports')}
-                            className="sr-only peer"
-                          />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
-                        </label>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">
-                            {t('profile.misesJourSysteme')}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            {t('profile.notificationsNouvellesFonctionnalites')}
-                          </p>
-                        </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={notificationSettings.systemUpdates}
-                            onChange={() => handleNotificationChange('systemUpdates')}
-                            className="sr-only peer"
-                          />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </TabsContent>
-          </Tabs>
-        </div>
-      </div>
-    </ProtectedRoute>
-  );
+  return <ProtectedRoute><Profile /></ProtectedRoute>;
 }

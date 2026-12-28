@@ -2,8 +2,11 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
-import { PlusIcon, ArrowDownTrayIcon, FunnelIcon } from '@heroicons/react/24/outline';
+import { EllipsisHorizontalIcon, FunnelIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
+import Loading from '@/components/ui/loading';
+import { Menu, type MenuItem } from '@/components/ui/menu';
+import { Skeleton } from '@/components/ui/skeleton';
 import { KanbanBoard } from '@/components/kanban/KanbanBoard';
 import { MondayTableView } from '@/components/views/MondayTableView';
 import { TimelineView } from '@/components/views/TimelineView';
@@ -18,6 +21,7 @@ import { LeadSearch } from '@/components/leads/LeadSearch';
 import { useSignalR } from '@/hooks/useSignalR';
 import { useFilterPanel } from '@/hooks/useFilterPanel';
 import { useSavedFilters } from '@/hooks/useSavedFilters';
+import { useKanbanStore } from '@/stores/kanbanStore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLeads, useStages } from '@/hooks/useLeads';
 import { ViewType } from '@/types/views';
@@ -33,6 +37,8 @@ function LeadsPageContent() {
   const [viewMode, setViewMode] = useState<ViewType>('kanban');
   /** The way to add leads that the window opens on. Null when it is closed. */
   const [addingWith, setAddingWith] = useState<LeadSource | null>(null);
+  const [showCustomization, setShowCustomization] = useState(false);
+  const { customization, setCustomization, isMultiSelectMode, setMultiSelectMode, clearSelections } = useKanbanStore();
   const [queryParams, setQueryParams] = useState<{
     page: number;
     pageSize: number;
@@ -58,13 +64,13 @@ function LeadsPageContent() {
   const [leadToDelete, setLeadToDelete] = React.useState<Lead | null>(null);
   
   // Récupérer les données des leads pour les options dynamiques (paginées pour le tableau)
-  const { data: leadsData } = useLeads({
+  const pageQuery = useLeads({
     ...queryParams,
     ...filterPanel.toQueryParams(),
   });
   
   // Récupérer TOUS les leads pour le Kanban (sans pagination)
-  const { data: allLeadsData } = useLeads({
+  const allQuery = useLeads({
     page: 1,
     pageSize: 1000, // Large page size to get all leads
     sortBy: queryParams.sortBy,
@@ -73,7 +79,7 @@ function LeadsPageContent() {
   });
   
   // Les choix des filtres viennent de tous les leads, pour pouvoir en cocher plusieurs
-  const { data: unfilteredLeadsData } = useLeads({
+  const unfilteredQuery = useLeads({
     page: 1,
     pageSize: 1000,
     sortBy: queryParams.sortBy,
@@ -81,7 +87,16 @@ function LeadsPageContent() {
   });
 
   // Récupérer les stages pour la logique Kanban
-  const { data: stagesData } = useStages();
+  const stagesQuery = useStages();
+
+  const leadsData = pageQuery.data;
+  const allLeadsData = allQuery.data;
+  const unfilteredLeadsData = unfilteredQuery.data;
+  const stagesData = stagesQuery.data;
+  // No answer is not the same as no lead: the page says which one it is
+  const queries = [pageQuery, allQuery, unfilteredQuery, stagesQuery];
+  const hasFailed = queries.some(({ isError, data }) => isError && !data);
+  const isWaiting = !hasFailed && queries.some(({ data }) => !data);
 
   // What is found starts on the first page
   useEffect(() => {
@@ -156,7 +171,6 @@ function LeadsPageContent() {
   const handleSaveFilter = async (name: string, isFavorite: boolean) => {
     try {
       await savedFilters.saveFilter(name, filterPanel.filters, isFavorite);
-      console.log(`Filtre "${name}" sauvegardé avec succès`);
     } catch (error) {
       console.error('Erreur de sauvegarde:', error);
       toast.error(t('leads.impossibleSauvegarderFiltre'));
@@ -165,7 +179,6 @@ function LeadsPageContent() {
 
   const handleLoadSavedFilter = (savedFilter: any) => {
     filterPanel.loadSavedFilter(savedFilter);
-    console.log(`Filtre "${savedFilter.name}" appliqué`);
   };
 
   const handleRemoveFilter = (key: string, value?: string) => {
@@ -182,96 +195,88 @@ function LeadsPageContent() {
     }
   };
 
+  const menuItems: MenuItem[] = [
+    { label: t('leads.exportCsv'), onSelect: () => void handleExportCSV() },
+    ...(viewMode === 'kanban' ? [
+      {
+        label: t('kanban.selectionMultiple'),
+        checked: isMultiSelectMode,
+        onSelect: () => {
+          clearSelections();
+          setMultiSelectMode(!isMultiSelectMode);
+        },
+      },
+      { label: t('kanban.metriques'), checked: customization.showMetrics ?? false, onSelect: () => setCustomization({ showMetrics: !customization.showMetrics }) },
+      { label: t('kanban.personnaliser'), checked: showCustomization, onSelect: () => setShowCustomization(!showCustomization) },
+    ] : []),
+  ];
+
   const hasNoLeads = unfilteredLeadsData?.totalCount === 0;
 
+  const boardLeads = allLeadsData?.data
+    ? filterPanel.applyClientSideFilters(allLeadsData.data, stagesData || [], filterPanel.filters)
+    : [];
+
   return (
-    <div className="flex flex-col min-h-[calc(100vh-64px)] w-full min-w-0 bg-gray-50">
-      {/* Barre d'outils spécifique à la page */}
-      <div className="flex-shrink-0 bg-white border-b border-gray-200">
-        <div className="px-4 sm:px-6 lg:px-8 xl:px-12">
-          <div className="flex flex-col gap-3 py-3 sm:h-12 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-0">
-            <div className="flex min-w-0 items-center">
-              {/* Sélecteur de vue Monday.com style */}
-              <ViewSelector 
-                currentView={viewMode} 
-                onViewChange={setViewMode}
-              />
-            </div>
+    <div className="mx-auto w-full min-w-0 max-w-[90rem] px-4 py-6 sm:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h1 className="text-2xl font-bold tracking-tight text-gray-900">{t('common.leads')}</h1>
+        {!hasNoLeads && <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1"><LeadStats /></div>}
+        <Button onClick={() => setAddingWith('manual')}>
+          <PlusIcon className="mr-2 h-4 w-4" aria-hidden="true" />
+          {t('leads.nouveauLead')}
+        </Button>
+      </header>
 
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-              {/* Bouton Filtres avec badge */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={filterPanel.openPanel}
-                className="flex items-center gap-2 relative"
-              >
-                <FunnelIcon className="h-4 w-4" />
-                {t('common.filtres')}
-                {filterPanel.getActiveFiltersCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-brand-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                    {filterPanel.getActiveFiltersCount}
-                  </span>
-                )}
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleExportCSV}
-                className="flex items-center gap-2"
-              >
-                <ArrowDownTrayIcon className="h-4 w-4" />
-                {t('leads.exportCsv')}
-              </Button>
-              
-              <Button onClick={() => setAddingWith('manual')} className="flex items-center gap-2">
-                <PlusIcon className="h-4 w-4" />
-                {t('leads.nouveauLead')}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Contenu principal - structure flex optimisée */}
-      <div className="flex-1 flex min-w-0 flex-col">
-        {/* Section en-tête - prend seulement l'espace nécessaire */}
-        <div className="flex-shrink-0 px-4 sm:px-6 lg:px-8 xl:px-12 pt-3 pb-2">
-          {hasNoLeads ? <FirstLeads onChoose={setAddingWith} /> : <>
-          {/* Statistiques */}
-          <div className="mb-2">
-            <LeadStats />
-          </div>
-
-          {/* Barre de recherche principale */}
-          <div className="mb-2">
+      {hasNoLeads ? (
+        <div className="mt-6"><FirstLeads onChoose={setAddingWith} /></div>
+      ) : (
+        <>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <LeadSearch
               value={filterPanel.filters.searchTerm}
               onChange={(value) => filterPanel.updateFilter('searchTerm', value)}
-              className="max-w-4xl"
+              className="w-full sm:w-auto sm:min-w-[16rem] sm:flex-1"
+            />
+            <ViewSelector currentView={viewMode} onViewChange={setViewMode} />
+            <Button variant="outline" onClick={filterPanel.openPanel} className="ml-auto sm:ml-0">
+              <FunnelIcon className="mr-2 h-4 w-4" aria-hidden="true" />
+              {t('common.filtres')}
+              {filterPanel.getActiveFiltersCount > 0 && (
+                <span className="ml-2 rounded-full bg-brand-700 px-1.5 text-xs font-semibold text-white">{filterPanel.getActiveFiltersCount}</span>
+              )}
+            </Button>
+            <Menu
+              label={t('leads.autresActions')}
+              icon={<EllipsisHorizontalIcon className="h-5 w-5" aria-hidden="true" />}
+              items={menuItems}
             />
           </div>
-          </>}
 
-          {/* Filtres actifs */}
           {filterPanel.hasActiveFilters && (
-            <div className="mb-2">
-              <ActiveFiltersDisplay
-                filters={filterPanel.filters}
-                onRemoveFilter={handleRemoveFilter}
-                onClearAll={filterPanel.clearFilters}
-                className="animate-in fade-in-0 slide-in-from-top-2 duration-300"
-              />
-            </div>
+            <ActiveFiltersDisplay
+              filters={filterPanel.filters}
+              leads={unfilteredLeadsData?.data || []}
+              onRemoveFilter={handleRemoveFilter}
+              onClearAll={filterPanel.clearFilters}
+              className="mt-3"
+            />
           )}
-        </div>
 
-        {/* Zone de contenu principal - prend TOUT l'espace restant */}
-        <div className="flex min-w-0 flex-col px-4 sm:px-6 lg:px-8 xl:px-12 pb-3">
-          {viewMode === 'table' ? (
-            <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto overflow-y-hidden flex-1 min-h-0 min-w-0">
+          <div className="mt-4 min-w-0">
+          {hasFailed ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+              {t('leads.echecChargement')}
+              <Button type="button" size="sm" variant="outline" onClick={() => queries.forEach((query) => void query.refetch())}>{t('app.reessayer')}</Button>
+            </div>
+          ) : isWaiting ? (
+            <div className="flex gap-3 overflow-hidden" aria-label={t('common.loading')}>
+              {[1, 2, 3, 4].map((column) => <Skeleton key={column} className="h-72 min-w-[14rem] flex-1" />)}
+            </div>
+          ) : viewMode === 'table' ? (
+            <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto overflow-y-hidden">
               <MondayTableView
+                stages={stagesData || []}
                 leads={leadsData?.data ? filterPanel.applyClientSideFilters(leadsData.data, stagesData || [], filterPanel.filters) : []}
                 {...(leadsData?.totalCount !== undefined && { totalCount: leadsData.totalCount })}
                 currentPage={leadsData?.page || queryParams.page}
@@ -341,37 +346,19 @@ function LeadsPageContent() {
             />
             </div>
           ) : viewMode === 'kanban' ? (
-            <div className="bg-white rounded-lg border border-gray-200 flex min-w-0 flex-col">
-              <KanbanBoard 
-                className="w-full" 
-                // Passer TOUS les leads filtrés au Kanban (pas seulement les 25 de la pagination)
-                leads={allLeadsData?.data ? filterPanel.applyClientSideFilters(allLeadsData.data, stagesData || [], filterPanel.filters) : []}
-                stages={stagesData || []}
-              />
-            </div>
+            <KanbanBoard leads={boardLeads} stages={stagesData || []} showCustomization={showCustomization} />
           ) : viewMode === 'timeline' ? (
-            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden flex-1 min-h-0">
-              <TimelineView 
-                leads={allLeadsData?.data ? filterPanel.applyClientSideFilters(allLeadsData.data, stagesData || [], filterPanel.filters) : []}
-                onLeadClick={(lead) => {
-                  // Navigate to lead detail
-                  window.location.href = `/leads/${lead.id}`;
-                }}
-              />
+            <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+              <TimelineView leads={boardLeads} onLeadClick={(lead) => router.push(`/leads/${lead.id}`)} />
             </div>
-          ) : viewMode === 'calendar' ? (
-            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden flex-1 min-h-0">
-              <CalendarView 
-                leads={allLeadsData?.data ? filterPanel.applyClientSideFilters(allLeadsData.data, stagesData || [], filterPanel.filters) : []}
-                onLeadClick={(lead) => {
-                  // Navigate to lead detail
-                  window.location.href = `/leads/${lead.id}`;
-                }}
-              />
+          ) : (
+            <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+              <CalendarView leads={boardLeads} onLeadClick={(lead) => router.push(`/leads/${lead.id}`)} />
             </div>
-          ) : null}
-        </div>
-      </div>
+          )}
+          </div>
+        </>
+      )}
 
       {/* Panneau de filtres */}
       <LeadFiltersPanel
@@ -415,17 +402,13 @@ export default function LeadsPage() {
 
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600"></div>
-      </div>
+      <Loading className="min-h-[60vh]" />
     );
   }
 
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600"></div>
-      </div>
+      <Loading className="min-h-[60vh]" />
     }>
       <LeadsPageContent />
     </Suspense>

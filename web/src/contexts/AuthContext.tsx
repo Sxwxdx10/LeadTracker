@@ -111,14 +111,16 @@ export function useAuth() {
 }
 
 /** The refusals of the API that people meet, in their language. Any other message is shown as it is. */
-function refusalText(response: any, otherwise: string): string {
+function refusalText(response: any): string {
   const message = response.data?.message || response.data?.error;
   switch (message) {
     case 'Invalid credentials': return t('auth.identifiantsIncorrects');
     case 'Account is locked out': return t('auth.compteVerrouille');
     case 'An account already exists with this email address': return t('auth.compteExistant');
   }
-  return response.status === 429 ? t('auth.tropTentatives') : message || response.statusText || otherwise;
+  if (response.status === 429) return t('auth.tropTentatives');
+  // Without a message, or when the server failed, the details are for the console: they mean nothing to the user
+  return message && !(response.status >= 500) ? message : t('auth.demandeNonTraitee');
 }
 
 // Provider component
@@ -299,9 +301,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } catch (error: any) {
       let errorMessage = t('auth.erreurConnexion');
       if (error.response) {
-        errorMessage = refusalText(error.response, errorMessage);
+        errorMessage = refusalText(error.response);
       } else if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
-        errorMessage = t('auth.impossibleJoindreServeurVerifiezApi');
+        errorMessage = t('auth.serveurInjoignable');
       } else if (error.message) {
         errorMessage = error.message;
       }
@@ -336,9 +338,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       
       if (error.response) {
         // Erreur HTTP avec réponse
-        errorMessage = refusalText(error.response, errorMessage);
+        errorMessage = refusalText(error.response);
       } else if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
-        errorMessage = t('auth.impossibleJoindreServeurVerifiezApi2');
+        errorMessage = t('auth.serveurInjoignable');
       } else if (error.message) {
         errorMessage = error.message;
       }
@@ -374,9 +376,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       
       if (error.response) {
         // Erreur HTTP avec réponse
-        errorMessage = refusalText(error.response, errorMessage);
+        errorMessage = refusalText(error.response);
       } else if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
-        errorMessage = t('auth.impossibleJoindreServeurVerifiezApi');
+        errorMessage = t('auth.serveurInjoignable');
       } else if (error.message) {
         errorMessage = error.message;
       }

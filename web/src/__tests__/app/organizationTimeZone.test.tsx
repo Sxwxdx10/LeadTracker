@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@/__tests__/utils/test-utils'
 import userEvent from '@testing-library/user-event'
 import OrganizationSettingsPage from '@/app/settings/organization/page'
 import RegisterPage from '@/app/register/page'

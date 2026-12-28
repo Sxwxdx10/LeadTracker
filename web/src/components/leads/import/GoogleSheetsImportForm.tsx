@@ -3,13 +3,13 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { MoreFields } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/useToast';
 import { leadImportApi } from '@/lib/leadImportApi';
 import type { ImportPreview } from '@/lib/leadImportApi';
 import { isValidGoogleSheetsUrl } from '@/lib/googleSheetsService';
-import { TableCellsIcon } from '@heroicons/react/24/outline';
 import { t } from '@/lib/i18nScreens';
 import { firstPreviewChoices, importErrorText, ImportReview } from './ImportReview';
 
@@ -97,30 +97,19 @@ export function GoogleSheetsImportForm({ onSuccess, onCancel }: GoogleSheetsImpo
         </div>
       </div>
 
-      <div className="bg-brand-50 border border-brand-200 rounded-lg p-4">
-        <h4 className="font-medium text-brand-900 mb-2 flex items-center gap-2">
-          <TableCellsIcon className="w-5 h-5" />
-          {t('leads.commentObtenirUrl')}
-        </h4>
-        <ol className="text-sm text-brand-800 space-y-2 list-decimal list-inside">
+      <MoreFields label={t('leads.commentObtenirUrl')}>
+        <ol className="list-inside list-decimal space-y-1 text-sm text-gray-700">
           <li>{t('leads.ouvrezFeuilleGoogleSheets')}</li>
           <li>{t('leads.cliquezPartagerHautDroite')}</li>
           <li>{t('leads.choisissezToutePersonneDisposantLien')}</li>
           <li>{t('leads.copiezLienCollezCiDessus')}</li>
         </ol>
-      </div>
-
-      <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-        <h4 className="font-medium text-gray-900 mb-2">
-          {t('leads.formatAttendu2')}
-        </h4>
-        <ul className="text-sm text-gray-700 space-y-1">
+        <ul className="space-y-1 text-sm text-gray-700">
           <li>{t('leads.premiereLigneTetesColonnes')}</li>
           <li>{t('leads.colonnesRecommandeesEmailPrenomNom')}</li>
-          <li>{t('leads.cellulesVidesIgnorees')}</li>
           <li>{t('leads.doublonsEmailExistantSerontAutomatiquement')}</li>
         </ul>
-      </div>
+      </MoreFields>
 
       <div className="flex justify-end gap-3 pt-4 border-t">
         <Button type="button" variant="outline" onClick={onCancel}>

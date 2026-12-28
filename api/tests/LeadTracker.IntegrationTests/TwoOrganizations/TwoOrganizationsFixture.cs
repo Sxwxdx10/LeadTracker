@@ -195,9 +195,9 @@ public abstract class TwoOrganizationsTest : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     /// <summary>Saves a task the way the web app does: the whole task, with a change.</summary>
-    protected async Task EditAsync(Guid id, Action<JsonObject> change)
+    protected async Task EditAsync(Guid id, Action<JsonObject> change, SeededUser? by = null)
     {
-        using var client = Fixture.CreateClient(First.Admin);
+        using var client = Fixture.CreateClient(by ?? First.Admin);
         var body = (await client.GetFromJsonAsync<JsonObject>($"/api/tasks/{id}"))!;
         change(body);
         var answer = await client.PutAsJsonAsync($"/api/tasks/{id}", body);

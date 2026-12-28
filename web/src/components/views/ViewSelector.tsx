@@ -22,7 +22,7 @@ const iconMap = {
 export function ViewSelector({ currentView, onViewChange, className }: ViewSelectorProps) {
   return (
     <div className={cn(
-      "flex max-w-full items-center bg-gray-100 rounded-lg p-1",
+      "flex max-w-full items-center h-10 bg-gray-200/60 rounded-md p-1",
       className
     )}>
       {VIEW_CONFIGS.map((config) => {
@@ -33,17 +33,17 @@ export function ViewSelector({ currentView, onViewChange, className }: ViewSelec
             key={config.id}
             onClick={() => onViewChange(config.type)}
             className={cn(
-              "flex items-center gap-2 px-2 py-2 rounded-md transition-all duration-200 sm:px-3",
-              "hover:bg-white hover:shadow-sm",
-              currentView === config.type
-                ? "bg-white shadow-sm text-brand-600 font-medium"
+              "flex items-center h-8 gap-2 px-2 rounded sm:px-2.5 transition-all duration-200",
+                            currentView === config.type
+                ? "bg-white text-brand-800 font-medium"
                 : "text-gray-600 hover:text-gray-900"
             )}
             title={config.description}
             aria-label={t('views.basculerVersVue', { name: config.name })}
+            aria-pressed={currentView === config.type}
           >
             <Icon className="h-4 w-4" />
-            <span className="hidden text-sm sm:inline">{config.name}</span>
+            <span className="hidden text-sm lg:inline">{config.name}</span>
           </button>
         );
       })}

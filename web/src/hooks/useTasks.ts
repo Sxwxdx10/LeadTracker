@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { t } from '@/lib/i18nScreens';
 import { tasksApi } from '@/lib/tasksApi';
 import { Task, CreateTaskDto, UpdateTaskDto, TaskQueryParams, PaginatedTasksResponse } from '@/types/task';
 import { useAuth } from '@/contexts/AuthContext';
@@ -164,7 +165,7 @@ export function useTasks(options: UseTasksOptions = {}): UseTasksReturn {
         setStats(calculateStats([]));
       }
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to fetch tasks';
+      const errorMessage = err.response?.data?.message || t('myDay.echecChargementTaches');
       setError(errorMessage);
       console.error('Error fetching tasks:', err);
     } finally {
@@ -187,7 +188,7 @@ export function useTasks(options: UseTasksOptions = {}): UseTasksReturn {
       
       return newTask;
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to create task';
+      const errorMessage = err.response?.data?.message || t('tasks.impossibleCreerTache');
       setError(errorMessage);
       console.error('Error creating task:', err);
       return null;
@@ -217,7 +218,7 @@ export function useTasks(options: UseTasksOptions = {}): UseTasksReturn {
       
       return updatedTask;
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to update task';
+      const errorMessage = err.response?.data?.message || t('tasks.impossibleModifierTache');
       setError(errorMessage);
       console.error('Error updating task:', err);
       return null;
@@ -245,7 +246,7 @@ export function useTasks(options: UseTasksOptions = {}): UseTasksReturn {
       
       return true;
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to delete task';
+      const errorMessage = err.response?.data?.message || t('tasks.impossibleSupprimerTache');
       setError(errorMessage);
       console.error('Error deleting task:', err);
       return false;
@@ -275,7 +276,7 @@ export function useTasks(options: UseTasksOptions = {}): UseTasksReturn {
       
       return completedTask;
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to complete task';
+      const errorMessage = err.response?.data?.message || t('tasks.impossibleTerminerTache');
       setError(errorMessage);
       console.error('Error completing task:', err);
       return null;
@@ -347,7 +348,7 @@ export function useTasksByLead(leadId: string) {
       const leadTasks = await tasksApi.getTasksByLead(leadId);
       setTasks(leadTasks);
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to fetch tasks for lead';
+      const errorMessage = err.response?.data?.message || t('myDay.echecChargementTaches');
       setError(errorMessage);
       console.error('Error fetching tasks for lead:', err);
     } finally {

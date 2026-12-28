@@ -4,6 +4,8 @@ import AssistantsPage from '@/app/settings/assistants/page'
 import { ToastProvider } from '@/components/ui/toast'
 import { accessKeysApi } from '@/lib/accessKeysApi'
 
+jest.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me', roles: ['Admin'] } }) }))
+jest.mock('next/navigation', () => ({ usePathname: () => '/settings/stages' }))
 jest.mock('@/components/auth/ProtectedRoute', () => ({ __esModule: true, default: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
 jest.mock('@/lib/accessKeysApi', () => ({
   accessKeysApi: { getMine: jest.fn(), create: jest.fn(), delete: jest.fn() },

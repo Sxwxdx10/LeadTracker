@@ -238,8 +238,8 @@ export function ImportReview({ firstPreview, loadPreview, runImport, restart, on
       )}
 
       {toImport > 0 && (
-        <fieldset className="space-y-4 rounded-lg border border-brand-200 bg-brand-50 p-4">
-          <legend className="px-1 font-medium text-brand-900">{t('leads.prochaineEtape')}</legend>
+        <fieldset className="space-y-4 rounded-lg border border-gold-300 bg-gold-50 p-4">
+          <legend className="px-1 font-medium text-gold-800">{t('leads.prochaineEtape')}</legend>
           {hasDates && <p className="text-sm text-brand-900">{t('leads.datesDuFichier')}</p>}
           {preview.pastDates > 0 && <Notice>{t('leads.datesPassees', { count: preview.pastDates })}</Notice>}
           <label className="flex items-start gap-2 text-sm text-gray-900">

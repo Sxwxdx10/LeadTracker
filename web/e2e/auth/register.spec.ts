@@ -82,7 +82,7 @@ test.describe('Registration', () => {
     await page.click('button[type="submit"]');
     
     // Should show error about existing email
-    await expect(page.locator('p.text-red-600')).toContainText('Un compte existe déjà avec cette adresse email');
+    await expect(page.locator('p.text-red-600')).toContainText('Un compte existe déjà avec cette adresse courriel');
   });
 
   test('should have link to login page', async ({ page }) => {

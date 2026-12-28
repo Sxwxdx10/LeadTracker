@@ -24,7 +24,7 @@ export async function login(
   await page.fill('input[name="password"]', password);
   await page.click('button[type="submit"]');
 
-  await page.waitForURL(/\/(leads|kanban|dashboard)/, { timeout: 10000 });
+  await page.waitForURL(/\/(my-day|leads|kanban|dashboard)/, { timeout: 10000 });
   await page.locator('[data-testid="user-menu"]').waitFor({ state: 'visible', timeout: 10000 });
 }
 

@@ -35,7 +35,7 @@ export const AppHeader: React.FC = () => {
   return (
     <header className="w-full border-b border-gray-200 bg-white">
       <div className="mx-auto flex h-14 max-w-[90rem] items-center gap-6 px-4 sm:px-6">
-        <Link href="/leads" className="flex items-center">
+        <Link href="/my-day" className="flex items-center">
           <Logo />
         </Link>
 

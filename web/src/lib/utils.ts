@@ -25,6 +25,11 @@ export function formatLocalDate(dateString?: string) {
 }
 
 /** The day where the user is, as a date field expects it (yyyy-MM-dd). */
+/** "+15145551234" as people here write it. The numbers of other countries stay as they are. */
+export function formatPhoneNumber(phoneNumber: string) {
+  return phoneNumber.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '$1 $2-$3');
+}
+
 export function toDateInputValue(date: string | Date) {
   const day = new Date(date);
   return [

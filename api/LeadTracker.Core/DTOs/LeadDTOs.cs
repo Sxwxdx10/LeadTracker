@@ -158,6 +158,8 @@ public class LeadResponseDto
     public string? AssignedUserName { get; set; }
     public string FullName { get; set; } = string.Empty;
     public bool IsQualified { get; set; }
+    /// <summary>When the first task to do for this lead is due; null when nothing is planned. Only filled in the list of leads.</summary>
+    public DateTime? NextTaskDueDate { get; set; }
 }
 
 /// <summary>

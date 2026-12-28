@@ -9,3 +9,6 @@ public/ocr/
 
 # pnpm
 pnpm-debug.log*
+
+# Test coverage reports
+/coverage

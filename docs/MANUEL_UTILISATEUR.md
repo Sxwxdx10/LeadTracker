@@ -57,11 +57,9 @@ Tant que vous n'avez aucun lead, la page **Leads** propose toutes les façons d'
 
 ### Interface principale
 
-L'interface de Relansly est organisée en plusieurs sections :
+Relansly s'ouvre sur **Ma journée** : la prochaine chose à faire est sur fond doré, avec les boutons pour appeler ou écrire. Une fois faite, cliquez sur **"C'est fait"** : si rien d'autre n'est prévu avec ce lead, la prochaine relance vous est proposée, déjà remplie.
 
-- **Menu latéral** : Navigation entre les différentes sections
-- **Zone principale** : Contenu de la section active
-- **En-tête** : Informations utilisateur et paramètres
+Les autres pages sont en haut de l'écran, ou en bas sur un téléphone : **Leads**, **Tâches**, **Statistiques** et, pour les administrateurs, **Paramètres**.
 
 ---
 
@@ -85,7 +83,8 @@ Voir la section [Import et export](#import-et-export)
 
 1. Dans la liste des leads ou le tableau Kanban, cliquez sur un lead
 2. La page de détail s'ouvre avec :
-   - **Onglet Détails** : Toutes les informations du lead
+   - **La prochaine action**, sur fond doré, et les étapes du pipeline : cliquez sur une étape pour y déplacer le lead
+   - **Les informations** du lead, à droite (en dessous sur un téléphone)
    - **Onglet Tâches** : Tâches associées au lead
    - **Onglet Activités** : Appels, emails, réunions et notes. Cliquez sur **"Terminer"** pour noter le résultat et la durée
    - **Onglet Commentaires** : Commentaires et réponses. Vous pouvez modifier ou supprimer les vôtres ; un commentaire qui a des réponses ne peut pas être supprimé
@@ -123,6 +122,10 @@ Pour assigner un lead à un membre de votre équipe :
 
 Le tableau Kanban vous permet de visualiser vos leads organisés par étapes du pipeline de ventes. Chaque colonne représente une étape (ex: "Nouveau", "Qualifié", "Négociation", "Fermé").
 
+Chaque carte dit quand la prochaine tâche du lead est prévue, en rouge si elle est en retard. **"À planifier"**, en doré, veut dire que rien n'est prévu avec ce lead.
+
+Le bouton **"…"** permet de choisir plusieurs leads à la fois, d'afficher les métriques, de changer la taille des cartes et d'exporter en CSV.
+
 ### Déplacer un lead
 
 1. Dans le tableau Kanban, trouvez le lead à déplacer
@@ -136,11 +139,10 @@ Le lead changera automatiquement d'étape et sera mis à jour dans la base de do
 
 Les administrateurs peuvent personnaliser les étapes du pipeline :
 
-1. Allez dans **Paramètres** > **Pipeline**
-2. Cliquez sur **"Modifier les étapes"**
-3. Ajoutez, modifiez ou supprimez des étapes
-4. Réorganisez l'ordre par glisser-déposer
-5. Cliquez sur **"Enregistrer"**
+1. Allez dans **Paramètres** > **Étapes**
+2. Cliquez sur le nom d'une étape pour le changer : il est enregistré quand vous quittez le champ
+3. Écrivez le nom d'une nouvelle étape en bas de la liste, puis cliquez sur **"Ajouter"**
+4. La corbeille supprime une étape. Celles des ventes gagnées et perdues restent toujours
 
 ### Statistiques par étape
 
@@ -172,7 +174,7 @@ Chaque colonne du Kanban affiche :
 
 #### Tâche indépendante
 
-1. Allez dans **Tâches** (menu latéral)
+1. Allez dans **Tâches**
 2. Cliquez sur **"Nouvelle tâche"**
 3. Remplissez le formulaire (identique à ci-dessus)
 4. Vous pouvez optionnellement lier la tâche à un lead
@@ -196,9 +198,7 @@ En créant une tâche, activez **"Récurrence"** et choisissez la fréquence, l'
 
 ### Marquer une tâche comme terminée
 
-1. Ouvrez la tâche
-2. Cliquez sur **"Marquer comme terminée"**
-3. La tâche sera archivée dans les tâches complétées
+Cliquez sur le cercle devant la tâche. Elle passe dans les tâches terminées.
 
 ### Filtrer les tâches
 
@@ -222,17 +222,9 @@ Dans la page **Tâches**, vous pouvez filtrer par :
 2. Les résultats s'affichent en temps réel, avec ou sans majuscules
 3. Dès deux caractères, des noms, emails et entreprises vous sont proposés : cliquez dessus, ou choisissez avec les flèches et **Entrée**
 
-### Filtres avancés
+### Filtres
 
-Cliquez sur **"Filtres"** pour accéder aux options avancées :
-
-- **Étape du pipeline** : Filtrer par étape (ex: "Qualifié")
-- **Statut** : Nouveau, Qualifié, Perdu, Gagné
-- **Source** : Site web, Référence, Email, etc.
-- **Valeur** : Plage de valeurs (ex: entre 1000$ et 5000$)
-- **Date de création** : Période (ex: ce mois-ci)
-- **Assigné à** : Utilisateur spécifique
-- **Tags** : Si vous utilisez des tags
+Cliquez sur **"Filtres"**. Les plus utiles sont en haut : **Mes leads**, **Qualifiés**, **Fort potentiel**, vos filtres sauvegardés et les étapes. **"Plus de critères"** ouvre les propriétaires, les entreprises, la période de création, la valeur et la probabilité.
 
 ### Combiner les filtres
 
@@ -242,9 +234,9 @@ Vous pouvez combiner plusieurs filtres pour affiner votre recherche. Par exemple
 ### Sauvegarder un filtre
 
 1. Configurez vos filtres
-2. Cliquez sur **"Sauvegarder ce filtre"**
+2. Cliquez sur **"Sauvegarder"**
 3. Donnez un nom au filtre (ex: "Leads qualifiés ce mois")
-4. Le filtre apparaîtra dans le menu déroulant des filtres sauvegardés
+4. Le filtre apparaîtra en haut des filtres
 
 ---
 

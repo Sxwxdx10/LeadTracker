@@ -74,6 +74,7 @@ export interface UpdateTaskDto {
   notes?: string;
   durationMinutes?: number;
   completedAt?: string | undefined;
+  leadId?: string;
   assignedUserId?: string;
   
   // Reminder configuration

@@ -4,12 +4,12 @@ import React, { useState } from 'react';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import { Page } from '@/components/layout/Page';
 import TasksList from './components/TasksList';
-import TaskFormModal from './components/TaskFormModal';
+import { TaskFormModal } from '@/components/tasks/TaskFormModal';
 import { DeleteConfirmationModal } from '@/components/ui/confirmation-modal';
 import { SimpleToastContainer, useSimpleToast } from '@/components/ui/simple-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTasks } from '@/hooks/useTasks';
-import { Task, CreateTaskDto, UpdateTaskDto } from '@/types/task';
+import type { Task, CreateTaskDto } from '@/types/task';
 import { Button } from '@/components/ui/button';
 import { t } from '@/lib/i18nScreens';
 
@@ -32,21 +32,18 @@ export default function TasksPage() {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Handler: Open create modal
   const handleOpenCreateModal = () => {
     setSelectedTask(null);
-    setModalMode('create');
     setIsFormModalOpen(true);
   };
 
   // Handler: Open edit modal
   const handleOpenEditModal = (task: Task) => {
     setSelectedTask(task);
-    setModalMode('edit');
     setIsFormModalOpen(true);
   };
 
@@ -56,30 +53,11 @@ export default function TasksPage() {
     setSelectedTask(null);
   };
 
-  // Handler: Submit form (create or edit)
-  const handleSubmitForm = async (data: CreateTaskDto | UpdateTaskDto) => {
-    try {
-      if (modalMode === 'create') {
-        const newTask = await createTask(data as CreateTaskDto);
-        if (newTask) {
-          toast.success(t('common.tacheCreee'), t('tasks.tacheEteCreeeSucces'));
-          handleCloseFormModal();
-        } else {
-          toast.error(t('common.error'), t('tasks.impossibleCreerTache'));
-        }
-      } else if (modalMode === 'edit' && selectedTask) {
-        const updatedTask = await updateTask(selectedTask.id, data as UpdateTaskDto);
-        if (updatedTask) {
-          toast.success(t('common.tacheModifiee'), t('tasks.tacheEteMiseJourSucces'));
-          handleCloseFormModal();
-        } else {
-          toast.error(t('common.error'), t('tasks.impossibleModifierTache'));
-        }
-      }
-    } catch (err) {
-      console.error('Error submitting task form:', err);
-      toast.error(t('common.error'), t('tasks.erreurSurvenueLorsEnregistrement'));
-    }
+  // Handler: Submit form (create or edit). It rejects when nothing was saved, so that the form stays open.
+  const handleSubmitForm = async (data: CreateTaskDto) => {
+    const saved = await (selectedTask ? updateTask(selectedTask.id, data) : createTask(data));
+    if (!saved) throw new Error('The task was not saved');
+    toast.success(selectedTask ? t('common.tacheModifiee') : t('common.tacheCreee'));
   };
 
   // Handler: Open delete confirmation modal
@@ -157,7 +135,6 @@ export default function TasksPage() {
         onClose={handleCloseFormModal}
         onSubmit={handleSubmitForm}
         task={selectedTask}
-        mode={modalMode}
       />
 
       {/* Delete Confirmation Modal */}

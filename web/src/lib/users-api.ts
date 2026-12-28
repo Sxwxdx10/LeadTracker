@@ -124,8 +124,8 @@ export const usersApi = {
   // Récupérer les rôles disponibles
   getRoles: async (): Promise<Role[]> => {
     return [
-      { id: 'Admin', name: 'Admin', displayName: t('common.administrateur'), permissions: [] },
-      { id: 'User', name: 'User', displayName: t('common.utilisateur'), permissions: [] }
+      { id: 'User', name: 'User', displayName: t('common.utilisateur'), permissions: [] },
+      { id: 'Admin', name: 'Admin', displayName: t('common.administrateur'), permissions: [] }
     ];
   },
 

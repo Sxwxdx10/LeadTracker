@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Check, Pencil, Trash2 } from 'lucide-react';
+import { Bell, Check, Pencil, Trash2 } from 'lucide-react';
 import { t } from '@/lib/i18nScreens';
 import { formatDue, taskPriorityLabels, taskTypeLabels } from '@/lib/taskLabels';
 import { cn, formatDateTime } from '@/lib/utils';
@@ -54,7 +54,7 @@ export function TaskRow({ task, onComplete, onEdit, onDelete, showLead = true, c
             <span
               className={cn(
                 'ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-xs font-semibold',
-                task.priority === 'Urgent' ? 'bg-red-50 text-red-700' : 'bg-gold-100 text-gold-800'
+                task.priority === 'Urgent' ? 'bg-red-50 text-red-700' : 'bg-gray-100 text-gray-800'
               )}
             >
               {taskPriorityLabels[task.priority]}
@@ -66,7 +66,7 @@ export function TaskRow({ task, onComplete, onEdit, onDelete, showLead = true, c
           <time dateTime={task.dueDate} className={cn(isLate && 'font-medium text-red-700')}>{when}</time>
           <span>{taskTypeLabels[task.type] ?? task.type}</span>
           {task.durationMinutes ? <span>{t('common.min', { durationMinutes: task.durationMinutes })}</span> : null}
-          {task.hasReminder && isPending && <span>{t('tasks.rappel')}</span>}
+          {task.hasReminder && isPending && <Bell role="img" aria-label={t('tasks.rappel')} className="h-3.5 w-3.5 self-center text-gray-500" />}
           {task.assignedUserName && task.assignedUserId !== currentUserId && <span>{task.assignedUserName}</span>}
           {showLead && task.leadTitle && (
             task.leadId

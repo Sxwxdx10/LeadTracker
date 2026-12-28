@@ -47,7 +47,7 @@ test.describe('Import a list of leads', () => {
     await page.locator('input[type="file"]').setInputFiles({ name: 'leads.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
 
     // Without the company, every row lacks a name.
-    await page.getByLabel('Compte', { exact: true }).selectOption({ label: 'Société' });
+    await page.getByLabel('Compte', { exact: true }).selectOption({ label: 'Entreprise' });
     await page.getByLabel('Contact', { exact: true }).selectOption({ label: 'Notes' });
     await expect(page.getByRole('row', { name: new RegExp(`Encore ${suffix}`) })).toContainText("même lead qu'à la ligne 2");
     const cafe = page.getByRole('row', { name: new RegExp(`Café ${suffix}`) });
@@ -62,7 +62,7 @@ test.describe('Import a list of leads', () => {
     await page.getByRole('button', { name: 'Importer 2 leads' }).click();
     await expect(page.getByText('2 leads créés, 2 prochaines étapes créées, 1 doublon ignoré')).toBeVisible();
 
-    for (const [name, day] of [[`Café ${suffix}`, '3 avr. 2030, 23 h 59'], [`Quincaillerie ${suffix}`, '6 mai 2030, 23 h 59']] as const) {
+    for (const [name, day] of [[`Café ${suffix}`, 'mer. 3 avr. 2030'], [`Quincaillerie ${suffix}`, 'lun. 6 mai 2030']] as const) {
       await openLeadDetails(page, name);
       await page.getByRole('tab', { name: 'Tâches' }).or(page.getByRole('button', { name: 'Tâches', exact: true })).first().click();
       await expect(page.getByText(`Relancer ${name}`)).toBeVisible();
@@ -83,6 +83,7 @@ test.describe('Import a list of leads', () => {
     await expect(page.getByRole('row', { name: /Luc Roy/ })).toContainText('+14385559876');
     await expect(page.getByRole('row', { name: /zoé tremblay/ })).toContainText("même lead qu'à la ligne 1");
     await page.getByRole('button', { name: 'Importer 2 leads' }).click();
+    await expect(page.getByText(/2 leads créés/)).toBeVisible(); // Leaving the page earlier can cancel the import
     await verifyLeadExists(page, 'Zoé Tremblay');
     await expect(page.getByRole('heading', { name: 'Ajoutez vos premiers leads' })).toBeHidden();
   });

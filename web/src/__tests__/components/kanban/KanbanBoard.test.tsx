@@ -1,4 +1,4 @@
-import { render, screen } from '@/__tests__/utils/test-utils'
+import { render, screen, within } from '@/__tests__/utils/test-utils'
 import { KanbanBoard } from '@/components/kanban/KanbanBoard'
 import { Lead, Stage } from '@/types/lead'
 
@@ -53,6 +53,21 @@ describe('KanbanBoard', () => {
     render(<KanbanBoard leads={[lead]} stages={stages} />)
     expect(await screen.findByText('Enterprise deal')).toBeInTheDocument()
     expect(screen.getByText('Nouveau')).toBeInTheDocument()
+  })
+
+  it('says what is next with each open lead', () => {
+    render(<KanbanBoard
+      leads={[
+        { ...lead, id: 'late', title: 'Late', nextTaskDueDate: '2024-01-01T15:00:00Z' },
+        { ...lead, id: 'none', title: 'Nothing planned' },
+        { ...lead, id: 'won', title: 'Sold', status: 'Won', stageId: 'won' },
+      ]}
+      stages={stages}
+    />)
+    const card = (title: string) => within(screen.getByRole('button', { name: new RegExp(title) }))
+    expect(card('Late').getByTitle('Prochaine tâche')).toHaveClass('text-red-700')
+    expect(card('Nothing planned').getByText('À planifier')).toBeInTheDocument()
+    expect(card('Sold').queryByText('À planifier')).not.toBeInTheDocument()
   })
 
   it('shows a sale with its real status when no stage is for won leads', async () => {
