@@ -310,7 +310,7 @@ public class LeadImportService : ILeadImportService
     /// What makes two leads the same: the email, else the phone number and the name, since colleagues can share a
     /// number. Null when a lead has neither.
     /// </summary>
-    private static string? IdentityOf(string? email, string? phoneNumber, string? firstName, string? lastName, string? company)
+    public static string? IdentityOf(string? email, string? phoneNumber, string? firstName, string? lastName, string? company)
     {
         if (!string.IsNullOrWhiteSpace(email))
         {

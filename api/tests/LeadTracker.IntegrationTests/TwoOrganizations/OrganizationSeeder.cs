@@ -144,8 +144,17 @@ internal static class OrganizationSeeder
             ExpiresAt = now.AddDays(7)
         };
 
+        var accessKey = new AccessKey
+        {
+            OrganizationId = organization.Id,
+            UserId = member.BusinessUser.Id,
+            Name = $"{name} assistant",
+            KeyHash = $"key-{suffix}",
+            Hint = "1234"
+        };
+
         context.AddRange(stage, lead, task, activity, comment, attachment, notification,
-            importHistory, savedSearchFilter, invitation, refreshToken);
+            importHistory, savedSearchFilter, invitation, refreshToken, accessKey);
         await context.SaveChangesAsync();
 
         return new SeededOrganization
@@ -163,7 +172,8 @@ internal static class OrganizationSeeder
             ImportHistory = importHistory,
             SavedSearchFilter = savedSearchFilter,
             Invitation = invitation,
-            RefreshToken = refreshToken
+            RefreshToken = refreshToken,
+            AccessKey = accessKey
         };
     }
 

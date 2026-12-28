@@ -30,6 +30,7 @@ public sealed record SeededOrganization
     public required SavedSearchFilter SavedSearchFilter { get; init; }
     public required UserInvitation Invitation { get; init; }
     public required RefreshToken RefreshToken { get; init; }
+    public required AccessKey AccessKey { get; init; }
 
     public Guid Id => Organization.Id;
 
@@ -37,6 +38,6 @@ public sealed record SeededOrganization
     {
         Id, Admin.Account.Id, Admin.BusinessUser.Id, Member.Account.Id, Member.BusinessUser.Id,
         Stage.Id, Lead.Id, Task.Id, Activity.Id, Comment.Id, Attachment.Id, Notification.Id,
-        ImportHistory.Id, SavedSearchFilter.Id, Invitation.Id, RefreshToken.Id
+        ImportHistory.Id, SavedSearchFilter.Id, Invitation.Id, RefreshToken.Id, AccessKey.Id
     };
 }

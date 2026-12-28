@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
-import { UserCircleIcon, Cog6ToothIcon, ArrowRightOnRectangleIcon, BuildingOfficeIcon } from '@heroicons/react/24/outline';
+import { UserCircleIcon, Cog6ToothIcon, ArrowRightOnRectangleIcon, BuildingOfficeIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { t } from '@/lib/i18nScreens';
 
@@ -81,6 +81,17 @@ export default function UserMenu() {
             >
               <Cog6ToothIcon className="h-4 w-4 mr-3" />
               {t('common.parametresOrganisation')}
+            </button>
+
+            <button
+              onClick={() => {
+                setIsOpen(false);
+                router.push('/settings/assistants');
+              }}
+              className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+            >
+              <SparklesIcon className="h-4 w-4 mr-3" />
+              {t('assistants.titre')}
             </button>
             
             <div className="border-t border-gray-100 my-1"></div>

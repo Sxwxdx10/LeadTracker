@@ -48,10 +48,16 @@ public static class IsolationCases
         ["POST api/lead-import/google-sheets/preview"] = "Downloads the sheet, then runs the same code as the CSV preview.",
         ["POST api/lead-import/google-sheets"] = "Downloads the sheet, then runs the same code as the CSV import. Its stage and its assigned user are checked in RecordLinkTests.",
         ["ANY kanbanhub/negotiate"] = "First step of the live Kanban connection, covered by its case.",
+        ["POST mcp/"] = "One address for every tool of an AI assistant: AssistantTests runs each tool against the other organization.",
     };
 
     public static readonly IReadOnlyDictionary<string, Func<IsolationProbe, Task>> Covered = new Dictionary<string, Func<IsolationProbe, Task>>
     {
+        // Access keys
+        ["GET api/access-keys"] = p => p.AsMember().ShowsOnlyOwnData(p.First.AccessKey.Id),
+        ["POST api/access-keys"] = p => p.ExpectSuccessAsync(null, new CreateAccessKeyDto { Name = "Assistant" }),
+        ["DELETE api/access-keys/{id}"] = p => p.AsMember().OtherIdIsNotFound(o => o.AccessKey.Id),
+
         // Leads
         ["GET api/Leads"] = async p => Total(await p.ShowsOnlyOwnData(p.First.Lead.Id, "?searchTerm=lead"), 1),
         ["GET api/Leads/{id}"] = p => p.OtherIdIsNotFound(o => o.Lead.Id),

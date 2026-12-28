@@ -25,7 +25,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
+using LeadTracker.Api.Assistants;
 using LeadTracker.Api.Security;
+using Microsoft.AspNetCore.Authentication;
 
 // Configure Serilog bootstrap logger
 Log.Logger = new LoggerConfiguration()
@@ -199,7 +201,8 @@ try
                 return System.Threading.Tasks.Task.CompletedTask;
             }
         };
-    });
+    })
+    .AddScheme<AuthenticationSchemeOptions, AccessKeyAuthenticationHandler>(AccessKeyAuthenticationHandler.SchemeName, null);
 
     // Authorization: deny by default unless an endpoint is explicitly anonymous.
     builder.Services.AddAuthorization(options =>
@@ -207,7 +210,20 @@ try
         options.FallbackPolicy = new AuthorizationPolicyBuilder()
             .RequireAuthenticatedUser()
             .Build();
+        // An access key opens the AI assistants' endpoint and nothing else, and a session doesn't open that endpoint
+        options.AddPolicy(AccessKeyAuthenticationHandler.SchemeName, policy => policy
+            .AddAuthenticationSchemes(AccessKeyAuthenticationHandler.SchemeName)
+            .RequireAuthenticatedUser());
     });
+
+    // What an AI assistant can do for a user, over the Model Context Protocol
+    builder.Services.AddMcpServer(options =>
+    {
+        options.ServerInfo = new() { Name = "relansly", Title = "Relansly", Version = "1.0.0" };
+        options.ServerInstructions = LeadTools.Instructions;
+    })
+        .WithHttpTransport()
+        .WithTools<LeadTools>();
 
     // CORS - Configuration permissive pour le développement
     builder.Services.AddCors(options =>
@@ -379,6 +395,7 @@ try
     builder.Services.AddSingleton<UploadStorage>();
     builder.Services.AddScoped<RecordRemover>();
     builder.Services.AddScoped<AccountRemover>();
+    builder.Services.AddScoped<AccessKeyService>();
     builder.Services.AddScoped<IAttachmentService, AttachmentService>();
     builder.Services.AddScoped<ITaskService, TaskService>();
     builder.Services.AddScoped<INotificationService, NotificationService>();
@@ -496,6 +513,8 @@ try
 
     // Single SignalR hub route used by the frontend client.
     app.MapHub<LeadTracker.Api.Hubs.KanbanHub>("/kanbanhub");
+
+    app.MapMcp("/mcp").RequireAuthorization(AccessKeyAuthenticationHandler.SchemeName);
 
     // Database Migration and Role Initialization
     using (var scope = app.Services.CreateScope())

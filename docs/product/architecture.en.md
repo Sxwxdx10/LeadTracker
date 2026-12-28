@@ -43,6 +43,7 @@ Conventions already in code, ratified here:
 - EF Core filters in `api/LeadTracker.Infrastructure/Data/LeadTrackerDbContext.cs`.
 - Refresh cookie: HttpOnly, `SameSite=Lax`, path `/api/auth` (`api/LeadTracker.Api/Security/RefreshTokenCookie.cs`). Technical docs that say `SameSite=Strict` lag the code.
 - SignalR hub: `/kanbanhub`.
+- AI assistants: `/mcp`, opened by a personal access key and nothing else. No tool contacts a lead, or changes or deletes a record.
 - camelCase JSON. `/api/...` routes.
 
 ADRs [`docs/adr/001`](../adr/001-authentication-strategy.md) through [`008`](../adr/008-cicd-deployment-strategy.md) remain accepted decisions, to be confirmed in code. ADR-008 and `deploy.yml` still describe Azure ACR / App Service: a target to migrate.
@@ -225,6 +226,7 @@ Directories: `api/`, `web/`, `docs/`, `docs/adr/`, `docs/product/`.
 | Tenant JWT / X-Org-Id | live | base | `TenantResolutionMiddleware.cs` |
 | REST `/api/...` | live | base | controllers `api/LeadTracker.Api/Controllers/` |
 | SignalR `/kanbanhub` | live | base | `Program.cs` |
+| MCP `/mcp` + access keys | live; OAuth for claude.ai not built, waits for hosting | base | `LeadTools.cs`, `AccessKeyAuthenticationHandler.cs`, `/api/access-keys` |
 | MailKit SMTP | live, local/dev SMTP | E02, E03 | `EmailService.cs` |
 | Capture review | live for the screenshot, a pasted email, a voice note, and for CSV / Sheets rows; forwarded email not built | E05 | `POST /api/leads/capture`, `CaptureReview.tsx`, `ImportReview.tsx`; issues #53–#57 |
 | OpenAPI payloads | deferred | arch-epic | Swagger `/swagger` in Development |

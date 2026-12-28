@@ -49,7 +49,7 @@ Match CI before opening a PR: API restore/build/unit/integration, web lint/type-
 ## Conventions that differ from defaults
 
 - Frontend package manager in this tree is pnpm with `web/pnpm-lock.yaml` and `packageManager` `pnpm@12.30.1`. Use `pnpm install --frozen-lockfile` / `pnpm run <script>` / `pnpm exec <bin>`.
-- JSON is camelCase. API routes are under `/api/...`. SignalR hub path is `/kanbanhub`.
+- JSON is camelCase. API routes are under `/api/...`. SignalR hub path is `/kanbanhub`. AI assistants use `/mcp` (`api/LeadTracker.Api/Assistants/`), with an access key instead of a JWT.
 - Frontend API calls send `Authorization: Bearer` plus `X-Org-Id` from the stored organization (`web/src/lib/api.ts`).
 - Hangfire dashboard is off unless `Hangfire__EnableDashboard=true` (Development compose/docs turn it on).
 - UI copy is bilingual (`web/src/locales/fr*.json`, `web/src/locales/en*.json`, see `web/docs/I18N.md`). Keep both in sync when changing user-facing strings.
