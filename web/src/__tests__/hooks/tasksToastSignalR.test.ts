@@ -579,6 +579,33 @@ describe('useSignalR', () => {
     expect(queryClient.getQueryData(kanbanKeys.board())).toBeUndefined()
   })
 
+  it('loads the leads and the stages again, once, after a burst of changes by others', async () => {
+    const { Wrapper, queryClient } = createWrapper()
+    const { unmount } = renderHook(() => useSignalR(), { wrapper: Wrapper })
+    await waitFor(() => expect(mockConnection.start).toHaveBeenCalled())
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries')
+
+    jest.useFakeTimers()
+    try {
+      hubHandlers.BoardChanged?.()
+      hubHandlers.BoardChanged?.()
+      expect(invalidate).not.toHaveBeenCalled()
+      jest.advanceTimersByTime(300)
+      expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([['leads'], ['stages'], ['kanban']])
+
+      act(() => mockConnection.onreconnected.mock.calls[0]?.[0]())
+      jest.advanceTimersByTime(300)
+      expect(invalidate).toHaveBeenCalledTimes(6)
+
+      hubHandlers.BoardChanged?.()
+      unmount()
+      jest.advanceTimersByTime(300)
+      expect(invalidate).toHaveBeenCalledTimes(6)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('follows the state of the connection', async () => {
     const { Wrapper } = createWrapper()
     const { result } = renderHook(() => useSignalR(), { wrapper: Wrapper })

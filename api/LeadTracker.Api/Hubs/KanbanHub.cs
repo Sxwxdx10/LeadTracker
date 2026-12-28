@@ -6,6 +6,8 @@ namespace LeadTracker.Api.Hubs;
 
 public interface IKanbanClient
 {
+    /// <summary>A lead, a stage or a task has changed: the board loads its data again.</summary>
+    Task BoardChanged();
     Task LeadMoved(KanbanLeadDto lead);
     Task LeadUpdated(KanbanLeadDto lead);
     Task StageCreated(KanbanColumnDto stage);

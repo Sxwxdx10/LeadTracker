@@ -17,18 +17,15 @@ public class KanbanService : IKanbanService
 {
     private readonly LeadTrackerDbContext _context;
     private readonly ITenantContext _tenantContext;
-    private readonly IKanbanNotificationService _notificationService;
     private readonly ILogger<KanbanService> _logger;
 
     public KanbanService(
         LeadTrackerDbContext context,
         ITenantContext tenantContext,
-        IKanbanNotificationService notificationService,
         ILogger<KanbanService> logger)
     {
         _context = context;
         _tenantContext = tenantContext;
-        _notificationService = notificationService;
         _logger = logger;
     }
 
@@ -226,9 +223,6 @@ public class KanbanService : IKanbanService
                        !updatedLead.Stage.IsWonStage && !updatedLead.Stage.IsLostStage
         };
 
-        // TODO: Notify via SignalR
-        // await _notificationService.NotifyLeadMoved(organizationId.Value.ToString(), leadDto);
-
         return leadDto;
     }
 
@@ -264,9 +258,6 @@ public class KanbanService : IKanbanService
 
         var stageDto = (await ToColumnsAsync(_context.Stages.Where(s => s.Id == stage.Id))).Single();
 
-        // TODO: Notify via SignalR
-        // await _notificationService.NotifyStageCreated(organizationId.Value.ToString(), stageDto);
-
         return stageDto;
     }
 
@@ -300,9 +291,6 @@ public class KanbanService : IKanbanService
         await _context.SaveChangesAsync();
 
         var stageDto = (await ToColumnsAsync(_context.Stages.Where(s => s.Id == stage.Id))).Single();
-
-        // TODO: Notify via SignalR
-        // await _notificationService.NotifyStageUpdated(organizationId.Value.ToString(), stageDto);
 
         return stageDto;
     }
@@ -378,9 +366,6 @@ public class KanbanService : IKanbanService
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        // TODO: Notify via SignalR
-        // await _notificationService.NotifyStageDeleted(organizationId.Value.ToString(), stageId);
-
         return new List<StageLeadToMoveDto>();
     }
 
@@ -425,11 +410,6 @@ public class KanbanService : IKanbanService
         }
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
-
-        var reorderedStages = await GetStagesAsync();
-
-        // TODO: Notify via SignalR
-        // await _notificationService.NotifyStagesReordered(organizationId.Value.ToString(), reorderedStages);
     }
 
     public async Task<KanbanMetricsDto> GetMetricsAsync()
