@@ -62,7 +62,7 @@ const mockBuilder = {
 
 jest.mock('@microsoft/signalr', () => ({
   HubConnectionBuilder: jest.fn(() => mockBuilder),
-  LogLevel: { Information: 1 },
+  LogLevel: { Debug: 1, Information: 2, Warning: 3, Error: 4 },
 }))
 
 const mockedTasksApi = tasksApi as jest.Mocked<typeof tasksApi>
@@ -441,6 +441,27 @@ describe('useSignalR', () => {
 
     unmount()
     expect(mockConnection.stop).toHaveBeenCalled()
+  })
+
+  it('logs connection errors, except the ones caused by leaving the page', () => {
+    mockConnection.start.mockReturnValue(new Promise(() => undefined))
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    jest.spyOn(console, 'info').mockImplementation(() => undefined)
+    const { Wrapper } = createWrapper()
+    const { unmount } = renderHook(() => useSignalR(), { wrapper: Wrapper })
+    const logger = mockBuilder.configureLogging.mock.calls[0]?.[0] as { log: (level: number, message: string) => void }
+
+    logger.log(1, 'details')
+    logger.log(2, 'connected')
+    logger.log(3, 'slow')
+    logger.log(4, 'hub down')
+    expect(console.info).toHaveBeenCalledTimes(1)
+    expect(console.warn).toHaveBeenCalledWith('[SignalR] slow')
+    expect(console.error).toHaveBeenCalledWith('[SignalR] hub down')
+
+    unmount()
+    logger.log(4, 'The connection was stopped during negotiation.')
+    expect(console.error).toHaveBeenCalledTimes(1)
   })
 
   it('connects, joins the tenant room, and handles hub events', async () => {
