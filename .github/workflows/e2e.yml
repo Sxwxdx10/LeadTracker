@@ -167,7 +167,7 @@ jobs:
       timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 35 || 18 }}
       run: |
         if [ "$ALL_BROWSERS" = "true" ]; then
-          pnpm exec playwright test --project=firefox --retries=0 --repeat-each=10 e2e/tasks -g "a task due today" | cut -c1-600 || true
+          pnpm exec playwright test --project=firefox --retries=0 --repeat-each=12 e2e/tasks e2e/leads/lead-capture.spec.ts e2e/auth/delete-account.spec.ts | cut -c1-300 || true
           pnpm exec playwright test --project=firefox --project=webkit --retries=0 e2e/debug.spec.ts || true
         else
           pnpm exec playwright test --project=chromium
