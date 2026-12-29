@@ -65,12 +65,23 @@ const nextConfig = {
   },
   
   // Webpack configuration
-  webpack: (config, { buildId: _buildId, dev: _dev, isServer: _isServer, defaultLoaders: _defaultLoaders, webpack: _webpack }) => {
+  webpack: (config, { buildId: _buildId, dev, isServer, defaultLoaders: _defaultLoaders, webpack: _webpack }) => {
     // Add custom webpack config here
     config.resolve.fallback = {
       ...config.resolve.fallback,
       fs: false,
     };
+
+    // The layout and the pages both use the session and the language. They are too small for Next to share
+    // by itself, so without this, every page downloads them twice.
+    if (!dev && !isServer) {
+      config.optimization.splitChunks.cacheGroups.session = {
+        name: 'session',
+        test: /[\\/]src[\\/]contexts[\\/](Auth|Language)Context\.tsx$/,
+        chunks: 'all',
+        enforce: true,
+      };
+    }
     
     return config;
   },
