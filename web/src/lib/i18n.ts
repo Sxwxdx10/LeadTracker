@@ -12,6 +12,9 @@ let current: Language = 'fr';
 /** The language of the interface. French until the user chooses English. */
 export const getLanguage = () => current;
 
+/** For the requests that send an email: it is written in the language of the interface. */
+export const inMyLanguage = () => ({ headers: { 'Accept-Language': current } });
+
 /** The locale for dates, numbers and amounts. */
 export const getLocale = () => (current === 'en' ? 'en-CA' : 'fr-CA');
 

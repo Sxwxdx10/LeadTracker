@@ -516,7 +516,7 @@ public class LeadsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> SeedLeads([FromQuery] int count = 20)
+    public async Task<IActionResult> SeedLeads([FromServices] ILeadSeederService seeder, [FromQuery] int count = 20)
     {
         if (_environment.IsProduction())
         {
@@ -532,51 +532,13 @@ public class LeadsController : ControllerBase
                 return BadRequest("Unable to determine organization context");
             }
 
-            _logger.LogInformation("Starting to seed {Count} test leads for organization {OrganizationId}", count, organizationId);
-
-            // Get existing stages for the organization
-            var stages = await _context.Stages
-                .Where(s => s.OrganizationId == organizationId)
-                .OrderBy(s => s.Order)
-                .ToListAsync();
-
-            if (!stages.Any())
-            {
-                _logger.LogWarning("No stages found for organization {OrganizationId}. Creating default stages first.", organizationId);
-                
-                // Create default stages
-                var defaultStages = new[]
-                {
-                    new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Nouveau", Description = "Lead nouvellement créé", Color = "#3B82F6", Order = 1, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow },
-                    new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Qualifié", Description = "Lead qualifié et intéressé", Color = "#10B981", Order = 2, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow },
-                    new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Proposition", Description = "Proposition envoyée", Color = "#F59E0B", Order = 3, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow },
-                    new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Négociation", Description = "En cours de négociation", Color = "#8B5CF6", Order = 4, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow },
-                    new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Fermé - Gagné", Description = "Deal conclu avec succès", Color = "#059669", Order = 5, IsWonStage = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow },
-                    new Stage { Id = Guid.NewGuid(), OrganizationId = organizationId, Name = "Fermé - Perdu", Description = "Deal perdu", Color = "#DC2626", Order = 6, IsLostStage = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow }
-                };
-
-                _context.Stages.AddRange(defaultStages);
-                await _context.SaveChangesAsync();
-                stages = defaultStages.ToList();
-            }
-
-            // Get existing users for assignment
-            var users = await _context.BusinessUsers
-                .Where(u => u.OrganizationId == organizationId && u.IsActive)
-                .ToListAsync();
-
-            // Generate test leads
-            var leads = GenerateTestLeads(organizationId, count, stages, users);
-            
-            _context.Leads.AddRange(leads);
-            await _context.SaveChangesAsync();
-
-            _logger.LogInformation("Successfully seeded {Count} test leads for organization {OrganizationId}", leads.Count, organizationId);
+            Guid? userId = Guid.TryParse(User.FindFirst("user_id")?.Value, out var id) ? id : null;
+            var leadsCreated = await seeder.SeedTestLeadsAsync(organizationId, count, userId);
 
             return Ok(new
             {
-                message = $"Successfully seeded {leads.Count} test leads",
-                leadsCreated = leads.Count,
+                message = $"Successfully seeded {leadsCreated} test leads",
+                leadsCreated,
                 organizationId = organizationId
             });
         }
@@ -585,79 +547,5 @@ public class LeadsController : ControllerBase
             _logger.LogError(ex, "Error occurred while seeding leads");
             return StatusCode(500, new { message = "An error occurred while seeding leads" });
         }
-    }
-
-    private List<Lead> GenerateTestLeads(Guid organizationId, int count, List<Stage> stages, List<User> users)
-    {
-        var random = new Random();
-        var leads = new List<Lead>();
-
-        // Sample data for realistic leads
-        var firstNames = new[] { "Jean", "Marie", "Pierre", "Sophie", "Paul", "Julie", "Marc", "Claire", "Thomas", "Nathalie", "David", "Isabelle", "Nicolas", "Céline", "Antoine", "Valérie", "Julien", "Sandrine", "Fabien", "Caroline" };
-        var lastNames = new[] { "Martin", "Bernard", "Dubois", "Thomas", "Robert", "Petit", "Durand", "Leroy", "Moreau", "Simon", "Laurent", "Lefebvre", "Michel", "Garcia", "David", "Bertrand", "Roux", "Vincent", "Fournier", "Morel" };
-        var companies = new[] { "TechCorp", "InnovateLab", "Digital Solutions", "Future Systems", "Smart Technologies", "NextGen Corp", "Alpha Industries", "Beta Solutions", "Gamma Tech", "Delta Enterprises", "Epsilon Group", "Zeta Systems", "Theta Corp", "Lambda Labs", "Sigma Industries" };
-        var jobTitles = new[] { "CEO", "CTO", "Directeur Marketing", "Responsable IT", "Chef de Projet", "Directeur Commercial", "Responsable Achats", "Directeur Général", "Responsable RH", "Directeur Financier" };
-        var sources = new[] { "Site Web", "Réseaux Sociaux", "Recommandation", "Salon", "Email Marketing", "Téléphone", "LinkedIn", "Google Ads", "Partenaire", "Événement" };
-        var statuses = new[] { "Open", "Won", "Lost" };
-
-        for (int i = 0; i < count; i++)
-        {
-            var firstName = firstNames[random.Next(firstNames.Length)];
-            var lastName = lastNames[random.Next(lastNames.Length)];
-            var company = companies[random.Next(companies.Length)];
-            var jobTitle = jobTitles[random.Next(jobTitles.Length)];
-            var source = sources[random.Next(sources.Length)];
-            var status = statuses[random.Next(statuses.Length)];
-            var stage = stages[random.Next(stages.Count)];
-            var assignedUser = users.Any() ? users[random.Next(users.Count)] : null;
-
-            var lead = new Lead
-            {
-                Id = Guid.NewGuid(),
-                OrganizationId = organizationId,
-                Title = $"{firstName} {lastName} - {company}",
-                FirstName = firstName,
-                LastName = lastName,
-                Email = $"{firstName.ToLower()}.{lastName.ToLower()}@{company.ToLower().Replace(" ", "")}.com",
-                PhoneNumber = $"+331{random.Next(10000000, 99999999)}",
-                Company = company,
-                JobTitle = jobTitle,
-                EstimatedValue = random.Next(5000, 100000),
-                Probability = random.Next(10, 95),
-                ExpectedCloseDate = DateTime.UtcNow.AddDays(random.Next(30, 180)),
-                Notes = GenerateRandomNotes(random),
-                Source = source,
-                Status = status,
-                IsActive = true,
-                LastContactedAt = DateTime.UtcNow.AddDays(-random.Next(0, 30)),
-                StageId = stage.Id,
-                AssignedUserId = assignedUser?.Id,
-                CreatedAt = DateTime.UtcNow.AddDays(-random.Next(0, 90)),
-                UpdatedAt = DateTime.UtcNow.AddDays(-random.Next(0, 7))
-            };
-
-            leads.Add(lead);
-        }
-
-        return leads;
-    }
-
-    private string GenerateRandomNotes(Random random)
-    {
-        var noteTemplates = new[]
-        {
-            "Lead très intéressé par notre solution. Rendez-vous prévu la semaine prochaine.",
-            "Contact initial positif. Envoi de documentation technique demandé.",
-            "Budget confirmé pour Q2. Décision attendue dans 2 semaines.",
-            "Concurrent principal identifié. Proposition personnalisée en cours.",
-            "Décideur final identifié. Processus d'achat complexe avec comité.",
-            "Urgence côté client. Accélération du processus possible.",
-            "Besoin technique spécifique. Démonstration personnalisée nécessaire.",
-            "Prix sensible. Négociation en cours sur les conditions.",
-            "Référence client disponible. Témoignage positif à organiser.",
-            "Processus d'achat long. Suivi régulier nécessaire."
-        };
-
-        return noteTemplates[random.Next(noteTemplates.Length)];
     }
 }

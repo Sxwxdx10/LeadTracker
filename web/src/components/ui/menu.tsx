@@ -16,13 +16,16 @@ interface MenuProps {
   /** What the button says. With an icon, it is only read aloud. */
   label: string;
   icon?: React.ReactNode;
+  /** Shows the label next to the icon */
+  showLabel?: boolean;
   items: MenuItem[];
   className?: string;
 }
 
 /** The actions that are not needed every day, behind one button. */
-export function Menu({ label, icon, items, className }: MenuProps) {
+export function Menu({ label, icon, showLabel = false, items, className }: MenuProps) {
   const [isOpen, setIsOpen] = React.useState(false);
+  const [opensToTheRight, setOpensToTheRight] = React.useState(false);
   const root = React.useRef<HTMLDivElement>(null);
   const button = React.useRef<HTMLButtonElement>(null);
 
@@ -55,16 +58,21 @@ export function Menu({ label, icon, items, className }: MenuProps) {
         ref={button}
         type="button"
         variant={icon ? 'outline' : 'ghost'}
-        size={icon ? 'icon' : 'sm'}
+        size={!icon ? 'sm' : showLabel ? 'default' : 'icon'}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        {...(icon ? { 'aria-label': label, title: label } : {})}
-        onClick={() => setIsOpen(!isOpen)}
+        {...(icon && !showLabel ? { 'aria-label': label, title: label } : {})}
+        onClick={() => {
+          // Near the left edge of a phone, the menu would leave the screen
+          setOpensToTheRight((root.current?.getBoundingClientRect().right ?? 0) < 224);
+          setIsOpen(!isOpen);
+        }}
       >
-        {icon ?? label}
+        {icon}
+        {(!icon || showLabel) && label}
       </Button>
       {isOpen && (
-        <div role="menu" aria-label={label} className="absolute right-0 z-30 mt-1 min-w-[13rem] rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
+        <div role="menu" aria-label={label} className={cn('absolute z-30 mt-1 min-w-[13rem] rounded-lg border border-gray-200 bg-white py-1 shadow-lg', opensToTheRight ? 'left-0' : 'right-0')}>
           {items.map(({ label: text, onSelect, checked }) => (
             <button
               key={text}

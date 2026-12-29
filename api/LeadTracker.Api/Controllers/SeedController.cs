@@ -39,9 +39,10 @@ public class SeedController : ControllerBase
     /// Seeds test leads for the current organization
     /// </summary>
     /// <param name="count">Number of leads to create (default: 20)</param>
+    /// <param name="trade">"painting" for a house painter, else a landscaper</param>
     /// <returns>Result of the seeding operation</returns>
     [HttpPost("leads")]
-    public async Task<IActionResult> SeedLeads([FromQuery] int count = 20)
+    public async Task<IActionResult> SeedLeads([FromQuery] int count = 20, [FromQuery] string? trade = null)
     {
         var blocked = RejectIfProduction();
         if (blocked != null) return blocked;
@@ -57,7 +58,7 @@ public class SeedController : ControllerBase
 
             _logger.LogInformation("Starting to seed {Count} leads for organization {OrganizationId}", count, organizationId.Value);
 
-            var leadsCreated = await _seederService.SeedTestLeadsAsync(organizationId.Value, count);
+            var leadsCreated = await _seederService.SeedTestLeadsAsync(organizationId.Value, count, GetCurrentUserId(), trade);
 
             return Ok(new
             {
@@ -149,9 +150,10 @@ public class SeedController : ControllerBase
     /// Seeds all test data (stages, users, and leads) for the current organization
     /// </summary>
     /// <param name="leadCount">Number of leads to create (default: 20)</param>
+    /// <param name="trade">"painting" for a house painter, else a landscaper</param>
     /// <returns>Result of the seeding operation</returns>
     [HttpPost("all")]
-    public async Task<IActionResult> SeedAll([FromQuery] int leadCount = 20)
+    public async Task<IActionResult> SeedAll([FromQuery] int leadCount = 20, [FromQuery] string? trade = null)
     {
         var blocked = RejectIfProduction();
         if (blocked != null) return blocked;
@@ -173,7 +175,7 @@ public class SeedController : ControllerBase
             var usersCreated = await _seederService.SeedTestUsersAsync(organizationId.Value);
             
             // Seed leads
-            var leadsCreated = await _seederService.SeedTestLeadsAsync(organizationId.Value, leadCount);
+            var leadsCreated = await _seederService.SeedTestLeadsAsync(organizationId.Value, leadCount, GetCurrentUserId(), trade);
 
             return Ok(new
             {
@@ -190,6 +192,8 @@ public class SeedController : ControllerBase
             return StatusCode(500, new { message = "An error occurred while seeding all data" });
         }
     }
+
+    private Guid? GetCurrentUserId() => Guid.TryParse(User.FindFirst("user_id")?.Value, out var userId) ? userId : null;
 
     /// <summary>
     /// Gets the current organization ID from the user context

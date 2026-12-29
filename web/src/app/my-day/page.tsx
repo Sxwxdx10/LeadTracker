@@ -15,6 +15,7 @@ import { apiRequest } from '@/lib/apiClient';
 import { followUpFor } from '@/lib/followUp';
 import { getLocale, t } from '@/lib/i18nScreens';
 import { tasksApi } from '@/lib/tasksApi';
+import { formatDue } from '@/lib/taskLabels';
 import { cn } from '@/lib/utils';
 import type { Lead } from '@/types/lead';
 import type { CreateTaskDto, MyDayTasksResponse, Task } from '@/types/task';
@@ -26,6 +27,8 @@ export default function MyDayPage() {
   const [failed, setFailed] = useState(false);
   /** The lead that nothing is planned with anymore, now that its task is done */
   const [leadToFollowUp, setLeadToFollowUp] = useState<Lead | null>(null);
+  /** The task whose new date is not one of those of the menu */
+  const [taskToMove, setTaskToMove] = useState<Task | null>(null);
   const { data: stats } = useLeadStats();
   const hasNoLeads = stats?.totalLeads === 0;
 
@@ -64,6 +67,26 @@ export default function MyDayPage() {
       return;
     }
     if (task.leadId) await offerFollowUp(task.leadId);
+  };
+
+  const postpone = async (task: Task, dueDate?: string) => {
+    if (!dueDate) {
+      setTaskToMove(task);
+      return;
+    }
+    try {
+      await tasksApi.updateTask(task.id, { dueDate });
+      toast.success(t('postpone.tacheReportee', { date: formatDue(dueDate) }), task.title);
+      await load();
+    } catch {
+      toast.error(t('common.error'), t('postpone.impossibleReporterTache'));
+    }
+  };
+
+  const saveMovedTask = async (task: Task, data: CreateTaskDto) => {
+    await tasksApi.updateTask(task.id, data);
+    toast.success(t('postpone.tacheReportee', { date: formatDue(data.dueDate) }), data.title);
+    await load();
   };
 
   const offerFollowUp = async (leadId: string) => {
@@ -118,11 +141,11 @@ export default function MyDayPage() {
           return (
             <section key={title} className="space-y-3">
               <h2 className="font-semibold text-gray-900">{title}</h2>
-              {next && others.length < tasks.length && <NextActionCard task={next} lead={nextLead} onComplete={(task) => void complete(task)} />}
+              {next && others.length < tasks.length && <NextActionCard task={next} lead={nextLead} onComplete={(task) => void complete(task)} onPostpone={(task, dueDate) => void postpone(task, dueDate)} />}
               {others.length > 0 && (
                 <TaskRows>
                   {others.map((task) => (
-                    <TaskRow key={task.id} task={task} currentUserId={user?.id} onComplete={(done) => void complete(done)} />
+                    <TaskRow key={task.id} task={task} currentUserId={user?.id} onComplete={(done) => void complete(done)} onPostpone={(late, dueDate) => void postpone(late, dueDate)} />
                   ))}
                 </TaskRows>
               )}
@@ -137,6 +160,9 @@ export default function MyDayPage() {
         onSubmit={planFollowUp}
         {...(leadToFollowUp && { leadId: leadToFollowUp.id, suggestion: followUpFor(leadToFollowUp) })}
       />
+      {taskToMove && (
+        <TaskFormModal isOpen task={taskToMove} onClose={() => setTaskToMove(null)} onSubmit={(data) => saveMovedTask(taskToMove, data)} />
+      )}
     </Page>
   );
 }

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Check, Mail, Pencil, Phone, Trash2 } from 'lucide-react';
+import { PostponeMenu, type PostponeMenuProps } from '@/components/tasks/PostponeMenu';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { t } from '@/lib/i18nScreens';
 import { formatDue } from '@/lib/taskLabels';
@@ -47,13 +48,15 @@ interface NextActionCardProps {
   task: Task;
   lead?: Lead | undefined;
   onComplete: (task: Task) => void;
+  /** Asks for another day, chosen in a menu */
+  onPostpone?: PostponeMenuProps['onPostpone'];
   onEdit?: (task: Task) => void;
   onDelete?: (task: Task) => void;
   /** On the page of the lead, its name is already at the top */
   onLeadPage?: boolean;
 }
 
-export function NextActionCard({ task, lead, onComplete, onEdit, onDelete, onLeadPage = false }: NextActionCardProps) {
+export function NextActionCard({ task, lead, onComplete, onPostpone, onEdit, onDelete, onLeadPage = false }: NextActionCardProps) {
   const isLate = new Date(task.dueDate) < new Date();
   const canContact = Boolean(lead?.phoneNumber || lead?.email);
   const about = [task.leadTitle, lead?.company].filter((text, index, all) => text && all.indexOf(text) === index).join(', ');
@@ -74,6 +77,7 @@ export function NextActionCard({ task, lead, onComplete, onEdit, onDelete, onLea
           <Check className="mr-2 h-4 w-4" aria-hidden="true" />
           {t('nextAction.fait')}
         </Button>
+        {onPostpone && <PostponeMenu task={task} onPostpone={onPostpone} />}
         {(onEdit || onDelete) && (
           <div className="ml-auto flex">
             {onEdit && (

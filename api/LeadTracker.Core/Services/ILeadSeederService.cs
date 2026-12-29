@@ -12,8 +12,10 @@ public interface ILeadSeederService
     /// </summary>
     /// <param name="organizationId">The organization ID to seed leads for</param>
     /// <param name="count">Number of leads to create (default: 20)</param>
+    /// <param name="userId">Who gets the leads and their next steps, so that their day is filled</param>
+    /// <param name="trade">"painting" for a house painter, else a landscaper</param>
     /// <returns>Number of leads created</returns>
-    Task<int> SeedTestLeadsAsync(Guid organizationId, int count = 20);
+    Task<int> SeedTestLeadsAsync(Guid organizationId, int count = 20, Guid? userId = null, string? trade = null);
     
     /// <summary>
     /// Seeds default stages for the specified organization

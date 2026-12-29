@@ -970,6 +970,13 @@
     "accesRetire": "Access removed",
     "neSeConnectePlus": "{{name}} can no longer connect."
   },
+  "postpone": {
+    "reporter": "Postpone",
+    "reporterTache": "Postpone the task “{{title}}”",
+    "autreDate": "Another date…",
+    "tacheReportee": "Task moved: {{date}}",
+    "impossibleReporterTache": "The task could not be postponed."
+  },
   "nextAction": {
     "titre": "Next action",
     "appeler": "Call {{name}}",

@@ -2,6 +2,19 @@
 
 Ce système permet de créer facilement des données de test pour tester l'application LeadTracker.
 
+## 🎬 Préparer une démonstration
+
+Avec l'application démarrée sur votre ordinateur :
+
+```bash
+./api/scripts/demo.sh             # un paysagiste
+./api/scripts/demo.sh painting    # un peintre en bâtiment
+```
+
+Le script crée une nouvelle organisation fictive avec 20 leads et leurs prochaines actions, puis affiche le courriel et
+le mot de passe pour s'y connecter. Vos autres organisations ne changent pas. Relancez-le le jour de la démonstration :
+« Ma journée » part de la date du jour.
+
 ## 🚀 Utilisation Rapide
 
 ### 1. Authentification
@@ -75,22 +88,21 @@ chmod +x scripts/test-seeding.sh
 - **Fermé - Perdu** - Deal perdu
 
 ### Utilisateurs de Test
-- Marie Dubois (Commerciale Senior)
-- Pierre Martin (Responsable Commercial)
-- Sophie Bernard (Chargée de Prospection)
+- Marie-Ève Gagnon (Estimatrice)
+- Patrick Bouchard (Chef d'équipe)
+- Sonia Lavoie (Adjointe administrative)
 
 ### Leads de Test
-- **20 leads** par défaut (configurable)
-- Données réalistes : noms, entreprises, emails, téléphones
-- Valeurs estimées entre 5 000€ et 100 000€
-- Probabilités de clôture variées
-- Sources diverses (Site Web, LinkedIn, etc.)
-- Notes contextuelles réalistes
+- **20 leads** par défaut (configurable), toujours les mêmes, assignés à la personne qui fait la demande
+- Des clients fictifs d'un paysagiste de la région de Montréal, ou d'un peintre avec `trade=painting`
+- Téléphones en 555-01xx et adresses `example.com` : personne ne peut être joint par erreur
+- Des prochaines actions en retard, aujourd'hui et cette semaine
 
 ## 🔧 Configuration
 
 ### Paramètres Disponibles
 - `count` : Nombre de leads à créer (défaut: 20)
+- `trade` : `painting` pour un peintre, sinon un paysagiste
 - `leadCount` : Alias pour `count` dans l'endpoint `/all`
 
 ### Exemples

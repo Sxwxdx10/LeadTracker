@@ -2,6 +2,7 @@ import { AxiosResponse } from 'axios';
 import apiClient from './api';
 import { User, CreateUserDto, UpdateUserDto, UpdateProfileDto, InviteUserDto, UserQueryParams, PaginatedUsersResponse, UserStats, Role, UserInvitation } from '@/types/user';
 import { UserInfo } from '@/types/auth';
+import { inMyLanguage } from '@/lib/i18n';
 import { t } from '@/lib/i18nScreens';
 
 // Services API pour les utilisateurs
@@ -46,7 +47,7 @@ export const usersApi = {
   // Inviter un nouvel utilisateur
   inviteUser: async (data: InviteUserDto): Promise<{ success: boolean; message: string; invitationId?: string; invitationUrl?: string }> => {
     try {
-      const response: AxiosResponse<{ success: boolean; message: string; invitationId?: string; invitationUrl?: string }> = await apiClient.post('/api/users/invite', data);
+      const response: AxiosResponse<{ success: boolean; message: string; invitationId?: string; invitationUrl?: string }> = await apiClient.post('/api/users/invite', data, inMyLanguage());
       if (response.data.success === false) {
         throw new Error(response.data.message || t('common.erreurLorsInvitation'));
       }
@@ -79,7 +80,7 @@ export const usersApi = {
 
   // Renvoyer une invitation
   resendInvitation: async (invitationId: string): Promise<{ message: string }> => {
-    const response: AxiosResponse<{ message: string }> = await apiClient.post(`/api/users/invitations/${invitationId}/resend`);
+    const response: AxiosResponse<{ message: string }> = await apiClient.post(`/api/users/invitations/${invitationId}/resend`, undefined, inMyLanguage());
     return response.data;
   },
 
