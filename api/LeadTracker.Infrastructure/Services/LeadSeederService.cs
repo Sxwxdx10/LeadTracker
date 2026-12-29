@@ -20,7 +20,7 @@ public class LeadSeederService : ILeadSeederService
         _logger = logger;
     }
 
-    public async Task<int> SeedTestLeadsAsync(Guid organizationId, int count = 20)
+    public async Task<int> SeedTestLeadsAsync(Guid organizationId, int count = 20, Guid? userId = null, string? trade = null)
     {
         _logger.LogInformation("Starting to seed {Count} test leads for organization {OrganizationId}", count, organizationId);
 
@@ -40,13 +40,15 @@ public class LeadSeederService : ILeadSeederService
                 .ToListAsync();
         }
 
-        // Get existing users for assignment
-        var users = await _context.BusinessUsers
-            .Where(u => u.OrganizationId == organizationId && u.IsActive)
-            .ToListAsync();
+        var timeZone = DateTimeExtensions.FindTimeZone(await _context.Organizations
+            .Where(o => o.Id == organizationId)
+            .Select(o => o.TimeZone)
+            .FirstOrDefaultAsync()) ?? TimeZoneInfo.Utc;
 
-        var leads = GenerateTestLeads(organizationId, count, stages, users);
-        
+        // Without a user to give them to, the leads have nobody and no next step
+        var isMember = userId != null && await _context.BusinessUsers.AnyAsync(u => u.Id == userId && u.OrganizationId == organizationId);
+        var leads = DemoLeads.Create(organizationId, count, stages, isMember ? userId : null, trade, timeZone, DateTime.UtcNow);
+
         _context.Leads.AddRange(leads);
         await _context.SaveChangesAsync();
 
@@ -162,11 +164,11 @@ public class LeadSeederService : ILeadSeederService
             {
                 Id = Guid.NewGuid(),
                 OrganizationId = organizationId,
-                FirstName = "Marie",
-                LastName = "Dubois",
-                Email = "marie.dubois@example.com",
-                PhoneNumber = "+33123456789",
-                JobTitle = "Commerciale Senior",
+                FirstName = "Marie-Ève",
+                LastName = "Gagnon",
+                Email = "marie-eve.gagnon@example.com",
+                PhoneNumber = "+15145550181",
+                JobTitle = "Estimatrice",
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             },
@@ -174,11 +176,11 @@ public class LeadSeederService : ILeadSeederService
             {
                 Id = Guid.NewGuid(),
                 OrganizationId = organizationId,
-                FirstName = "Pierre",
-                LastName = "Martin",
-                Email = "pierre.martin@example.com",
-                PhoneNumber = "+33987654321",
-                JobTitle = "Responsable Commercial",
+                FirstName = "Patrick",
+                LastName = "Bouchard",
+                Email = "patrick.bouchard@example.com",
+                PhoneNumber = "+14505550182",
+                JobTitle = "Chef d'équipe",
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             },
@@ -186,11 +188,11 @@ public class LeadSeederService : ILeadSeederService
             {
                 Id = Guid.NewGuid(),
                 OrganizationId = organizationId,
-                FirstName = "Sophie",
-                LastName = "Bernard",
-                Email = "sophie.bernard@example.com",
-                PhoneNumber = "+33555666777",
-                JobTitle = "Chargée de Prospection",
+                FirstName = "Sonia",
+                LastName = "Lavoie",
+                Email = "sonia.lavoie@example.com",
+                PhoneNumber = "+14385550183",
+                JobTitle = "Adjointe administrative",
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             }
@@ -212,135 +214,5 @@ public class LeadSeederService : ILeadSeederService
 
         _logger.LogInformation("Successfully seeded {Count} test users for organization {OrganizationId}", newUsers.Length, organizationId);
         return newUsers.Length;
-    }
-
-    private List<Lead> GenerateTestLeads(Guid organizationId, int count, List<Stage> stages, List<User> users)
-    {
-        var random = new Random();
-        var leads = new List<Lead>();
-
-        // Sample data for realistic leads
-        var firstNames = new[] { "Jean", "Marie", "Pierre", "Sophie", "Paul", "Julie", "Marc", "Claire", "Thomas", "Nathalie", "David", "Isabelle", "Nicolas", "Céline", "Antoine", "Valérie", "Julien", "Sandrine", "Fabien", "Caroline" };
-        var lastNames = new[] { "Martin", "Bernard", "Dubois", "Thomas", "Robert", "Petit", "Durand", "Leroy", "Moreau", "Simon", "Laurent", "Lefebvre", "Michel", "Garcia", "David", "Bertrand", "Roux", "Vincent", "Fournier", "Morel" };
-        var companies = new[] { "TechCorp", "InnovateLab", "Digital Solutions", "Future Systems", "Smart Technologies", "NextGen Corp", "Alpha Industries", "Beta Solutions", "Gamma Tech", "Delta Enterprises", "Epsilon Group", "Zeta Systems", "Theta Corp", "Lambda Labs", "Sigma Industries" };
-        var jobTitles = new[] { "CEO", "CTO", "Directeur Marketing", "Responsable IT", "Chef de Projet", "Directeur Commercial", "Responsable Achats", "Directeur Général", "Responsable RH", "Directeur Financier" };
-        var sources = new[] { "Site Web", "Réseaux Sociaux", "Recommandation", "Salon", "Email Marketing", "Téléphone", "LinkedIn", "Google Ads", "Partenaire", "Événement" };
-        for (int i = 0; i < count; i++)
-        {
-            var firstName = firstNames[random.Next(firstNames.Length)];
-            var lastName = lastNames[random.Next(lastNames.Length)];
-            var company = companies[random.Next(companies.Length)];
-            var jobTitle = jobTitles[random.Next(jobTitles.Length)];
-            var source = sources[random.Next(sources.Length)];
-            
-            // Determine stage and status with guaranteed consistency
-            var stageStatusChoice = random.Next(100);
-            Stage selectedStage;
-            string selectedStatus;
-            
-            if (stageStatusChoice < 60) // 60% chance for active leads (Open status)
-            {
-                // Select from active stages only (exclude Won/Lost stages)
-                var activeStages = stages.Where(s => s.Name != "Won" && s.Name != "Lost" && 
-                                                      s.Name != "Fermé - Gagné" && s.Name != "Fermé - Perdu").ToList();
-                selectedStage = activeStages[random.Next(activeStages.Count)];
-                selectedStatus = "Open";
-                
-                // Ensure the selected stage is indeed an active stage
-                if (selectedStage.Name == "Won" || selectedStage.Name == "Lost" || 
-                    selectedStage.Name == "Fermé - Gagné" || selectedStage.Name == "Fermé - Perdu")
-                {
-                    // Fallback to first active stage if somehow we got a closed stage
-                    selectedStage = activeStages.FirstOrDefault() ?? stages.First(s => 
-                        s.Name != "Won" && s.Name != "Lost" && 
-                        s.Name != "Fermé - Gagné" && s.Name != "Fermé - Perdu");
-                }
-            }
-            else if (stageStatusChoice < 80) // 20% chance for Won leads
-            {
-                // Force status to "Won" and assign to Won stage (check both English and French names)
-                selectedStage = stages.FirstOrDefault(s => s.Name == "Won" || s.Name == "Fermé - Gagné");
-                selectedStatus = "Won";
-                
-                // If no Won stage exists, create a fallback logic
-                if (selectedStage == null)
-                {
-                    selectedStage = stages.FirstOrDefault(s => s.Name == "Lost" || s.Name == "Fermé - Perdu") ?? stages.OrderByDescending(s => s.Order).First();
-                    if (selectedStage != null)
-                    {
-                        selectedStatus = "Open"; // Fallback to Open if no Won stage
-                    }
-                }
-            }
-            else // 20% chance for Lost leads
-            {
-                // Force status to "Lost" and assign to Lost stage (check both English and French names)
-                selectedStage = stages.FirstOrDefault(s => s.Name == "Lost" || s.Name == "Fermé - Perdu");
-                selectedStatus = "Lost";
-                
-                // If no Lost stage exists, create a fallback logic
-                if (selectedStage == null)
-                {
-                    selectedStage = stages.FirstOrDefault(s => s.Name == "Won" || s.Name == "Fermé - Gagné") ?? stages.OrderByDescending(s => s.Order).First();
-                    if (selectedStage != null)
-                    {
-                        selectedStatus = "Open"; // Fallback to Open if no Lost stage
-                    }
-                }
-            }
-            var assignedUser = users.Any() ? users[random.Next(users.Count)] : null;
-
-            var lead = new Lead
-            {
-                Id = Guid.NewGuid(),
-                OrganizationId = organizationId,
-                Title = $"{firstName} {lastName} - {company}",
-                FirstName = firstName,
-                LastName = lastName,
-                Email = $"{firstName.ToLower()}.{lastName.ToLower()}@{company.ToLower().Replace(" ", "")}.com",
-                PhoneNumber = $"+331{random.Next(10000000, 99999999)}",
-                Company = company,
-                JobTitle = jobTitle,
-                EstimatedValue = random.Next(5000, 100000),
-                Probability = random.Next(10, 95),
-                ExpectedCloseDate = DateTime.UtcNow.AddDays(random.Next(30, 180)),
-                Notes = GenerateRandomNotes(random),
-                Source = source,
-                Status = selectedStatus,
-                IsActive = true,
-                LastContactedAt = DateTime.UtcNow.AddDays(-random.Next(0, 30)),
-                StageId = selectedStage.Id,
-                AssignedUserId = assignedUser?.Id,
-                CreatedAt = DateTime.UtcNow.AddDays(-random.Next(0, 90)),
-                UpdatedAt = DateTime.UtcNow.AddDays(-random.Next(0, 7))
-            };
-
-            // Closed some time after it came in, and never in the future
-            if (lead.IsClosed)
-                lead.ClosedAt = lead.CreatedAt + (DateTime.UtcNow - lead.CreatedAt) * random.NextDouble();
-
-            leads.Add(lead);
-        }
-
-        return leads;
-    }
-
-    private string GenerateRandomNotes(Random random)
-    {
-        var noteTemplates = new[]
-        {
-        "Lead très intéressé par notre solution. Rendez-vous prévu la semaine prochaine.",
-        "Contact initial positif. Envoi de documentation technique demandé.",
-        "Budget confirmé pour Q2. Décision attendue dans 2 semaines.",
-        "Concurrent principal identifié. Proposition personnalisée en cours.",
-        "Décideur final identifié. Processus d'achat complexe avec comité.",
-        "Urgence côté client. Accélération du processus possible.",
-        "Besoin technique spécifique. Démonstration personnalisée nécessaire.",
-        "Prix sensible. Négociation en cours sur les conditions.",
-        "Référence client disponible. Témoignage positif à organiser.",
-        "Processus d'achat long. Suivi régulier nécessaire."
-        };
-
-        return noteTemplates[random.Next(noteTemplates.Length)];
     }
 }

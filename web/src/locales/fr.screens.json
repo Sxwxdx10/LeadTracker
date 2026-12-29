@@ -970,6 +970,13 @@
     "accesRetire": "Accès retiré",
     "neSeConnectePlus": "{{name}} ne peut plus se connecter."
   },
+  "postpone": {
+    "reporter": "Reporter",
+    "reporterTache": "Reporter la tâche « {{title}} »",
+    "autreDate": "Autre date…",
+    "tacheReportee": "Tâche reportée : {{date}}",
+    "impossibleReporterTache": "Impossible de reporter la tâche."
+  },
   "nextAction": {
     "titre": "Prochaine action",
     "appeler": "Appeler {{name}}",

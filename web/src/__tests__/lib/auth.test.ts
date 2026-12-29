@@ -180,7 +180,7 @@ describe('authApi', () => {
       
       await authApi.requestPasswordReset(data)
       
-      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/forgot-password', data)
+      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/api/auth/forgot-password', data, { headers: { 'Accept-Language': 'fr' } })
     })
   })
 

@@ -39,8 +39,8 @@ jest.mock('@/hooks/useUsers', () => ({
     roles: [{ id: 'User', name: 'User', displayName: 'Utilisateur', permissions: [] }],
   }),
 }))
-jest.mock('@/lib/api', () => ({ leadsApi: { getLead: jest.fn() } }))
-jest.mock('@/lib/tasksApi', () => ({ tasksApi: { getTasksByLead: jest.fn(), createTask: jest.fn() } }))
+jest.mock('@/lib/api', () => ({ leadsApi: { getLead: jest.fn(), getLeads: jest.fn().mockResolvedValue({ data: [{ id: 'l1', title: 'Grace' }] }) } }))
+jest.mock('@/lib/tasksApi', () => ({ tasksApi: { getTasksByLead: jest.fn(), createTask: jest.fn(), updateTask: jest.fn() } }))
 jest.mock('@/lib/usersApi', () => ({ usersApi: { getSimpleUsers: jest.fn().mockResolvedValue([]) } }))
 jest.mock('@/hooks/useLeads', () => ({
   useLeadStats: () => ({ data: { totalLeads: mockLeadCount.current } }),
@@ -115,6 +115,47 @@ describe('my day', () => {
       await waitFor(() => expect(getTasks).toHaveBeenCalledWith('l1'))
       expect(await screen.findByText('Rien de prévu')).toBeInTheDocument()
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('when nobody answered', () => {
+    const update = tasksApi.updateTask as jest.Mock
+    const openMenu = async (dueDate: string) => {
+      request.mockResolvedValueOnce(day([task('t1', 'Rappeler Grace', dueDate)])).mockResolvedValue(day([]))
+      const user = show(<MyDayPage />)
+      await user.click(await screen.findByRole('button', { name: 'Reporter' }))
+      return user
+    }
+
+    it('moves the task to another day, at the same time', async () => {
+      update.mockResolvedValueOnce({})
+      const user = await openMenu(new Date(2024, 0, 5, 14, 30).toISOString())
+      await user.click(screen.getAllByRole('menuitem')[1]!)
+      const nextWeek = new Date()
+      nextWeek.setDate(nextWeek.getDate() + 7)
+      nextWeek.setHours(14, 30, 0, 0)
+      expect(update).toHaveBeenCalledWith('t1', { dueDate: nextWeek.toISOString() })
+      expect(await screen.findByText(/Tâche reportée/)).toBeInTheDocument()
+      expect(await screen.findByText('Rien de prévu')).toBeInTheDocument()
+    })
+
+    it('lets any other date be chosen', async () => {
+      update.mockResolvedValueOnce({})
+      const user = await openMenu('2024-01-01T15:00:00Z')
+      await user.click(screen.getByRole('menuitem', { name: 'Autre date…' }))
+      const form = within(await screen.findByRole('dialog'))
+      fireEvent.change(form.getByDisplayValue('2024-01-01'), { target: { value: '2099-03-02' } })
+      await user.click(form.getByRole('button', { name: 'Enregistrer' }))
+      await waitFor(() => expect(update).toHaveBeenCalledWith('t1', expect.objectContaining({ title: 'Rappeler Grace', dueDate: expect.stringContaining('2099-03-02') })))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+
+    it('keeps the task where it is when it could not be moved', async () => {
+      update.mockRejectedValueOnce(new Error('offline'))
+      const user = await openMenu('2024-01-01T15:00:00Z')
+      await user.click(screen.getAllByRole('menuitem')[0]!)
+      expect(await screen.findByText('Impossible de reporter la tâche.')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Rappeler Grace' })).toBeInTheDocument()
     })
   })
 

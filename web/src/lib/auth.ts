@@ -1,6 +1,7 @@
 import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { LoginRequest, RegisterRequest, ResetPasswordRequest, ConfirmResetPasswordRequest, RegisterWithInvitationRequest, InvitationValidationResponse, AuthResponse, RefreshTokenResponse } from '@/types/auth';
 import { API_BASE_URL } from '@/lib/apiUrl';
+import { inMyLanguage } from '@/lib/i18n';
 
 // Configuration de l'API d'authentification
 const authClient = axios.create({
@@ -103,7 +104,7 @@ export const authApi = {
 
   // Demande de réinitialisation de mot de passe
   requestPasswordReset: async (data: ResetPasswordRequest): Promise<void> => {
-    await authClient.post('/api/auth/forgot-password', data);
+    await authClient.post('/api/auth/forgot-password', data, inMyLanguage());
   },
 
   // Confirmation de réinitialisation de mot de passe
@@ -118,7 +119,7 @@ export const authApi = {
 
   // Renvoyer l'email de vérification
   resendVerificationEmail: async (data: { email: string; organizationDomain: string }): Promise<void> => {
-    await authClient.post('/api/auth/resend-verification', data);
+    await authClient.post('/api/auth/resend-verification', data, inMyLanguage());
   },
 
   // Le compte vient d'être supprimé. La page reste ouverte pour le confirmer, puis redirige : les requêtes encore en cours,

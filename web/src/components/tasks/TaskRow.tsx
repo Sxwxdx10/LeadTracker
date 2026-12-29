@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Bell, Check, Pencil, Trash2 } from 'lucide-react';
+import { PostponeMenu, type PostponeMenuProps } from '@/components/tasks/PostponeMenu';
 import { t } from '@/lib/i18nScreens';
 import { formatDue, taskPriorityLabels, taskTypeLabels } from '@/lib/taskLabels';
 import { cn, formatDateTime } from '@/lib/utils';
@@ -10,6 +11,8 @@ import type { Task } from '@/types/task';
 interface TaskRowProps {
   task: Task;
   onComplete?: ((task: Task) => void) | undefined;
+  /** Asks for another day, chosen in a menu */
+  onPostpone?: PostponeMenuProps['onPostpone'];
   onEdit?: ((task: Task) => void) | undefined;
   onDelete?: ((task: Task) => void) | undefined;
   /** Not on the page of the lead itself */
@@ -19,7 +22,7 @@ interface TaskRowProps {
 }
 
 /** A task on one or two lines. Only what is out of the ordinary has a color. */
-export function TaskRow({ task, onComplete, onEdit, onDelete, showLead = true, currentUserId }: TaskRowProps) {
+export function TaskRow({ task, onComplete, onPostpone, onEdit, onDelete, showLead = true, currentUserId }: TaskRowProps) {
   const isPending = task.status === 'Pending';
   const isLate = isPending && new Date(task.dueDate) < new Date();
   const isPressing = isPending && (task.priority === 'High' || task.priority === 'Urgent');
@@ -76,6 +79,7 @@ export function TaskRow({ task, onComplete, onEdit, onDelete, showLead = true, c
         </p>
       </div>
 
+      {onPostpone && isPending && <PostponeMenu task={task} onPostpone={onPostpone} compact />}
       {(onEdit || onDelete) && (
         <div className="flex flex-shrink-0 text-gray-500">
           {onEdit && (

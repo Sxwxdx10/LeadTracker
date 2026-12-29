@@ -254,7 +254,7 @@ describe('users-api', () => {
 
     expect(mockedApi.get).toHaveBeenCalledWith('/api/users/invitations')
     expect(mockedApi.delete).toHaveBeenCalledWith('/api/users/invitations/inv-1')
-    expect(mockedApi.post).toHaveBeenCalledWith('/api/users/invitations/inv-1/resend')
+    expect(mockedApi.post).toHaveBeenCalledWith('/api/users/invitations/inv-1/resend', undefined, { headers: { 'Accept-Language': 'fr' } })
     expect(mockedApi.put).toHaveBeenCalledWith('/api/users/me', { firstName: 'Ada' })
     expect(mockedApi.put).toHaveBeenCalledWith('/api/users/user-1/status', { isActive: false })
     expect(mockedApi.put).toHaveBeenCalledWith('/api/users/user-1/roles', { roles: ['viewer'] })
